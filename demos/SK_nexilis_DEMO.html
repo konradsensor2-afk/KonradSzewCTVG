@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DEMO – Menedżer stron SK nexilis</title>
+<style>
+:root{--a:#F7941D;--b:#E8501F;--c:#C8102E;--g:linear-gradient(135deg,#F7941D 0%,#E8501F 55%,#C8102E 100%);--bg:#f3f4f6;--card:#fff;--ink:#1f2328;--mut:#6b7280;--line:#e5e7eb;--ok:#15803d;--okbg:#dcfce7;--warn:#b45309;--warnbg:#fef3c7;--blue:#1d4ed8;--bluebg:#dbeafe;--r:10px}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--b)}
+/* górny pasek – ściśnięty */
+.top{height:48px;flex:none;display:flex;align-items:center;gap:10px;padding:0 10px;background:#1f2328;color:#fff;position:relative;z-index:5}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:3px;background:var(--g)}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;white-space:nowrap;font-size:15px}
+.sk{width:30px;height:30px;border-radius:8px;background:var(--g);display:grid;place-items:center;font-weight:900;font-size:13px;color:#fff;letter-spacing:-.5px;flex:none}
+.sk.big{width:46px;height:46px;font-size:19px;border-radius:12px}
+.logo small{font-weight:400;opacity:.65}
+.roles{display:flex;background:#2d3239;border-radius:9px;padding:3px;margin:0 auto;gap:2px;overflow-x:auto;max-width:calc(100vw - 330px);scrollbar-width:none}
+.lg{width:30px;height:30px;border-radius:8px;object-fit:contain;background:#fff;flex:none}
+.pframe{flex:1;border:0;width:100%;min-height:520px;background:#fff;display:block}
+.content.flush{padding:0}
+textarea.code{font-family:Consolas,monospace;font-size:12px;min-height:300px}
+.m .del{float:right;margin-left:8px;text-decoration:none;opacity:.5}.m .del:hover{opacity:1}
+.roles button{border:0;background:none;color:#cbd2d9;padding:6px 16px;border-radius:7px;cursor:pointer;font-weight:600;white-space:nowrap}
+.roles button:hover{color:#fff}
+.roles button.on{background:var(--g);color:#fff;box-shadow:0 2px 6px rgba(232,80,31,.4)}
+.who{display:flex;align-items:center;gap:8px;font-size:12px;white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#9ca3af;flex:none}.dot.on{background:#22c55e}.dot.err{background:#ef4444}
+.who button{background:#2d3239;border:0;color:#fff;padding:5px 9px;border-radius:6px;cursor:pointer}
+#app{flex:1;min-height:0;display:flex}
+.side{width:196px;flex:none;background:#fff;border-right:1px solid var(--line);padding:8px 6px;overflow:auto}
+.side button{display:flex;align-items:center;gap:9px;width:100%;border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer;text-align:left;font-weight:500}
+.side button:hover{background:#f6f6f7}
+.side button.on{background:#fff1ea;color:var(--c);font-weight:700;box-shadow:inset 3px 0 0 var(--b)}
+.badge{margin-left:auto;font-size:11px;font-weight:700}
+.badge.on{background:var(--c);color:#fff;border-radius:10px;padding:1px 7px}
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.strip{flex:none;display:flex;gap:8px;padding:8px 12px 0;flex-wrap:wrap}
+.strip:empty{display:none}
+.kp{background:#fff;border:1px solid var(--line);border-radius:9px;padding:5px 12px;display:flex;align-items:center;gap:7px;font-size:13px}
+.kp b{font-size:18px}
+.kp.hot{border-color:var(--b);background:#fff4ee}
+.content{flex:1;min-height:0;overflow:auto;padding:10px 12px;display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.chead{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+h2{font-size:17px;margin:0}h3{font-size:15px;margin:0}
+.mut{color:var(--mut);font-size:12px}
+.bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bar .sp{flex:1}
+.q{padding:7px 10px;border:1px solid var(--line);border-radius:8px;min-width:200px;max-width:340px;background:#fff}
+.btn{border:1px solid var(--line);background:#fff;padding:7px 12px;border-radius:8px;cursor:pointer;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.btn:hover{border-color:#cfd3d9;background:#fafafa}
+.btn.pri{background:var(--g);border:0;color:#fff}
+.btn.pri:hover{filter:brightness(1.05)}
+.btn.pri:disabled{opacity:.5;cursor:not-allowed}
+.btn.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.danger{color:var(--c);border-color:#f3c2c2}
+.btn.sm{padding:4px 8px;font-size:12px}
+.btn.wide{width:100%;justify-content:center;padding:11px}
+/* formularz – duże okna */
+form fieldset{border:1px solid var(--line);border-radius:var(--r);padding:10px 14px 14px;margin:0 0 12px}
+legend{font-weight:700;color:var(--c);padding:0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px 14px}
+.span2{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:#4b5563}
+input:not([type=checkbox]):not([type=radio]),select,textarea{padding:10px 11px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font-size:15px;font-weight:400;width:100%}
+input:focus,select,textarea:focus{outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--b);box-shadow:0 0 0 3px rgba(232,80,31,.15)}
+input.passin{color:var(--ok);font-weight:700;font-family:Consolas,monospace;background:#f3fdf6}
+.seg{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.seg label{flex:1;min-width:180px}
+.seg input{display:none}
+.seg span{display:block;text-align:center;padding:12px;border:2px solid var(--line);border-radius:10px;cursor:pointer;font-size:15px;color:var(--ink)}
+.seg input:checked+span{border-color:var(--b);background:#fff4ee;color:var(--c)}
+.actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+/* tabele z suwakami */
+.tbl{flex:1;min-height:220px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:var(--r)}
+table{border-collapse:collapse;width:100%}
+th{position:sticky;top:0;background:#fafafa;text-align:left;font-size:12px;color:var(--mut);font-weight:700;padding:8px;border-bottom:1px solid var(--line);z-index:1;white-space:nowrap}
+td{padding:8px;border-bottom:1px solid #f0f0f2;vertical-align:middle}
+tr:hover td{background:#fcfcfd}
+tr.new td{background:#fff7ed}
+tr.new td:first-child{box-shadow:inset 4px 0 0 var(--b)}
+tr.in td:first-child{box-shadow:inset 4px 0 0 var(--ok)}
+td.acts{white-space:nowrap;text-align:right}
+.empty{text-align:center;color:var(--mut);padding:30px}
+.pass{background:var(--okbg);color:var(--ok);font-weight:800;padding:2px 8px;border-radius:6px;font-family:Consolas,monospace;white-space:nowrap}
+.plate{border:2px solid #1f2328;border-radius:5px;padding:1px 6px;font-family:Consolas,monospace;font-weight:700;background:#fff;white-space:nowrap;border-left:8px solid #1d4ed8}
+.pill{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;white-space:nowrap;display:inline-block}
+.p-new{background:#ffedd5;color:#c2410c}.p-odb{background:var(--bluebg);color:var(--blue)}.p-in{background:var(--okbg);color:var(--ok)}.p-out{background:#f3f4f6;color:#4b5563}.p-warn{background:var(--warnbg);color:var(--warn)}
+/* logowanie */
+.login{flex:1;display:grid;place-items:center;padding:20px;background:radial-gradient(circle at 20% 10%,#ffe9dc 0,transparent 45%),radial-gradient(circle at 90% 90%,#fde2e2 0,transparent 40%),var(--bg);overflow:auto}
+.lcard{width:100%;max-width:430px;background:#fff;border-radius:16px;box-shadow:0 10px 40px rgba(0,0,0,.12);padding:24px;border-top:5px solid var(--b)}
+.lhead{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.lhead h2{font-size:21px}.lhead p{margin:2px 0 0;color:var(--mut)}
+.lcard form{display:flex;flex-direction:column;gap:11px}
+.lfoot{display:flex;justify-content:space-between;margin-top:14px;font-size:13px;gap:10px;flex-wrap:wrap}
+/* modal, toast */
+.mbg{position:fixed;inset:0;background:rgba(17,24,39,.5);display:grid;place-items:center;z-index:50;padding:14px}
+.mbox{background:#fff;border-radius:14px;padding:18px;max-width:560px;width:100%;max-height:92vh;overflow:auto;position:relative}
+.mbox.wide{max-width:900px}
+.mx{position:absolute;right:10px;top:10px;border:0;background:#f3f4f6;border-radius:8px;width:30px;height:30px;cursor:pointer}
+.kv{width:100%;margin:8px 0}.kv td{padding:6px 4px}.kv td:first-child{color:var(--mut);width:40%;font-size:13px}
+#toast{position:fixed;right:14px;bottom:14px;display:flex;flex-direction:column;gap:8px;z-index:60}
+.t{background:#1f2328;color:#fff;padding:10px 14px;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:340px;border-left:4px solid var(--a);animation:tin .2s}
+.t.err{border-left-color:#ef4444}
+@keyframes tin{from{transform:translateY(10px);opacity:0}}
+/* czat */
+.chat{flex:1;min-height:360px;display:flex;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.chlist{width:190px;border-right:1px solid var(--line);overflow:auto;padding:6px;flex:none}
+.chlist button{display:flex;width:100%;border:0;background:none;padding:9px;border-radius:8px;cursor:pointer;text-align:left;font-weight:600}
+.chlist button.on{background:#fff1ea;color:var(--c)}
+.chmain{flex:1;min-width:0;display:flex;flex-direction:column}
+.msgs{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#fafafa}
+.m{max-width:75%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:7px 11px;align-self:flex-start}
+.m.me{align-self:flex-end;background:#fff1ea;border-color:#fbd3bf}
+.m .h{font-size:11px;color:var(--mut);margin-bottom:2px}
+.m img{max-width:240px;border-radius:8px;display:block;margin-top:5px}
+.ref{display:inline-block;margin-top:4px;font-size:12px;background:#fff;border:1px solid var(--b);color:var(--c);border-radius:6px;padding:2px 7px;cursor:pointer}
+.chin{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line)}
+.chin input#chtext{flex:1}
+/* kafelki, zdjęcia */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.tile b{font-size:26px;display:block;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shot{border:2px dashed #d1d5db;border-radius:12px;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;font-size:30px;color:var(--mut);overflow:hidden;background:#fafafa;text-align:center}
+.shot b{font-size:15px;color:var(--ink)}
+.shot.done{border-style:solid;border-color:var(--ok)}
+.shot.off{opacity:.45;pointer-events:none}
+.shot img{width:100%;height:150px;object-fit:cover}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.pc{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:8px}
+.pc .two{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.pc img{width:100%;height:110px;object-fit:cover;border-radius:6px;cursor:zoom-in;background:#eee}
+.folder{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:12px;cursor:pointer}
+.folder:hover{border-color:var(--b)}
+.folder .ic{font-size:28px}
+.list{display:flex;flex-direction:column;gap:6px}
+.li{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.li .grow{flex:1;min-width:0}
+.big{font-size:20px}
+.banner{background:var(--warnbg);color:var(--warn);border:1px solid #fcd34d;border-radius:9px;padding:9px 12px;font-weight:600}
+.sw{position:relative;width:42px;height:24px;flex:none}
+.sw input{display:none}.sw span{position:absolute;inset:0;background:#d1d5db;border-radius:20px;cursor:pointer;transition:.2s}
+.sw span::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s}
+.sw input:checked+span{background:var(--ok)}.sw input:checked+span::after{left:21px}
+#print{display:none}
+#demobar{display:flex;align-items:center;gap:8px;padding:5px 12px;background:#111827;color:#fff;font-size:13px;flex:none;margin-top:3px}
+#demobar .btn{background:#2d3239;color:#fff;border-color:#374151}
+#demobar .dl{color:#f87171;font-weight:700;animation:blink3 1.2s infinite}@keyframes blink3{50%{opacity:.3}}
+#alarm.alarm{display:flex;align-items:center;gap:10px;padding:8px 14px;background:#f59e0b;color:#1f2328;flex:none;margin-top:3px}
+#alarm.fire{background:#dc2626;color:#fff;animation:blink 1s infinite}
+#alarm .btn{color:#1f2328;background:#fff}
+@keyframes blink{50%{background:#991b1b}}
+.czg{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.cz{border:2px solid var(--okbg);border-radius:10px;padding:8px 10px;background:#fff}
+.cz.pozar{border-color:#dc2626;background:#fef2f2;animation:blink2 1s infinite}@keyframes blink2{50%{background:#fecaca}}
+.cz.usterka{border-color:#f59e0b;background:#fffbeb}.cz.zaklocenie{border-color:#3b82f6;background:#eff6ff}.cz.off{border-color:#d1d5db;background:#f3f4f6;opacity:.7}
+@media(max-width:780px){
+ #app{flex-direction:column}
+ .side{width:auto;display:flex;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:5px;flex:none}
+ .side button{width:auto;white-space:nowrap;padding:7px 10px}
+ .side button.on{box-shadow:inset 0 -3px 0 var(--b)}
+ .logo .nm{display:none}
+ .roles{margin:0;max-width:none;flex:1}.roles button{padding:5px 7px;font-size:12px}.top{gap:6px;padding:0 6px}.who button{padding:4px 6px}.kp{padding:3px 8px;font-size:12px}.kp b{font-size:15px}.q{min-width:0;flex:1}
+ .who span.nm{display:none}
+ .cols{grid-template-columns:1fr}
+ .chlist{width:120px}
+ .m{max-width:90%}
+}
+@media print{
+ body{display:block;background:#fff}
+ body>*:not(#print){display:none!important}
+ #print{display:block!important}
+ .doc{page-break-after:always;font-size:13px;color:#000}
+ .doc:last-child{page-break-after:auto}
+}
+.doc .dh{display:flex;align-items:center;gap:14px;border-bottom:4px solid #E8501F;padding-bottom:10px;margin-bottom:6px}
+.doc h1{margin:0;font-size:22px}
+.doc h2{font-size:14px;background:#f3f4f6;padding:6px 8px;margin:14px 0 4px;border-left:4px solid #E8501F;text-transform:uppercase}
+.doc table{width:100%;border-collapse:collapse}
+.doc td{border:1px solid #ccc;padding:7px 8px}
+.doc td:first-child{width:35%;background:#fafafa;font-weight:600}
+.doc .sig{display:flex;justify-content:space-between;margin-top:50px;gap:40px}
+.doc .sig div{flex:1;border-top:1px solid #000;text-align:center;padding-top:4px;font-size:12px}
+.doc .sk{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.doc .pass{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="logo" id="brand"><div class="sk">SK</div><span class="nm">SK nexilis <small>· Menedżer stron</small></span></div>
+  <nav class="roles" id="roles"></nav>
+  <div class="who"><span class="dot" id="dot" title="Tryb lokalny"></span><span id="who"></span></div>
+</header>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<div id="print"></div>
+
+<script type="text/plain" id="nodecode">/**
+ * SK nexilis – Menedżer stron – SERWER WE WŁASNEJ SERWEROWNI (Node.js 18+)
+ * Ten sam sposób działania co darmowy serwer Google, ale dane zostają w firmie.
+ *
+ * Uruchomienie:
+ *   1. Włóż do jednego folderu: server.js + SK_nexilis.html
+ *   2. node server.js          (pierwszy start tworzy config.json – wpisz tam klucz i Gmail)
+ *   3. Otwórz w przeglądarce: http://ADRES_SERWERA:8080   (program połączy się sam)
+ * E-mail przez Gmail: npm install nodemailer  + w config.json gmailUser i gmailAppPassword
+ *   (hasło aplikacji: konto Google → Bezpieczeństwo → Weryfikacja dwuetapowa → Hasła do aplikacji).
+ * HTTPS (potrzebne do NFC na telefonie): włóż do folderu key.pem i cert.pem.
+ * Centrala ppoż: GET /api?key=KLUCZ&ppoz=NR_CZUJKI&stan=pozar|usterka|zaklocenie|ok
+ * Dane: dane/baza.json (kopia co godzinę w dane/kopie), pliki: dane/pliki/…
+ */
+const http = require('http'), https = require('https'), fs = require('fs'), path = require('path');
+const DIR = __dirname, DATA = path.join(DIR, 'dane'), FILES = path.join(DATA, 'pliki'), DBF = path.join(DATA, 'baza.json');
+const CFGF = path.join(DIR, 'config.json');
+fs.mkdirSync(FILES, { recursive: true }); fs.mkdirSync(path.join(DATA, 'kopie'), { recursive: true });
+if (!fs.existsSync(CFGF)) fs.writeFileSync(CFGF, JSON.stringify({ port: 8080, klucz: 'ZMIEN-TO-HASLO', html: 'SK_nexilis.html', gmailUser: '', gmailAppPassword: '', emailOchrony: '' }, null, 2));
+const CFG = JSON.parse(fs.readFileSync(CFGF, 'utf8'));
+let DB = { srv: 0, items: {} };
+try { DB = JSON.parse(fs.readFileSync(DBF, 'utf8')); } catch (e) {}
+let dirty = false;
+const zapisz = () => { if (!dirty) return; dirty = false; fs.writeFileSync(DBF + '.tmp', JSON.stringify(DB)); fs.renameSync(DBF + '.tmp', DBF); };
+setInterval(zapisz, 2000);
+setInterval(() => { zapisz(); fs.copyFileSync(DBF, path.join(DATA, 'kopie', 'baza_' + new Date().toISOString().slice(0, 13).replace(/[:T]/g, '-') + '.json')); }, 3600e3);
+const nextSrv = () => (DB.srv = Math.max(Date.now(), DB.srv + 1));
+
+let mailer = null;
+try { if (CFG.gmailUser && CFG.gmailAppPassword) mailer = require('nodemailer').createTransport({ service: 'gmail', auth: { user: CFG.gmailUser, pass: CFG.gmailAppPassword } }); }
+catch (e) { console.log('Brak nodemailer – e-maile wyłączone (npm install nodemailer)'); }
+const mail = (to, subject, text) => mailer && mailer.sendMail({ from: CFG.gmailUser, to, subject, text }).catch(e => console.log('Gmail:', e.message));
+
+const dni = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+const z = n => String(n).padStart(2, '0');
+function zapiszPliki(it) {
+  if (!['foto', 'zgl', 'msg'].includes(it.col) && !(it.col === 'cfg' && it.logo)) return;
+  for (const k of Object.keys(it)) {
+    const v = it[k]; if (typeof v !== 'string' || !v.startsWith('data:')) continue;
+    const m = v.match(/^data:([^;,]+)?(;base64)?,(.*)$/s); if (!m) continue;
+    const mime = m[1] || 'application/octet-stream', obraz = mime.startsWith('image');
+    const d = new Date(it.at || Date.now());
+    const folder = obraz ? 'Zdjęcia ' + dni[d.getDay()] + ' ' + z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear() : 'Załączniki';
+    const nazwa = (k === 'plik' && it.plikNazwa ? it.plikNazwa.replace(/[\\/:*?"<>|]/g, '_') : (it.rej ? it.rej + '_' : '') + k + '_' + z(d.getHours()) + '-' + z(d.getMinutes()) + '-' + z(d.getSeconds()) + (obraz ? '.jpg' : ''));
+    const plik = Date.now().toString(36) + '_' + nazwa;
+    fs.mkdirSync(path.join(FILES, folder), { recursive: true });
+    fs.writeFileSync(path.join(FILES, folder, plik), m[2] ? Buffer.from(m[3], 'base64') : Buffer.from(decodeURIComponent(m[3])));
+    it[k] = '/pliki/' + encodeURIComponent(folder) + '/' + encodeURIComponent(plik);
+  }
+}
+function poczta(it) {
+  const u = DB.items.ustawienia || {};
+  if (it.col === 'mail' && it.to) { mail(it.to, it.subject || 'Wiadomość', (it.body || '') + '\n\n— wysłano z Menedżera stron (' + (it.byName || '') + ')'); it.sent = Date.now(); }
+  if (it.col === 'awiz' && (u.ochronaEmail || CFG.emailOchrony)) {
+    const os = ((it.imie || '') + ' ' + (it.nazwisko || '')).trim();
+    mail(u.ochronaEmail || CFG.emailOchrony, 'Awizacja: ' + os + (it.rej ? ' – ' + it.rej : ''),
+      ['NOWA AWIZACJA', '', 'Osoba: ' + os, 'Firma: ' + (it.firma || '-'), 'Nr przepustki: ' + (it.przepustka || '-'), 'Nr rejestracyjny: ' + (it.rej || '-'),
+        'Awizacja: ' + it.termin + ', od ' + it.od + (it.do && it.do !== it.od ? ' do ' + it.do : ''), 'Uwagi: ' + (it.uwagi || '-'), '', 'Zgłosił: ' + (it.byName || '') + ' (' + (it.byDept || '') + ')'].join('\n'));
+  }
+  if (it.col === 'msg' && u.mailChat && !['Ogólny', 'Ochrona'].includes(it.kanal)) {
+    const d = Object.values(DB.items).find(x => x.col === 'dzial' && !x.deleted && x.name === it.kanal && x.email);
+    if (d) mail(d.email, 'Czat ' + d.name + ': ' + (it.fromName || ''), it.text || '');
+  }
+}
+
+const json = (res, o, code = 200) => { res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }); res.end(JSON.stringify(o)); };
+const MIME = { '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.pdf': 'application/pdf', '.csv': 'text/csv', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.html': 'text/html; charset=utf-8' };
+
+async function handler(req, res) {
+  const url = new URL(req.url, 'http://x');
+  if (req.method === 'OPTIONS') return json(res, {});
+  if (url.pathname === '/api') {
+    if (req.method === 'GET') {
+      const p = Object.fromEntries(url.searchParams);
+      if (p.key !== CFG.klucz) return json(res, { ok: false, err: 'Zły klucz' }, 403);
+      if (p.ppoz) {
+        const st = p.stan || 'pozar';
+        if (!['pozar', 'usterka', 'zaklocenie', 'ok'].includes(st)) return json(res, { ok: false, err: 'Zły stan' });
+        const c = Object.values(DB.items).find(x => x.col === 'ppoz_cz' && !x.deleted && String(x.nr) === String(p.ppoz));
+        if (!c) return json(res, { ok: false, err: 'Nie ma czujki ' + p.ppoz });
+        Object.assign(c, { stan: st, stanAt: Date.now(), updated: Date.now(), srv: nextSrv() });
+        const d = new Date(), log = { id: 'l' + Date.now().toString(36), col: 'log', at: Date.now(), updated: Date.now(), role: 'centrala', byName: 'Centrala ppoż', day: d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()), ppoz: 1, text: '🔥 ppoż: ' + p.ppoz + ' → ' + st + ' · centrala', srv: nextSrv() };
+        DB.items[log.id] = log; dirty = true;
+        return json(res, { ok: true, czujka: p.ppoz, stan: st });
+      }
+      const since = Number(p.since || 0);
+      return json(res, { ok: true, srv: DB.srv, items: Object.values(DB.items).filter(i => i.srv > since) });
+    }
+    if (req.method === 'POST') {
+      let body = ''; for await (const ch of req) { body += ch; if (body.length > 80e6) return json(res, { ok: false, err: 'Za duże' }, 413); }
+      let b; try { b = JSON.parse(body); } catch (e) { return json(res, { ok: false, err: 'Zły JSON' }, 400); }
+      if (b.key !== CFG.klucz) return json(res, { ok: false, err: 'Zły klucz' }, 403);
+      const out = [];
+      for (const it of b.items || []) {
+        if (!it || !it.id) continue;
+        const nowy = !DB.items[it.id];
+        zapiszPliki(it);
+        if (nowy && !it.deleted) { try { poczta(it); } catch (e) {} }
+        it.srv = nextSrv(); DB.items[it.id] = it; out.push(it);
+      }
+      dirty = true;
+      return json(res, { ok: true, items: out });
+    }
+  }
+  if (url.pathname.startsWith('/pliki/')) {
+    const f = path.normalize(path.join(FILES, decodeURIComponent(url.pathname.slice(7))));
+    if (!f.startsWith(FILES) || !fs.existsSync(f)) { res.writeHead(404); return res.end('Brak pliku'); }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream' });
+    return fs.createReadStream(f).pipe(res);
+  }
+  if (url.pathname === '/' || url.pathname === '/index.html') {
+    const h = fs.readFileSync(path.join(DIR, CFG.html || 'SK_nexilis.html'), 'utf8')
+      .replace('<head>', '<head><script>window.SKN_SERVER={url:"/api"}</scr' + 'ipt>');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(h);
+  }
+  res.writeHead(404); res.end('Nie znaleziono');
+}
+
+const ssl = fs.existsSync(path.join(DIR, 'key.pem')) && fs.existsSync(path.join(DIR, 'cert.pem'));
+const srv = ssl ? https.createServer({ key: fs.readFileSync(path.join(DIR, 'key.pem')), cert: fs.readFileSync(path.join(DIR, 'cert.pem')) }, handler) : http.createServer(handler);
+srv.listen(CFG.port || 8080, () => console.log('SK nexilis – serwer działa: ' + (ssl ? 'https' : 'http') + '://localhost:' + (CFG.port || 8080) + (CFG.klucz === 'ZMIEN-TO-HASLO' ? '\n!!! Zmień klucz w config.json' : '')));
+process.on('SIGINT', () => { dirty = true; zapisz(); process.exit(); });
+</script>
+<script type="text/plain" id="gscode">/**
+ * SK nexilis – Menedżer stron – DARMOWY SERWER GOOGLE (Apps Script)
+ * Łączy Awizacje / Ochronę / Managera / strony działów na wszystkich komputerach i telefonach.
+ * Dane: Arkusz Google "SK nexilis – baza". Zdjęcia i pliki: Dysk Google, folder "SK nexilis"
+ * (zdjęcia w folderach dziennych, np. "Zdjęcia poniedziałek 20.12.2025").
+ * E-maile (nowe awizacje, kwity, wiadomości działów) wysyłane są z Gmaila konta, na którym działa skrypt.
+ *
+ * INSTALACJA (raz, ok. 5 minut, na firmowym koncie Google):
+ * 1. script.google.com → Nowy projekt → wklej cały ten plik (zastąp to, co tam jest).
+ * 2. Zmień KLUCZ poniżej na własne hasło (to samo wpiszesz w programie).
+ * 3. U góry wybierz funkcję "test" → Uruchom → zezwól na dostęp (Arkusze, Dysk, Gmail).
+ * 4. Wdróż → Nowe wdrożenie → typ: Aplikacja internetowa
+ *    Wykonaj jako: Ja,  Kto ma dostęp: Każdy  → Wdróż → skopiuj adres URL kończący się na /exec.
+ * 5. W programie: ⚙️ Połączenie z serwerem → Google → wklej URL i KLUCZ (na każdym urządzeniu).
+ * Po zmianie kodu: Wdróż → Zarządzaj wdrożeniami → Edytuj → Wersja: Nowa → Wdróż (adres zostaje ten sam).
+ *
+ * Podłączenie centrali ppoż: wywołanie adresu
+ *   URL_/exec?key=KLUCZ&ppoz=NR_CZUJKI&stan=pozar   (stan: pozar | usterka | zaklocenie | ok)
+ */
+const KLUCZ = 'ZMIEN-TO-HASLO';
+const EMAIL_OCHRONY = '';          // opcjonalnie; zwykle ustawiane w programie Manager → Ustawienia
+const NAZWA_FOLDERU = 'SK nexilis';
+const KOLEKCJE_Z_PLIKAMI = ['foto', 'zgl', 'msg'];
+const CHUNK = 45000;               // limit znaków w jednej komórce arkusza to 50 000
+
+function test() { arkusz_(); folder_(); Logger.log('OK – arkusz i folder gotowe. Teraz: Wdróż → Nowe wdrożenie.'); }
+
+function arkusz_() {
+  const p = PropertiesService.getScriptProperties();
+  const id = p.getProperty('SHEET');
+  let ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create('SK nexilis – baza');
+    p.setProperty('SHEET', ss.getId());
+    const sh = ss.getSheets()[0];
+    sh.setName('dane');
+    sh.appendRow(['id', 'kolekcja', 'srv', 'json…']);
+  }
+  return ss.getSheetByName('dane');
+}
+
+/* JSON dzielony na kawałki w kolejnych kolumnach (D, E, F…), każdy z prefiksem "~" (żeby arkusz nie zamienił go na liczbę/formułę) */
+function wiersz_(it, srv) {
+  const j = JSON.stringify(it);
+  const row = [it.id, it.col, srv];
+  for (let i = 0; i < j.length; i += CHUNK) row.push('~' + j.substr(i, CHUNK));
+  return row;
+}
+function czytaj_(r) {
+  let j = '';
+  for (let c = 3; c < r.length; c++) { const v = r[c]; if (v === '' || v === null) break; j += String(v).substr(1); }
+  return j ? JSON.parse(j) : null;
+}
+function zapiszWiersz_(sh, nr, row) {
+  const last = sh.getLastColumn();
+  if (last > row.length) sh.getRange(nr, row.length + 1, 1, last - row.length).clearContent();
+  sh.getRange(nr, 1, 1, row.length).setValues([row]);
+}
+
+function folderIn_(parent, name) { const it = parent.getFoldersByName(name); return it.hasNext() ? it.next() : parent.createFolder(name); }
+function folder_(name) { const root = folderIn_(DriveApp.getRootFolder(), NAZWA_FOLDERU); return name ? folderIn_(root, name) : root; }
+function nazwaDnia_(ts) {
+  const d = new Date(ts);
+  const dni = ['niedziela', 'poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota'];
+  return 'Zdjęcia ' + dni[d.getDay()] + ' ' + Utilities.formatDate(d, Session.getScriptTimeZone(), 'dd.MM.yyyy');
+}
+function zapiszPliki_(item) {
+  if (KOLEKCJE_Z_PLIKAMI.indexOf(item.col) < 0 && !(item.col === 'cfg' && item.logo)) return;
+  Object.keys(item).forEach(function (k) {
+    const v = item[k];
+    if (typeof v !== 'string' || v.indexOf('data:') !== 0) return;
+    const m = v.match(/^data:([^;,]+)?(;base64)?,(.*)$/);
+    if (!m) return;
+    const mime = m[1] || 'application/octet-stream';
+    const obraz = mime.indexOf('image') === 0;
+    const nazwa = (k === 'plik' && item.plikNazwa) ? item.plikNazwa
+      : (item.rej ? item.rej + '_' : '') + k + '_' + Utilities.formatDate(new Date(item.at || Date.now()), Session.getScriptTimeZone(), 'HH-mm-ss') + (obraz ? '.jpg' : '');
+    const bytes = m[2] ? Utilities.base64Decode(m[3]) : Utilities.newBlob(decodeURIComponent(m[3])).getBytes();
+    const f = (obraz ? folder_(nazwaDnia_(item.at || Date.now())) : folder_('Załączniki')).createFile(Utilities.newBlob(bytes, mime, nazwa));
+    try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+    item[k] = obraz ? 'https://drive.google.com/thumbnail?id=' + f.getId() + '&sz=w1600' : 'https://drive.google.com/file/d/' + f.getId() + '/view';
+  });
+}
+
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function nextSrv_() { const p = PropertiesService.getScriptProperties(); const s = Math.max(Date.now(), Number(p.getProperty('SRV') || 0) + 1); p.setProperty('SRV', String(s)); return s; }
+
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.key !== KLUCZ) return out_({ ok: false, err: 'Zły klucz' });
+  if (p.ppoz) return ppoz_(p.ppoz, p.stan || 'pozar');
+  const since = Number(p.since || 0);
+  const v = arkusz_().getDataRange().getValues();
+  const items = [];
+  let max = since;
+  for (let i = 1; i < v.length; i++) {
+    const srv = Number(v[i][2]);
+    if (srv > since) { const it = czytaj_(v[i]); if (it) items.push(it); }
+    if (srv > max) max = srv;
+  }
+  return out_({ ok: true, srv: max, items: items });
+}
+
+/* sygnał z centrali ppoż */
+function ppoz_(nr, stan) {
+  if (['pozar', 'usterka', 'zaklocenie', 'ok'].indexOf(stan) < 0) return out_({ ok: false, err: 'Zły stan' });
+  const lock = LockService.getScriptLock(); lock.waitLock(25000);
+  try {
+    const sh = arkusz_(); const v = sh.getDataRange().getValues();
+    for (let i = 1; i < v.length; i++) {
+      if (v[i][1] !== 'ppoz_cz') continue;
+      const it = czytaj_(v[i]);
+      if (!it || it.deleted || String(it.nr) !== String(nr)) continue;
+      const srv = nextSrv_();
+      it.stan = stan; it.stanAt = Date.now(); it.updated = Date.now(); it.srv = srv;
+      zapiszWiersz_(sh, i + 1, wiersz_(it, srv));
+      const log = { id: 'l' + Date.now().toString(36), col: 'log', at: Date.now(), updated: Date.now(), role: 'centrala', byName: 'Centrala ppoż', day: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd'), ppoz: 1, text: '🔥 ppoż: ' + nr + ' → ' + stan + ' · centrala' };
+      const s2 = nextSrv_(); log.srv = s2; sh.appendRow(wiersz_(log, s2));
+      return out_({ ok: true, czujka: nr, stan: stan });
+    }
+    return out_({ ok: false, err: 'Nie ma czujki ' + nr });
+  } finally { lock.releaseLock(); }
+}
+
+function doPost(e) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(25000);
+  try {
+    const b = JSON.parse(e.postData.contents);
+    if (b.key !== KLUCZ) return out_({ ok: false, err: 'Zły klucz' });
+    const sh = arkusz_();
+    const v = sh.getDataRange().getValues();
+    const idx = {};
+    for (let i = 1; i < v.length; i++) idx[v[i][0]] = i + 1;
+    const ust = idx['ustawienia'] ? (czytaj_(v[idx['ustawienia'] - 1]) || {}) : {};
+    const wynik = [];
+    (b.items || []).forEach(function (it) {
+      const nowy = !idx[it.id];
+      zapiszPliki_(it);
+      if (it.id === 'ustawienia') Object.assign(ust, it);
+      if (nowy && !it.deleted) { try { poczta_(it, ust, sh, idx, v); } catch (err) { it.mailErr = String(err); } }
+      const srv = nextSrv_();
+      it.srv = srv;
+      const row = wiersz_(it, srv);
+      if (idx[it.id]) zapiszWiersz_(sh, idx[it.id], row);
+      else { sh.appendRow(row); idx[it.id] = sh.getLastRow(); }
+      wynik.push(it);
+    });
+    return out_({ ok: true, items: wynik });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* Gmail */
+function poczta_(it, ust, sh, idx, v) {
+  if (it.col === 'mail' && it.to) {
+    MailApp.sendEmail(it.to, it.subject || 'Wiadomość – SK nexilis', (it.body || '') + '\n\n— wysłano z Menedżera stron (' + (it.byName || '') + ')');
+    it.sent = Date.now();
+  }
+  if (it.col === 'awiz') {
+    const email = ust.ochronaEmail || EMAIL_OCHRONY;
+    if (!email) return;
+    const osoba = ((it.imie || '') + ' ' + (it.nazwisko || '')).trim();
+    MailApp.sendEmail(email, 'Awizacja: ' + osoba + (it.rej ? ' – ' + it.rej : ''), [
+      'NOWA AWIZACJA – ' + (ust.firma || 'SK nexilis'), '',
+      'Osoba: ' + osoba, 'Firma: ' + (it.firma || '-'), 'Nr przepustki: ' + (it.przepustka || '-'),
+      'Rodzaj: ' + (it.typ === 'samochodowa' ? 'przepustka na auto' : 'przepustka osobowa'),
+      'Nr rejestracyjny: ' + (it.rej || '-'), 'Pojazd: ' + (it.pojazd || '-'),
+      'Awizacja: ' + it.termin + ', od ' + it.od + (it.do && it.do !== it.od ? ' do ' + it.do : '') + (it.godz ? ', godz. ' + it.godz : ''),
+      'Uwagi: ' + (it.uwagi || '-'), '', 'Zgłosił: ' + (it.byName || '') + ' (' + (it.byDept || '') + ')'].join('\n'));
+  }
+  if (it.col === 'msg' && ust.mailChat && it.kanal && it.kanal !== 'Ogólny' && it.kanal !== 'Ochrona') {
+    for (let i = 1; i < v.length; i++) {
+      if (v[i][1] !== 'dzial') continue;
+      const d = czytaj_(v[i]);
+      if (d && !d.deleted && d.name === it.kanal && d.email) {
+        MailApp.sendEmail(d.email, 'Czat ' + d.name + ': ' + (it.fromName || ''), (it.text || '') + (it.plik ? '\n\nZałącznik: ' + it.plik : ''));
+        break;
+      }
+    }
+  }
+}
+</script>
+<script>
+'use strict';
+/* ====== pomocnicze ====== */
+const DEMO=/*DEMOFLAG*/true;const PX=DEMO?'demo_':'';
+const LS=PX+'skn_db_v1',LS_CFG=PX+'skn_cfg_v1',LS_SESS=PX+'skn_sess_v1',LS_SEEN=PX+'skn_seen_v1';
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const z=n=>String(n).padStart(2,'0');
+const ymd=(d=new Date())=>{d=new Date(d);return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
+const plDate=s=>{if(!s)return'';const[y,m,d]=s.split('-');return d+'.'+m+'.'+y};
+const hm=t=>{const d=new Date(t);return z(d.getHours())+':'+z(d.getMinutes())};
+const dt=t=>t?plDate(ymd(t))+' '+hm(t):'';
+const addDays=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymd(d)};
+const dayName=s=>new Date(s+'T12:00').toLocaleDateString('pl-PL',{weekday:'long'});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const jget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const DEPTS=['Logistyka','Produkcja','Magazyn','Kadry / biuro'];
+const BUILTIN={awizacje:'📨 Awizacje',ochrona:'🛡️ Ochrona',manager:'👔 Manager'};
+const pageOf=r=>(r&&String(r).startsWith('p:'))?DB.items[r.slice(2)]:null;
+const roleName=r=>ROLE_NAME[r]||((pageOf(r)||{}).name)||'';
+const rk=()=>ROLE.startsWith('p:')?'page':ROLE;
+const livePages=()=>all('dzial').filter(d=>d.active&&d.html).sort((a,b)=>(a.order||0)-(b.order||0)||a.at-b.at);
+const ROLE_NAME={awizacje:'Awizacje',ochrona:'Ochrona',manager:'Manager'};
+
+let DB=jget(LS,{items:{},srv:0});if(!DB.items)DB.items={};
+let CFG=jget(LS_CFG,{url:'',key:''});
+let SESS=jget(LS_SESS,{});
+let SEEN=jget(LS_SEEN,{});
+let ROLE=jget(PX+'skn_role',DEMO?'manager':'awizacje');
+const VIEW={awizacje:'nowa',ochrona:'dzis',manager:'pulpit'};
+const Q={},SEL=new Set(),CH={};
+let CURROWS=[],FOTO={},OPENDAY=null,PENDREF=null,NFC=null,DAYSEL=ymd(),MGRF='aktywne';
+
+function save(){try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){prune();try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e2){toast('Pamięć przeglądarki jest pełna – podłącz serwer albo zrób kopię i usuń stare zdjęcia',1)}}}
+function prune(){const its=Object.values(DB.items).filter(i=>!i.dirty&&['foto','zgl','msg'].includes(i.col)).sort((a,b)=>a.updated-b.updated);for(const i of its.slice(0,Math.ceil(its.length/2)))for(const k of['f1','f2','foto','plik'])if(typeof i[k]==='string'&&i[k].startsWith('data:'))i[k]=''}
+function put(col,o){o.col=col;if(!o.id)o.id=uid();if(!o.at)o.at=Date.now();o.updated=Date.now();o.dirty=1;DB.items[o.id]=o;save();queueSync();return o}
+function del(o){o.deleted=1;put(o.col,o)}
+const all=col=>Object.values(DB.items).filter(i=>i.col===col&&!i.deleted);
+const me=()=>{const u=DB.items[SESS[ROLE]];return u&&!u.deleted&&!u.blocked&&(u.role===ROLE||u.role==='manager')?u:null};
+function logEv(text){const u=me();put('log',{text,role:ROLE,by:u?u.id:'',byName:u?u.name:'',day:ymd()})}
+async function hash(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('skn|'+s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of'skn|'+s)h=(h*31+c.charCodeAt(0))|0;return'x'+h}}
+function toast(t,err){const d=document.createElement('div');d.className='t'+(err?' err':'');d.textContent=t;$('#toast').appendChild(d);setTimeout(()=>d.remove(),4500)}
+function modal(html,wide){$('#modal').innerHTML=`<div class="mbg"><div class="mbox ${wide?'wide':''}"><button class="mx" data-act="close">✕</button>${html}</div></div>`;$('#modal .mbg').onclick=e=>{if(e.target.classList.contains('mbg'))closeModal()}}
+function closeModal(){$('#modal').innerHTML=''}
+function confirmBox(text,ok){modal(`<h3 style="margin-right:30px">${esc(text)}</h3><div class="actions" style="margin-top:16px"><button class="btn" data-act="close">Anuluj</button><button class="btn pri" id="cok">Tak</button></div>`);$('#cok').onclick=()=>{closeModal();ok()}}
+function download(name,text,type='text/csv;charset=utf-8',bom=true){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bom?'﻿'+text:text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},800)}
+const csv=rows=>rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(';')).join('\r\n');
+function printHTML(h){$('#print').innerHTML=h;setTimeout(()=>window.print(),80)}
+function readFile(f){return new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)})}
+async function readImg(f,max=1100,q=.72){const src=await readFile(f);return new Promise(res=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res(c.toDataURL('image/jpeg',q))};im.onerror=()=>res(src);im.src=src})}
+async function detectPlate(src){try{if(!('TextDetector'in window))return'';const im=new Image();im.src=src;await im.decode();const r=await new TextDetector().detect(im);const t=r.map(x=>x.rawValue).join(' ').toUpperCase().replace(/[^A-Z0-9 ]/g,' ');const m=t.match(/\b[A-Z]{1,3}\s?[0-9][0-9A-Z]{2,4}\b|\b[A-Z]{2,3}\s?[0-9A-Z]{4,5}\b/);return m?m[0].replace(/\s/g,''):''}catch(e){return''}}
+let AC;function beep(n=2){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();for(let i=0;i<n;i++){const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+i*.28;o.type='sine';o.frequency.value=i%2?660:880;g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.45,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.24);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+.26)}}catch(e){}}
+document.addEventListener('click',()=>{try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume()}catch(e){}},{once:true});
+
+/* ====== synchronizacja (Google Apps Script) ====== */
+let syncing=false,syncT=null;
+function queueSync(){clearTimeout(syncT);syncT=setTimeout(async()=>{if(await sync()){liveRefresh();notify()}},700)}
+function setDot(s,msg){const d=$('#dot');d.className='dot'+(s==='on'?' on':s==='err'?' err':'');d.title=s==='demo'?'Wersja demo – bez serwera':s==='on'?'Połączono z serwerem':s==='err'?'Brak połączenia: '+(msg||''):'Tryb lokalny (bez serwera)'}
+async function sync(){if(DEMO){setDot('demo');return false}if(!CFG.url){setDot('');return false}if(syncing)return false;syncing=true;let ch=false;
+ try{const dirty=Object.values(DB.items).filter(i=>i.dirty);
+  if(dirty.length){const r=await fetch(CFG.url,{method:'POST',body:JSON.stringify({key:CFG.key,items:dirty.map(i=>{const c={...i};delete c.dirty;return c})})});const j=await r.json();if(!j.ok)throw new Error(j.err||'błąd serwera');
+   for(const it of j.items){const l=DB.items[it.id];if(l&&l.updated>it.updated)continue;DB.items[it.id]=it}}
+  const r2=await fetch(CFG.url+(CFG.url.includes('?')?'&':'?')+'key='+encodeURIComponent(CFG.key)+'&since='+(DB.srv||0));const j2=await r2.json();if(!j2.ok)throw new Error(j2.err||'błąd serwera');
+  for(const it of j2.items){const l=DB.items[it.id];if(l&&l.dirty&&l.updated>it.updated)continue;if(!l||l.srv!==it.srv){DB.items[it.id]=it;ch=true}}
+  DB.srv=Math.max(DB.srv||0,j2.srv||0);save();setDot('on')}
+ catch(e){setDot('err',e.message)}finally{syncing=false}return ch}
+
+/* ====== uprawnienia, kanały ====== */
+const dzial=n=>all('dzial').find(d=>d.name===n);
+function channels(u){if(!u||u.approved===false||u.blocked)return[];const dz=all('dzial').filter(d=>d.approved).map(d=>d.name);if(u.role==='manager')return['Ogólny','Ochrona',...dz];if(u.role==='ochrona')return['Ogólny','Ochrona'];const ch=['Ogólny','Ochrona'];if(dz.includes(u.dept))ch.push(u.dept);return ch}
+const canSee=(k,u)=>channels(u).includes(k);
+const osoba=a=>((a.imie||'')+' '+(a.nazwisko||'')).trim();
+function doDate(a){return a.termin==='jednodniowa'?a.od:a.termin==='tygodniowa'?addDays(a.od,6):(a.do||'2099-12-31')}
+const activeOn=(a,d=ymd())=>a.od<=d&&d<=doDate(a);
+function terminTxt(a){const t={jednodniowa:'Jednodniowa',tygodniowa:'Tygodniowa',dlugoterminowa:'Długoterminowa'}[a.termin]||a.termin;const d=a.termin==='jednodniowa'?plDate(a.od):plDate(a.od)+' – '+(a.termin==='dlugoterminowa'&&!a.do?'bezterminowo':plDate(doDate(a)));return`<b>${t}</b><div class="mut">${d}${a.godz?' · '+esc(a.godz):''}${activeOn(a)?' · <span style="color:var(--ok);font-weight:700">aktywna dziś</span>':''}</div>`}
+function statusOf(a){if(a.inside)return['Na zakładzie','p-in'];if(a.wejscia&&a.wejscia.length)return['Wyjechał','p-out'];if(a.status==='odebrana')return['Odebrana','p-odb'];return['Nowa','p-new']}
+const statusPill=a=>{const[t,c]=statusOf(a);return`<span class="pill ${c}">${t}</span>`};
+const canEdit=a=>{const u=me();return u&&(u.role!=='awizacje'||a.by===u.id)};
+
+/* ====== render główny ====== */
+const NAV={
+ awizacje:[['nowa','➕','Nowa awizacja'],['moje','📋','Moje awizacje'],['czat','💬','Czat'],['dziennik','🗓️','Zapis dnia'],['ustaw','⚙️','Ustawienia']],
+ ochrona:[['dzis','📅','Dzienne'],['tydz','🗓️','Tygodniowe'],['dlug','📆','Długoterminowe'],['teren','🏭','Na zakładzie'],['patrol','🛡️','Patrol NFC'],['foto','📷','Zdjęcia / zgłoszenia'],['czat','💬','Czat'],['dziennik','🧾','Zapis dnia'],['ustaw','⚙️','Ustawienia']],
+ manager:[['pulpit','📊','Pulpit'],['awiz','📋','Awizacje'],['nowa','➕','Nowa awizacja'],['teren','🏭','Ochrona – teren'],['patrole','🛡️','Patrole'],['zdjecia','🗂️','Zdjęcia'],['zgl','⚠️','Zgłoszenia'],['czat','💬','Czat'],['dzialy','🏢','Wydziały'],['konta','👤','Konta'],['dziennik','🧾','Zapis dnia'],['ustaw','⚙️','Ustawienia']]};
+NAV.page=[['strona','🧩','Strona działu'],['czat','💬','Czat'],['ustaw','⚙️','Ustawienia']];
+NAV.manager.splice(8,1,['strony','🧩','Menedżer stron']);
+const LIVE=new Set(['ppoz','moje','dzis','tydz','dlug','teren','awiz','pulpit','patrole','zdjecia','zgl','czat','dziennik','konta']);
+
+function renderRoles(){const S=DB.items['ustawienia']||{};$('#brand').innerHTML=(S.logo?`<img src="${esc(S.logo)}" class="lg">`:'<div class="sk">SK</div>')+`<span class="nm">${esc(S.firma||'SK nexilis')} <small>· Menedżer stron</small></span>`;
+ const rs=[...Object.entries(BUILTIN),...livePages().map(p=>['p:'+p.id,(p.icon||'🧩')+' '+p.name])];
+ $('#roles').innerHTML=rs.map(([k,t])=>`<button data-r="${esc(k)}" class="${k===ROLE?'on':''}">${esc(t)}</button>`).join('');
+ $$('#roles button').forEach(b=>b.onclick=()=>{if(ROLE===b.dataset.r)return;ROLE=b.dataset.r;closeModal();render();notify()})}
+function render(){if(!ROLE_NAME[ROLE]&&!livePages().some(p=>'p:'+p.id===ROLE))ROLE='awizacje';jset(PX+'skn_role',ROLE);renderRoles();const u=me();
+ $('#who').innerHTML=u?`<span class="nm">${esc(u.name)}</span> <button data-act="logout">Wyloguj</button>`:'';
+ if(!u)return renderLogin();renderShell()}
+function renderShell(){if(!VIEW[ROLE])VIEW[ROLE]=NAV[rk()][0][0];const v=VIEW[ROLE];$('#app').innerHTML=`<nav class="side">${navFor().map(([k,i,t])=>`<button data-v="${k}" class="${k===v?'on':''}"><span>${i}</span>${t}<span class="badge" id="b_${k}"></span></button>`).join('')}</nav><div class="main"><div class="strip" id="strip"></div><section class="content" id="content"></section></div>`;
+ $$('.side button').forEach(b=>b.onclick=()=>{VIEW[ROLE]=b.dataset.v;renderShell()});
+ runView();updateBadges()}
+function runView(){const c=$('#content');if(c)c.classList.toggle('flush',VIEW[ROLE]==='strona');const f=VIEWS[rk()+'.'+VIEW[ROLE]]||VIEWS['*.'+VIEW[ROLE]];f&&f()}
+function liveRefresh(){renderRoles();if(ROLE.startsWith('p:')&&!livePages().some(p=>'p:'+p.id===ROLE)){render();return}if(!me()||!$('#content'))return;if(VIEW[ROLE]==='strona')pushFrame();if(LIVE.has(VIEW[ROLE])){const t=$('.tbl'),s=t?t.scrollTop:null;runView();if(s!=null&&$('.tbl'))$('.tbl').scrollTop=s}updateBadges()}
+function updateBadges(){renderAlarm();const u=me();if(!u)return;const set=(k,n)=>{const b=$('#b_'+k);if(b){b.textContent=n||'';b.className='badge'+(n?' on':'')}};
+ set('czat',all('msg').filter(m=>m.from!==u.id&&m.at>(SEEN['r_'+ROLE]||0)&&canSee(m.kanal,u)).length);
+ const A=all('awiz'),nw=A.filter(a=>a.status!=='odebrana'&&!a.inside&&!(a.wejscia&&a.wejscia.length));
+ const inP=A.filter(a=>a.inside),inC=inP.filter(a=>a.rej);
+ if(ROLE==='ochrona'){set('dzis',nw.filter(a=>a.termin==='jednodniowa').length);set('tydz',nw.filter(a=>a.termin==='tygodniowa').length);set('dlug',nw.filter(a=>a.termin==='dlugoterminowa').length);set('teren',inP.length)}
+ if(ROLE==='manager'){set('konta',all('user').filter(x=>x.role==='awizacje'&&x.approved===false&&!x.blocked).length);set('awiz',nw.length)}
+ const st=$('#strip');if(st&&(ROLE==='ochrona'||ROLE==='manager'))st.innerHTML=`<div class="kp">👤 Na zakładzie: <b>${inP.length}</b></div><div class="kp">🚚 Aut: <b>${inC.length}</b></div><div class="kp ${nw.length?'hot':''}">🔔 Nowe awizacje: <b>${nw.length}</b></div><div class="kp">📅 Aktywne dziś: <b>${A.filter(a=>activeOn(a)).length}</b></div>`}
+
+/* ====== powiadomienia (dźwięk) ====== */
+function notify(){const u=me();if(!u)return;const first=!SEEN['i_'+ROLE];let ping=0;const out=[];
+ const watch=ROLE==='ochrona'?['awiz']:ROLE==='manager'?['awiz','foto','zgl','patrol','user']:[];
+ const ss=SEEN['s_'+ROLE]||(SEEN['s_'+ROLE]={});
+ for(const c of watch)for(const it of all(c)){if(ss[it.id])continue;ss[it.id]=1;if(first||it.by===u.id||it.id===u.id)continue;ping++;
+  out.push(c==='awiz'?'🔔 Nowa awizacja: '+osoba(it)+(it.rej?' · '+it.rej:''):c==='foto'?'📷 Nowe zdjęcia auta '+(it.rej||''):c==='zgl'?'⚠️ Nowe zgłoszenie od '+(it.byName||'ochrony'):c==='patrol'?'🛡️ Zakończony obchód – '+(it.byName||''):'👤 Nowe konto: '+it.name)}
+ if(first)SEEN['m_'+ROLE]=Date.now();
+ const nm=all('msg').filter(m=>m.at>(SEEN['m_'+ROLE]||0)&&m.from!==u.id&&canSee(m.kanal,u));
+ if(nm.length){SEEN['m_'+ROLE]=Math.max(...nm.map(m=>m.at));const l=nm[nm.length-1];if(!(VIEW[ROLE]==='czat'&&CH[ROLE]===l.kanal)){ping++;out.push('💬 '+l.fromName+': '+(l.text||'📎 plik').slice(0,70))}}
+ if(first){SEEN['i_'+ROLE]=1;if(!SEEN['r_'+ROLE])SEEN['r_'+ROLE]=Date.now()}
+ if(hasMod('ppoz')){const sa=SEEN['a_'+ROLE]||(SEEN['a_'+ROLE]={});for(const a of alarmy()){if(sa[a.id]===a.stanAt)continue;sa[a.id]=a.stanAt;if(!first){out.push('🔥 '+STAN[a.stan][0]+': '+(sekOf(a).name||'')+', czujka '+a.nr);beep(6)}}}
+ jset(LS_SEEN,SEEN);if(ping){beep(ROLE==='ochrona'?3:2)}out.slice(-3).forEach(t=>toast(t));updateBadges()}
+
+/* ====== logowanie / rejestracja ====== */
+function regFields(r){const dep=(all('dzial').length?all('dzial').map(d=>d.name):DEPTS);
+ return`<label>Imię i nazwisko<input name="name" required></label>
+ ${r==='awizacje'?`<label>Wydział<select name="dept" required><option value=""></option>${dep.map(d=>`<option>${esc(d)}</option>`).join('')}</select></label>`:''}
+ <label>${r==='ochrona'?'E-mail ochrony':'Twój e-mail (Gmail firmowy)'}<input name="email" type="email" required></label>
+ <label>Login<input name="login" required autocomplete="username"></label>
+ <label>Hasło<input name="pass" type="password" required minlength="4" autocomplete="new-password"></label>
+ <label>Powtórz hasło<input name="pass2" type="password" required autocomplete="new-password"></label>`}
+function renderLogin(mode){const r=ROLE,isP=r.startsWith('p:'),multi=r==='awizacje'||isP,ex=all('user').filter(u=>u.role===r);const reg=mode==='reg'||(!multi&&!ex.length)||(multi&&!ex.length&&mode!=='log');const M=DB.items[SESS.manager];const canM=r!=='manager'&&M&&!M.deleted&&M.role==='manager';
+ $('#app').innerHTML=`<div class="login"><div class="lcard"><div class="lhead"><div class="sk big">SK</div><div><h2>${roleName(r)}</h2><p>${reg?(multi?'Rejestracja konta':'Utwórz konto'):'Zaloguj się'}</p></div></div>
+ <form id="lf">${reg?regFields(r):`<label>Login<input name="login" required autocomplete="username"></label><label>Hasło<input name="pass" type="password" required autocomplete="current-password"></label>`}
+ <button class="btn pri wide">${reg?'Utwórz konto':'Zaloguj'}</button></form>${canM?'<button class="btn wide" style="margin-top:10px" data-act="asMgr">👔 Wejdź jako Manager (pełny dostęp)</button>':''}
+ ${DEMO?'<p class="mut" style="margin:10px 0 0">Demo – hasło do każdego konta: <b>demo</b> (manager, ochrona, logistyka, anna, magazyn)</p>':''}<div class="lfoot"><span>${!reg&&multi?'<a href="#" data-act="toReg">+ Nowe konto</a>':''}${reg&&multi&&ex.length?'<a href="#" data-act="toLog">← Mam już konto</a>':''}</span><a href="#" data-act="srv">⚙️ Połączenie z serwerem</a></div></div></div>`;
+ $('#lf').onsubmit=async e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const login=(f.login||'').trim();const lk=login.toLowerCase();
+  if(reg){if(f.pass!==f.pass2)return toast('Hasła nie są takie same',1);if(all('user').some(u=>u.login.toLowerCase()===lk))return toast('Taki login już istnieje',1);
+   const hasMgr=all('user').some(x=>x.role==='manager');
+   const u=put('user',{role:r,name:f.name.trim(),email:f.email.trim(),login,dept:r==='awizacje'?f.dept:roleName(r),pass:await hash(lk+'|'+f.pass),approved:!multi||!hasMgr});
+   if(r==='manager'&&!all('dzial').length)DEPTS.forEach(n=>put('dzial',{name:n,kier:'',email:'',approved:false}));
+   SESS[r]=u.id;jset(LS_SESS,SESS);logEv('Utworzono konto: '+u.name);toast(u.approved?'Konto utworzone ✔':'Konto utworzone – czeka na zatwierdzenie przez Managera');render();notify()}
+  else{const u=all('user').find(x=>x.role===r&&x.login.toLowerCase()===lk);if(!u||u.pass!==await hash(lk+'|'+f.pass))return toast('Zły login lub hasło',1);if(u.blocked)return toast('Konto zablokowane – skontaktuj się z Managerem',1);
+   SESS[r]=u.id;jset(LS_SESS,SESS);render();notify()}}}
+function srvModal(){if(DEMO)return toast('W wersji demo serwer jest wyłączony – dane są przykładowe');const own=CFG.own?1:0;modal(`<h3>⚙️ Połączenie z serwerem</h3><p class="mut">Serwer łączy wszystkie komputery i telefony w jedną chmurę i wysyła e-maile przez Gmail. Bez serwera program działa tylko na tym urządzeniu.</p>
+ <div class="seg" style="margin-top:10px"><label><input type="radio" name="st" value="0" ${own?'':'checked'}><span>☁️ Google – darmowy<br><small class="mut">Apps Script + Arkusz + Dysk + Gmail</small></span></label><label><input type="radio" name="st" value="1" ${own?'checked':''}><span>🖥️ Własna serwerownia<br><small class="mut">server.js (Node.js) w firmie</small></span></label></div>
+ <form id="sf" style="display:flex;flex-direction:column;gap:10px"><label id="ulab">Adres serwera<input name="url" value="${esc(CFG.url)}"></label><label>Klucz (hasło serwera)<input name="key" value="${esc(CFG.key)}"></label>
+ <div class="actions"><button type="button" class="btn" id="dl"></button><button type="button" class="btn" id="stest">🔌 Test</button><button class="btn pri">Zapisz</button></div></form>
+ <div id="howto" class="mut" style="font-size:13px;line-height:1.6;margin-top:10px"></div>`);
+ const HOW=[`<b>Google – uruchomienie (raz, ok. 5 minut):</b><ol><li>Pobierz Code.gs. Na firmowym koncie Google wejdź na <b>script.google.com</b> → Nowy projekt → wklej zawartość pliku.</li><li>W pierwszej linii zmień <b>KLUCZ</b> na własne hasło.</li><li>U góry wybierz funkcję <b>test</b> → Uruchom → zezwól na dostęp (Arkusze, Dysk, Gmail).</li><li><b>Wdróż → Nowe wdrożenie</b> → typ: Aplikacja internetowa → Wykonaj jako: <b>Ja</b>, Dostęp: <b>Każdy</b> → Wdróż.</li><li>Skopiuj adres kończący się na <b>/exec</b> i wpisz go tutaj z kluczem – na każdym komputerze i telefonie.</li></ol>Darmowe limity Google: ok. 100 e-maili dziennie (konto Gmail) lub 1500 (Google Workspace).`,
+ `<b>Własna serwerownia:</b><ol><li>Na serwerze firmy zainstaluj Node.js (wersja 18 lub nowsza).</li><li>Pobierz server.js i włóż go do jednego folderu razem z tym plikiem HTML (nazwa SK_nexilis.html).</li><li>Uruchom: <b>node server.js</b> – przy pierwszym starcie powstanie config.json: wpisz tam klucz i dane Gmaila (hasło aplikacji) do wysyłania e-maili.</li><li>Program otwieraj z adresu serwera, np. <b>http://192.168.1.10:8080</b> – połączy się sam. Adres serwera do wpisania ręcznie: <b>http://adres:8080/api</b>.</li><li>Dla NFC na telefonie potrzebne https: włóż do folderu pliki key.pem i cert.pem – serwer sam przejdzie na https.</li></ol>`];
+ const upd=()=>{const o=$('[name=st]:checked').value==='1';$('#howto').innerHTML=HOW[o?1:0];$('#dl').textContent=o?'⬇ Pobierz server.js':'⬇ Pobierz Code.gs';$('#dl').onclick=()=>o?download('server.js',$('#nodecode').textContent.trim(),'text/plain;charset=utf-8',false):ACT.gs();$('#ulab').firstChild.textContent=o?'Adres serwera (np. http://192.168.1.10:8080/api)':'Adres serwera (URL kończący się na /exec)'};
+ $$('[name=st]').forEach(r=>r.onchange=upd);upd();
+ const read=()=>{const f=Object.fromEntries(new FormData($('#sf')));return{url:f.url.trim(),key:f.key.trim(),own:$('[name=st]:checked').value==='1'?1:0}};
+ $('#stest').onclick=async()=>{const c=read();try{const r=await fetch(c.url+(c.url.includes('?')?'&':'?')+'key='+encodeURIComponent(c.key)+'&since=9e15');const j=await r.json();toast(j.ok?'✔ Serwer działa':'✖ '+j.err,!j.ok)}catch(e){toast('✖ Brak połączenia: '+e.message,1)}};
+ $('#sf').onsubmit=async e=>{e.preventDefault();CFG=read();jset(LS_CFG,CFG);DB.srv=0;closeModal();toast('Zapisano – synchronizuję…');await sync();render();notify()}}
+
+/* ====== AWIZACJA – formularz ====== */
+function datalists(){const A=Object.values(DB.items).filter(i=>i.col==='awiz');const uniq=k=>[...new Set(A.map(a=>a[k]).filter(Boolean))].slice(-300);
+ return['imie','nazwisko','firma','rej','pojazd'].map(k=>`<datalist id="dl_${k}">${uniq(k).map(v=>`<option value="${esc(v)}">`).join('')}</datalist>`).join('')}
+function awizForm(editId){const u=me();const a=editId?DB.items[editId]:{typ:'osobowa',termin:'jednodniowa',od:ymd()};const blocked=u.approved===false;
+ $('#content').dataset.v='';$('#content').innerHTML=`${blocked?'<div class="banner">⏳ Twoje konto czeka na zatwierdzenie przez Managera – wysyłanie będzie możliwe po zatwierdzeniu.</div>':''}
+ <div class="card"><div class="chead"><h2>${editId?'✏️ Edycja awizacji':'➕ Nowa awizacja'}</h2><span class="sp" style="flex:1"></span><span class="mut">${esc(u.name)} · ${esc(u.dept||'')}</span></div>
+ <form id="af" autocomplete="off">
+ <div class="seg">${[['osobowa','👤 Przepustka osobowa'],['samochodowa','🚚 Przepustka na auto']].map(([v,t])=>`<label><input type="radio" name="typ" value="${v}" ${a.typ===v?'checked':''}><span>${t}</span></label>`).join('')}</div>
+ <fieldset><legend>Dane kierowcy / osoby</legend><div class="grid">
+  <label>Imię<input name="imie" list="dl_imie" required value="${esc(a.imie)}"></label>
+  <label>Nazwisko<input name="nazwisko" list="dl_nazwisko" required value="${esc(a.nazwisko)}"></label>
+  <label>Firma<input name="firma" list="dl_firma" value="${esc(a.firma)}"></label>
+  <label>Nr przepustki osobowej<input name="przepustka" class="passin" value="${esc(a.przepustka)}"></label></div></fieldset>
+ <fieldset id="fsAuto"><legend>Dane pojazdu</legend><div class="grid">
+  <label>Nr rejestracyjny<input name="rej" list="dl_rej" style="text-transform:uppercase;font-family:Consolas,monospace;font-weight:700" value="${esc(a.rej)}"></label>
+  <label>Marka / typ pojazdu<input name="pojazd" list="dl_pojazd" value="${esc(a.pojazd)}"></label>
+  <label>Naczepa / przyczepa<input name="naczepa" value="${esc(a.naczepa)}"></label></div></fieldset>
+ <fieldset><legend>Szczegóły awizacji</legend><div class="grid">
+  <label>Rodzaj awizacji<select name="termin"><option value="jednodniowa">Jednodniowa</option><option value="tygodniowa">Tygodniowa (7 dni)</option><option value="dlugoterminowa">Długoterminowa</option></select></label>
+  <label>Data<input type="date" name="od" required value="${esc(a.od)}"></label>
+  <label id="doL">Do dnia<input type="date" name="do" value="${esc(a.do||'')}"></label>
+  <label>Godzina przyjazdu<input type="time" name="godz" value="${esc(a.godz)}"></label>
+  <label class="span2">Cel wizyty / uwagi<textarea name="uwagi" rows="2">${esc(a.uwagi)}</textarea></label></div></fieldset>
+ <div class="actions">${editId?'<button type="button" class="btn" data-act="cancelEdit">Anuluj</button>':'<button type="button" class="btn" id="clr">🧹 Wyczyść</button>'}<button class="btn pri" ${blocked?'disabled':''}>📨 ${editId?'Zapisz i wyślij do ochrony':'Wyślij do ochrony'}</button></div>
+ </form></div>${datalists()}`;
+ const F=$('#af');F.termin.value=a.termin;
+ const upd=()=>{const auto=F.typ.value==='samochodowa';$('#fsAuto').style.display=auto?'':'none';F.rej.required=auto;const t=F.termin.value;$('#doL').style.display=t==='jednodniowa'?'none':'';F.do.readOnly=t==='tygodniowa';if(t==='tygodniowa'&&F.od.value)F.do.value=addDays(F.od.value,6);F.do.required=false;$('#doL').firstChild.textContent=t==='dlugoterminowa'?'Do dnia (puste = bezterminowo)':'Do dnia'};
+ F.addEventListener('change',upd);upd();
+ const fill=()=>{const p=Object.values(DB.items).filter(i=>i.col==='awiz'&&i.imie===F.imie.value.trim()&&i.nazwisko===F.nazwisko.value.trim()).sort((x,y)=>y.at-x.at)[0];if(p){for(const k of['firma','przepustka','rej','pojazd','naczepa'])if(!F[k].value&&p[k])F[k].value=p[k];if(p.rej&&F.typ.value==='osobowa'&&!editId){F.typ.value='samochodowa';upd()}}};
+ F.nazwisko.addEventListener('change',fill);F.imie.addEventListener('change',fill);
+ F.rej.addEventListener('change',()=>{F.rej.value=F.rej.value.toUpperCase().replace(/\s+/g,' ').trim();const p=Object.values(DB.items).filter(i=>i.col==='awiz'&&i.rej===F.rej.value).sort((x,y)=>y.at-x.at)[0];if(p&&!F.pojazd.value)F.pojazd.value=p.pojazd||''});
+ if($('#clr'))$('#clr').onclick=()=>awizForm();
+ F.onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(F));if(f.typ==='osobowa'){f.rej='';f.pojazd='';f.naczepa=''}f.rej=(f.rej||'').toUpperCase().trim();
+  if(f.termin==='tygodniowa')f.do=addDays(f.od,6);if(f.termin==='jednodniowa')f.do=f.od;if(f.termin==='dlugoterminowa'&&f.do&&f.do<f.od)return toast('Data „do” jest wcześniejsza niż „od”',1);
+  for(const k in f)if(typeof f[k]==='string')f[k]=f[k].trim();
+  const base=editId?DB.items[editId]:{by:u.id,byName:u.name,byDept:u.dept||roleName(ROLE),status:'nowa'};
+  const o=put('awiz',{...base,...f,...(editId?{status:'nowa',zmieniona:Date.now()}:{})});
+  logEv((editId?'Zmieniono':'Wysłano')+' awizację: '+osoba(o)+(o.rej?' ('+o.rej+')':''));
+  toast(editId?'✔ Zmiany wysłane do ochrony':'✔ Awizacja wysłana do ochrony');awizForm();podglad(o.id)}}
+
+/* ====== podgląd, wydruk ====== */
+const tr=(k,v,raw)=>`<tr><td>${k}</td><td>${raw?v:esc(v||'—')}</td></tr>`;
+function podglad(id){const a=DB.items[id];if(!a)return;const u=me();const ochr=ROLE==='ochrona'||ROLE==='manager';const[st]=statusOf(a);
+ const hist=(a.wejscia||[]).map(w=>`<div>➡ ${dt(w.in)} ${w.out?'· ⬅ '+dt(w.out):''}</div>`).join('');
+ modal(`<div class="chead"><h2>📋 Awizacja</h2>${statusPill(a)}</div>
+ <table class="kv">${tr('Osoba',`<b>${esc(osoba(a))}</b>`,1)}${tr('Firma',a.firma)}${tr('Nr przepustki',a.przepustka?`<span class="pass">${esc(a.przepustka)}</span>`:'—',1)}${tr('Rodzaj przepustki',a.typ==='samochodowa'?'Na auto':'Osobowa')}
+ ${a.typ==='samochodowa'?tr('Nr rejestracyjny',`<span class="plate">${esc(a.rej)}</span>`,1)+tr('Pojazd',a.pojazd)+tr('Naczepa',a.naczepa):''}
+ ${tr('Termin',terminTxt(a),1)}${tr('Cel / uwagi',a.uwagi)}${tr('Zgłosił',(a.byName||'')+' · '+(a.byDept||''))}${tr('Wysłano',dt(a.at))}${a.odebral?tr('Odebrał',a.odebral+' · '+dt(a.odebranaAt)):''}${hist?tr('Wejścia / wyjścia',hist,1):''}</table>
+ <div class="actions">
+ ${ochr&&a.status!=='odebrana'&&!a.inside?`<button class="btn" data-act="odbierz" data-id="${a.id}">✔ Odbierz</button>`:''}
+ ${ochr?(a.inside?`<button class="btn" data-act="out" data-id="${a.id}">⬅ Wypuść</button>`:`<button class="btn ok" data-act="in" data-id="${a.id}">➡ Wpuść</button>`):''}
+ <button class="btn" data-act="chat" data-id="${a.id}">💬 Napisz o tej awizacji</button>
+ ${canEdit(a)&&(ROLE!=='ochrona')?`<button class="btn" data-act="edit" data-id="${a.id}">✏️ Edytuj</button>`:''}
+ <button class="btn pri" data-act="print" data-id="${a.id}">🖨 Drukuj / PDF</button></div>`)}
+function awizDoc(a){return`<div class="doc"><div class="dh"><div class="sk big">SK</div><div><h1>AWIZACJA WJAZDU</h1><div>SK nexilis · nr ${esc(a.id.slice(-6).toUpperCase())} · wystawiono ${dt(a.at)}</div></div></div>
+ <h2>Dane kierowcy / osoby</h2><table>${tr('Imię i nazwisko',osoba(a))}${tr('Firma',a.firma)}${tr('Nr przepustki',a.przepustka?`<span class="pass">${esc(a.przepustka)}</span>`:'—',1)}</table>
+ <h2>Dane pojazdu</h2><table>${tr('Nr rejestracyjny',a.rej)}${tr('Marka / typ',a.pojazd)}${tr('Naczepa / przyczepa',a.naczepa)}</table>
+ <h2>Szczegóły awizacji</h2><table>${tr('Rodzaj przepustki',a.typ==='samochodowa'?'Na auto':'Osobowa')}${tr('Rodzaj awizacji',{jednodniowa:'Jednodniowa',tygodniowa:'Tygodniowa',dlugoterminowa:'Długoterminowa'}[a.termin])}${tr('Ważna',a.termin==='jednodniowa'?plDate(a.od):plDate(a.od)+' – '+(a.termin==='dlugoterminowa'&&!a.do?'bezterminowo':plDate(doDate(a))))}${tr('Godzina przyjazdu',a.godz)}${tr('Cel wizyty / uwagi',a.uwagi)}${tr('Zgłaszający',(a.byName||'')+' – '+(a.byDept||''))}${tr('Status',statusOf(a)[0])}</table>
+ <div class="sig"><div>Podpis zgłaszającego</div><div>Podpis ochrony</div></div></div>`}
+
+/* ====== akcje (kliknięcia) ====== */
+const ACT={
+ close:()=>closeModal(),
+ logout:()=>{const id=SESS[ROLE];if(ROLE==='manager')for(const k in SESS)if(SESS[k]===id)delete SESS[k];delete SESS[ROLE];jset(LS_SESS,SESS);if(NFC){try{NFC.abort()}catch(e){}NFC=null}render()},
+ toReg:()=>renderLogin('reg'),asMgr:()=>{SESS[ROLE]=SESS.manager;jset(LS_SESS,SESS);render();notify()},toLog:()=>renderLogin('log'),srv:()=>srvModal(),
+ gs:()=>download('Code.gs',$('#gscode').textContent.trim(),'text/plain;charset=utf-8',false),
+ view:id=>podglad(id),
+ print:id=>{closeModal();printHTML(awizDoc(DB.items[id]))},
+ edit:id=>{closeModal();VIEW[ROLE]='nowa';renderShell();awizForm(id)},
+ cancelEdit:()=>awizForm(),
+ odbierz:id=>{const a=DB.items[id],u=me();a.status='odebrana';a.odebral=u.name;a.odebranaAt=Date.now();put('awiz',a);logEv('Odebrano awizację: '+osoba(a));closeModal();liveRefresh()},
+ in:id=>{const a=DB.items[id],u=me();if(a.status!=='odebrana'){a.status='odebrana';a.odebral=u.name;a.odebranaAt=Date.now()}a.inside=true;a.wejscia=[...(a.wejscia||[]),{in:Date.now()}];put('awiz',a);logEv('➡ Wpuszczono: '+osoba(a)+(a.rej?' ('+a.rej+')':''));closeModal();liveRefresh();toast('➡ Wpuszczono: '+osoba(a))},
+ out:id=>{const a=DB.items[id];a.inside=false;const w=a.wejscia||[];if(w.length)w[w.length-1].out=Date.now();put('awiz',a);logEv('⬅ Wypuszczono: '+osoba(a)+(a.rej?' ('+a.rej+')':''));closeModal();liveRefresh();toast('⬅ Wypuszczono: '+osoba(a))},
+ chat:id=>{closeModal();PENDREF=id;CH[ROLE]='Ochrona';VIEW[ROLE]='czat';renderShell()},
+ selAll:()=>{const allSel=CURROWS.length&&CURROWS.every(i=>SEL.has(i));CURROWS.forEach(i=>allSel?SEL.delete(i):SEL.add(i));runView()},
+ printSel:()=>{const ids=CURROWS.filter(i=>SEL.has(i));if(!ids.length)return toast('Zaznacz awizacje do wydruku',1);printHTML(ids.map(i=>awizDoc(DB.items[i])).join(''))},
+ delSel:()=>{const ids=CURROWS.filter(i=>SEL.has(i)&&canEdit(DB.items[i]));if(!ids.length)return toast('Zaznacz awizacje do usunięcia',1);confirmBox(`Usunąć zaznaczone awizacje (${ids.length})?`,()=>{ids.forEach(i=>{const a=DB.items[i];del(a);SEL.delete(i)});logEv('Usunięto awizacje: '+ids.length);runView();updateBadges();toast('🗑 Usunięto')})},
+ img:src=>modal(`<img src="${esc(src)}" style="width:100%;border-radius:10px">`,true),
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b.dataset.id||b.dataset.src)}});
+document.addEventListener('change',e=>{if(e.target.classList.contains('sel')){e.target.checked?SEL.add(e.target.dataset.id):SEL.delete(e.target.dataset.id)}});
+
+/* ====== listy awizacji ====== */
+function awizRows(rows){const och=ROLE!=='awizacje';return rows.map(a=>`<tr class="${a.status!=='odebrana'&&!a.inside&&!(a.wejscia&&a.wejscia.length)&&och?'new':''} ${a.inside?'in':''}">
+ <td><input type="checkbox" class="sel" data-id="${a.id}" ${SEL.has(a.id)?'checked':''}></td><td>${statusPill(a)}</td>
+ <td><b data-act="view" data-id="${a.id}" style="cursor:pointer">${esc(osoba(a))}</b><div class="mut">${esc(a.firma||'')}</div></td>
+ <td>${a.rej?`<span class="plate">${esc(a.rej)}</span>`:'<span class="mut">osobowa</span>'}</td><td>${a.przepustka?`<span class="pass">${esc(a.przepustka)}</span>`:'—'}</td>
+ <td>${terminTxt(a)}</td><td>${esc(a.byName||'')}<div class="mut">${esc(a.byDept||'')}</div></td>
+ <td class="acts"><button class="btn sm" data-act="view" data-id="${a.id}">👁</button>
+ ${och&&a.status!=='odebrana'&&!a.inside?`<button class="btn sm" data-act="odbierz" data-id="${a.id}">✔ Odbierz</button>`:''}
+ ${och?(a.inside?`<button class="btn sm" data-act="out" data-id="${a.id}">⬅ Wypuść</button>`:`<button class="btn sm ok" data-act="in" data-id="${a.id}">➡ Wpuść</button>`):''}
+ <button class="btn sm" data-act="print" data-id="${a.id}">🖨</button></td></tr>`).join('')}
+function awizList(key,title,filt,opts={}){const c=$('#content');
+ if(c.dataset.v!==key){c.dataset.v=key;c.innerHTML=`<div class="bar"><h2>${title}</h2><input type="search" class="q" id="q" placeholder="Szukaj…" value="${esc(Q[key]||'')}">${opts.filters||''}<span class="sp"></span><span class="mut" id="cnt"></span><button class="btn" data-act="selAll">☑ Zaznacz wszystko</button><button class="btn" data-act="printSel">🖨 Drukuj</button><button class="btn danger" data-act="delSel">🗑 Usuń zaznaczone</button></div>
+ <div class="tbl"><table><thead><tr><th></th><th>Status</th><th>Osoba / firma</th><th>Nr rej.</th><th>Przepustka</th><th>Termin</th><th>Zgłosił</th><th></th></tr></thead><tbody id="tb"></tbody></table></div>`;
+  $('#q').oninput=e=>{Q[key]=e.target.value;awizList(key,title,filt,opts)};opts.bind&&opts.bind()}
+ const q=(Q[key]||'').toLowerCase();const rank=a=>a.inside?1:(a.status!=='odebrana'&&!(a.wejscia&&a.wejscia.length))?0:2;
+ const rows=all('awiz').filter(filt).filter(a=>!q||[osoba(a),a.firma,a.rej,a.przepustka,a.byName,a.byDept,a.pojazd].join(' ').toLowerCase().includes(q)).sort((x,y)=>rank(x)-rank(y)||(x.od<y.od?-1:x.od>y.od?1:0)||y.at-x.at);
+ $('#tb').innerHTML=rows.length?awizRows(rows):`<tr><td colspan="8" class="empty">Brak awizacji</td></tr>`;$('#cnt').textContent=rows.length+' poz.';CURROWS=rows.map(a=>a.id)}
+const notPast=a=>doDate(a)>=ymd()||a.inside;
+
+/* ====== czat ====== */
+function czat(){const u=me();const chans=channels(u);if(!chans.length){$('#content').dataset.v='';$('#content').innerHTML='<div class="banner">💬 Czat będzie dostępny po zatwierdzeniu konta przez Managera.</div>';return}if(!chans.includes(CH[ROLE]))CH[ROLE]=chans[0];const ch=CH[ROLE];const c=$('#content');
+ if(c.dataset.v!=='czat'){c.dataset.v='czat';c.innerHTML=`<div class="chat"><div class="chlist" id="chlist"></div><div class="chmain"><div class="msgs" id="msgs"></div><div id="chref" class="mut" style="padding:0 10px"></div><form class="chin" id="chf"><label class="btn" title="Załącz plik (PDF, Excel, zdjęcie)">📎<input type="file" id="chfile" hidden></label><input id="chtext" autocomplete="off" placeholder="Napisz wiadomość…"><button class="btn pri">Wyślij</button></form></div></div>`;
+  $('#chf').onsubmit=e=>{e.preventDefault();const t=$('#chtext').value.trim();if(!t&&!PENDREF)return;sendMsg({text:t});$('#chtext').value=''};
+  $('#chfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;if(f.size>4e6)return toast('Plik za duży (max 4 MB)',1);const img=f.type.startsWith('image');sendMsg({text:$('#chtext').value.trim(),plik:img?await readImg(f):await readFile(f),plikNazwa:f.name,plikImg:img});$('#chtext').value='';e.target.value=''}}
+ $('#chlist').innerHTML=chans.map(k=>{const n=all('msg').filter(m=>m.kanal===k&&m.from!==u.id&&m.at>(SEEN['r_'+ROLE]||0)).length;return`<button class="${k===ch?'on':''}" data-ch="${esc(k)}">${k==='Ochrona'?'🛡️':k==='Ogólny'?'🌐':'🏢'} ${esc(k)}${n&&k!==ch?`<span class="badge on">${n}</span>`:''}</button>`}).join('')+(u.role!=='manager'&&u.role!=='ochrona'&&!(dzial(u.dept)||{}).approved?`<p class="mut" style="padding:6px">Czat wydziału ${esc(u.dept||'')} włączy Manager.</p>`:'');
+ $$('#chlist button').forEach(b=>b.onclick=()=>{CH[ROLE]=b.dataset.ch;czat()});
+ const box=$('#msgs'),near=box.scrollHeight-box.scrollTop-box.clientHeight<80||!box.dataset.k||box.dataset.k!==ch;box.dataset.k=ch;
+ const ms=all('msg').filter(m=>m.kanal===ch).sort((a,b)=>a.at-b.at).slice(-400);
+ box.innerHTML=ms.length?ms.map(m=>{const r=m.ref&&DB.items[m.ref];return`<div class="m ${m.from===u.id?'me':''}"><div class="h">${u.role==='manager'?`<a href="#" class="del" data-mdel="${m.id}" title="Usuń wiadomość">🗑</a>`:''}${esc(m.fromName)} · ${dt(m.at)}</div>${m.text?`<div>${esc(m.text).replace(/\n/g,'<br>')}</div>`:''}
+ ${r?`<span class="ref" data-act="view" data-id="${r.id}">📋 ${esc(osoba(r))}${r.rej?' · '+esc(r.rej):''}</span>`:''}
+ ${m.plik?(m.plikImg?`<img src="${esc(m.plik)}" data-act="img" data-src="${esc(m.plik)}">`:`<div><a href="${esc(m.plik)}" ${m.plik.startsWith('data:')?`download="${esc(m.plikNazwa)}"`:'target="_blank"'}>📎 ${esc(m.plikNazwa||'plik')}</a></div>`):''}</div>`}).join(''):'<div class="empty">Brak wiadomości – napisz pierwszą.</div>';
+ if(near)box.scrollTop=box.scrollHeight;$$('[data-mdel]').forEach(a=>a.onclick=e=>{e.preventDefault();del(DB.items[a.dataset.mdel]);czat()});
+ const r=PENDREF&&DB.items[PENDREF];$('#chref').innerHTML=r?`Dotyczy awizacji: <b>${esc(osoba(r))}${r.rej?' · '+esc(r.rej):''}</b> <a href="#" id="unref">✕</a>`:'';if(r)$('#unref').onclick=e=>{e.preventDefault();PENDREF=null;czat()};
+ SEEN['r_'+ROLE]=Date.now();SEEN['m_'+ROLE]=Math.max(SEEN['m_'+ROLE]||0,Date.now());jset(LS_SEEN,SEEN);updateBadges()}
+function sendMsg(o){const u=me();put('msg',{...o,kanal:CH[ROLE],from:u.id,fromName:u.name+' ('+(u.role==='manager'||u.role==='ochrona'?roleName(u.role):u.dept)+')',ref:PENDREF||''});PENDREF=null;czat()}
+
+/* ====== zapis dnia ====== */
+function dziennik(){const u=me();const c=$('#content');
+ if(c.dataset.v!=='dziennik'){c.dataset.v='dziennik';c.innerHTML=`<div class="bar"><h2>🧾 Zapis dnia</h2><input type="date" id="dday" value="${DAYSEL}" style="width:auto"><span class="sp"></span><button class="btn" id="dcsv">💾 Zapisz cały dzień (Excel/CSV)</button><button class="btn" id="dprn">🖨 Drukuj dzień</button></div><div class="cols"><div class="card"><h3>Zdarzenia</h3><div class="list" id="dlog" style="margin-top:8px"></div></div><div class="card"><h3>Wejścia i wyjścia</h3><div class="list" id="dwe" style="margin-top:8px"></div></div></div>`;
+  $('#dday').onchange=e=>{DAYSEL=e.target.value;dziennik()};$('#dcsv').onclick=()=>dayExport('csv');$('#dprn').onclick=()=>dayExport('print')}
+ const {logs,we}=dayData();$('#dlog').innerHTML=logs.length?logs.map(l=>`<div class="li"><b>${hm(l.at)}</b><div class="grow">${esc(l.text)}<div class="mut">${esc(l.byName)} · ${roleName(l.role)||''}</div></div></div>`).join(''):'<div class="empty">Brak zdarzeń</div>';
+ $('#dwe').innerHTML=we.length?we.map(w=>`<div class="li"><span class="pill ${w.t==='Wejście'?'p-in':'p-out'}">${w.t}</span><b>${hm(w.at)}</b><div class="grow">${esc(w.os)} ${w.rej?`<span class="plate">${esc(w.rej)}</span>`:''}<div class="mut">${esc(w.firma||'')}</div></div></div>`).join(''):'<div class="empty">Brak wejść</div>'}
+function dayData(){const u=me(),d=DAYSEL;let logs=all('log').filter(l=>l.day===d);if(ROLE==='awizacje')logs=logs.filter(l=>l.by===u.id);logs.sort((a,b)=>a.at-b.at);
+ const we=[];for(const a of all('awiz')){if(ROLE==='awizacje'&&a.by!==u.id)continue;for(const w of a.wejscia||[]){if(ymd(w.in)===d)we.push({t:'Wejście',at:w.in,os:osoba(a),rej:a.rej,firma:a.firma,p:a.przepustka});if(w.out&&ymd(w.out)===d)we.push({t:'Wyjście',at:w.out,os:osoba(a),rej:a.rej,firma:a.firma,p:a.przepustka})}}we.sort((a,b)=>a.at-b.at);return{logs,we}}
+function dayExport(kind){const{logs,we}=dayData();const d=DAYSEL;
+ if(kind==='csv'){const rows=[['Zapis dnia SK nexilis',plDate(d),roleName(ROLE)],[],['WEJŚCIA / WYJŚCIA'],['Godzina','Ruch','Osoba','Firma','Nr rej.','Przepustka'],...we.map(w=>[hm(w.at),w.t,w.os,w.firma,w.rej,w.p]),[],['ZDARZENIA'],['Godzina','Zdarzenie','Kto'],...logs.map(l=>[hm(l.at),l.text,l.byName])];download(`SK_nexilis_${ROLE}_${d}.csv`,csv(rows))}
+ else printHTML(`<div class="doc"><div class="dh"><div class="sk big">SK</div><div><h1>ZAPIS DNIA – ${plDate(d)}</h1><div>SK nexilis · ${roleName(ROLE)}</div></div></div><h2>Wejścia / wyjścia</h2><table>${we.map(w=>`<tr><td>${hm(w.at)} – ${w.t}</td><td>${esc(w.os)} ${esc(w.rej||'')} ${esc(w.firma||'')}</td></tr>`).join('')||'<tr><td colspan=2>brak</td></tr>'}</table><h2>Zdarzenia</h2><table>${logs.map(l=>`<tr><td>${hm(l.at)} · ${esc(l.byName)}</td><td>${esc(l.text)}</td></tr>`).join('')||'<tr><td colspan=2>brak</td></tr>'}</table></div>`)}
+
+/* ====== patrol NFC ====== */
+async function nfcStart(onTag){if(!('NDEFReader'in window)){toast('NFC działa w Chrome na telefonie z Androidem (strona otwarta przez https). Możesz odbić punkt ręcznie.',1);return null}
+ try{const ctrl=new AbortController();const r=new NDEFReader();await r.scan({signal:ctrl.signal});r.onreading=e=>onTag((e.serialNumber||'').toUpperCase());r.onreadingerror=()=>toast('Nie udało się odczytać tagu – przyłóż ponownie',1);return ctrl}catch(e){toast('NFC: '+e.message,1);return null}}
+function patrolView(){const u=me();const c=$('#content');c.dataset.v='patrol';const d=DB.draft;const P=all('punkt').sort((a,b)=>(a.nr||0)-(b.nr||0));
+ const done=d?d.punkty.map(p=>p.pid):[];
+ c.innerHTML=`<div class="card"><div class="chead"><h2>🛡️ Obchód</h2>${d?`<span class="pill p-in">trwa od ${hm(d.start)}</span>`:''}${NFC?'<span class="pill p-odb">📶 NFC nasłuchuje</span>':''}</div>
+ ${d?`<div class="tiles" style="margin-bottom:10px"><div class="tile"><span class="mut">Odbite punkty</span><b>${d.punkty.length} / ${P.length}</b></div></div>
+ <div class="list">${P.map(p=>{const h=d.punkty.find(x=>x.pid===p.id);return`<div class="li"><span class="big">${h?'✅':'⬜'}</span><div class="grow"><b>${esc(p.name)}</b><div class="mut">${h?'odbity '+hm(h.at):'czeka'}</div></div>${h?'':`<button class="btn sm" data-man="${p.id}">✋ Odbij ręcznie</button>`}</div>`}).join('')||'<div class="empty">Brak punktów – dodaj je niżej.</div>'}</div>
+ <div class="actions" style="margin-top:10px">${NFC?'':'<button class="btn" id="nfcOn">📶 Włącz skanowanie NFC</button>'}<button class="btn danger" id="pCancel">Anuluj obchód</button><button class="btn pri" id="pEnd">⏹ Zakończ i wyślij do Managera</button></div>`
+ :`<p class="mut">Przyłóż telefon do tagu NFC na punkcie kontrolnym – odczyt zapisze się automatycznie. Po zakończeniu obchód trafia do Managera.</p><button class="btn pri wide" id="pStart">▶ Rozpocznij obchód</button>`}</div>
+ <div class="cols"><div class="card"><div class="chead"><h3>📍 Punkty kontrolne</h3></div><div class="list">${P.map(p=>`<div class="li"><div class="grow"><b>${esc(p.name)}</b><div class="mut">Tag: ${esc(p.tag||'brak')}</div></div><button class="btn sm danger" data-pdel="${p.id}">🗑</button></div>`).join('')||'<div class="mut">Brak</div>'}</div>
+ <form id="pAdd" class="grid" style="margin-top:10px"><label>Nazwa punktu<input name="name" required></label><label>Numer tagu NFC<input name="tag"></label><div class="actions span2"><button type="button" class="btn" id="readTag">📶 Odczytaj tag</button><button class="btn pri">+ Dodaj punkt</button></div></form></div>
+ <div class="card"><div class="chead"><h3>Dzisiejsze obchody</h3><span style="flex:1"></span><button class="btn sm" id="pRep">📤 Raport dnia na czat</button></div><div class="list">${all('patrol').filter(p=>ymd(p.start)===ymd()).sort((a,b)=>b.start-a.start).map(p=>`<div class="li"><div class="grow"><b>${hm(p.start)} – ${hm(p.end)}</b> · ${esc(p.byName)}<div class="mut">${p.punkty.length}/${p.total} punktów</div></div></div>`).join('')||'<div class="mut">Brak</div>'}</div></div></div>`;
+ const onTag=serial=>{const D=DB.draft;const p=all('punkt').find(x=>(x.tag||'').toUpperCase()===serial);if(!D)return;if(!p){toast('Nieznany tag '+serial+' – dodaj go jako punkt',1);return}if(D.punkty.some(x=>x.pid===p.id))return toast('Punkt „'+p.name+'” już odbity');D.punkty.push({pid:p.id,name:p.name,at:Date.now(),nfc:true});save();beep(1);toast('✅ '+p.name);if(ROLE==='ochrona'&&VIEW.ochrona==='patrol'&&me())patrolView()};
+ if($('#pStart'))$('#pStart').onclick=async()=>{DB.draft={start:Date.now(),punkty:[]};save();NFC=await nfcStart(onTag);patrolView()};
+ if($('#nfcOn'))$('#nfcOn').onclick=async()=>{NFC=await nfcStart(onTag);patrolView()};
+ $$('[data-man]').forEach(b=>b.onclick=()=>{const p=DB.items[b.dataset.man];DB.draft.punkty.push({pid:p.id,name:p.name,at:Date.now(),nfc:false});save();patrolView()});
+ if($('#pCancel'))$('#pCancel').onclick=()=>confirmBox('Anulować obchód?',()=>{DB.draft=null;save();if(NFC){NFC.abort();NFC=null}patrolView()});
+ if($('#pEnd'))$('#pEnd').onclick=()=>{const D=DB.draft;put('patrol',{start:D.start,end:Date.now(),punkty:D.punkty,total:all('punkt').length,by:u.id,byName:u.name,day:ymd(D.start)});logEv('Zakończono obchód: '+D.punkty.length+'/'+all('punkt').length+' punktów');DB.draft=null;save();if(NFC){NFC.abort();NFC=null}toast('📤 Obchód wysłany do Managera');patrolView()};
+ $$('[data-pdel]').forEach(b=>b.onclick=()=>confirmBox('Usunąć punkt?',()=>{del(DB.items[b.dataset.pdel]);patrolView()}));
+ $('#readTag').onclick=async()=>{const ctrl=await nfcStart(s=>{$('#pAdd').tag.value=s;toast('Odczytano tag '+s);ctrl&&ctrl.abort()});if(ctrl)toast('Przyłóż tag do telefonu…')};
+ $('#pAdd').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));put('punkt',{name:f.name.trim(),tag:f.tag.trim().toUpperCase(),nr:all('punkt').length+1});patrolView()};
+ $('#pRep').onclick=()=>{const ps=all('patrol').filter(p=>ymd(p.start)===ymd());if(!ps.length)return toast('Brak obchodów dzisiaj',1);const rows=[['Raport obchodów',plDate(ymd())],[],['Start','Koniec','Kto','Punkt','Godzina odbicia','Sposób']];ps.forEach(p=>p.punkty.forEach(x=>rows.push([hm(p.start),hm(p.end),p.byName,x.name,hm(x.at),x.nfc?'NFC':'ręcznie'])));
+  const data='data:text/csv;base64,'+btoa(unescape(encodeURIComponent('﻿'+csv(rows))));CH[ROLE]='Ochrona';put('msg',{kanal:'Ochrona',from:u.id,fromName:u.name+' (Ochrona)',text:'Raport obchodów z dnia '+plDate(ymd()),plik:data,plikNazwa:'Raport_obchodow_'+ymd()+'.csv'});toast('📤 Raport wysłany na czat')}}
+
+/* ====== zdjęcia aut / zgłoszenia (ochrona) ====== */
+function fotoView(){const u=me();const c=$('#content');c.dataset.v='foto';const today=all('foto').filter(f=>f.day===ymd()&&f.by===u.id).sort((a,b)=>b.at-a.at);
+ c.innerHTML=`<div class="cols"><div class="card"><div class="chead"><h2>📷 Zdjęcia auta</h2></div><p class="mut">Najpierw przód, potem tył. Po drugim zdjęciu wysyła się samo do Managera. Numer rejestracyjny możesz poprawić po wysłaniu.</p>
+ <div class="shots"><label class="shot ${FOTO.f1?'done':''}"><input type="file" accept="image/*" capture="environment" id="in1" hidden>${FOTO.f1?`<img src="${FOTO.f1}">`:'📷<b>1. PRZÓD</b>'}</label>
+ <label class="shot ${FOTO.f1?'':'off'}"><input type="file" accept="image/*" capture="environment" id="in2" hidden>📷<b>2. TYŁ</b></label></div>
+ ${FOTO.f1?'<div class="actions" style="margin-top:8px"><button class="btn sm" id="fRes">↺ Zacznij od nowa</button></div>':''}</div>
+ <div class="card"><div class="chead"><h2>⚠️ Zgłoszenie</h2></div><form id="zf" style="display:flex;flex-direction:column;gap:10px"><label class="shot" style="min-height:110px" id="zshot"><input type="file" accept="image/*" capture="environment" name="foto" hidden>📷<b>Zdjęcie</b></label><label>Opis<textarea name="opis" rows="3" required></textarea></label><button class="btn pri">📤 Wyślij zgłoszenie</button></form></div></div>
+ <div class="card"><h3>Dzisiaj wysłane zdjęcia</h3><div class="pgrid" style="margin-top:8px">${today.map(f=>fotoCard(f)).join('')||'<div class="mut">Brak</div>'}</div></div>`;
+ $('#in1').onchange=async e=>{const f=e.target.files[0];if(!f)return;FOTO={f1:await readImg(f)};FOTO.rej=await detectPlate(FOTO.f1);fotoView();toast('Teraz zdjęcie TYŁU');setTimeout(()=>{try{$('#in2').click()}catch(e){}},300)};
+ $('#in2').onchange=async e=>{const f=e.target.files[0];if(!f)return;FOTO.f2=await readImg(f);if(!FOTO.rej)FOTO.rej=await detectPlate(FOTO.f2);
+  put('foto',{f1:FOTO.f1,f2:FOTO.f2,rej:FOTO.rej||'',by:u.id,byName:u.name,day:ymd()});logEv('Zdjęcia auta wysłane'+(FOTO.rej?': '+FOTO.rej:''));FOTO={};toast('📤 Wysłano do Managera');fotoView()};
+ if($('#fRes'))$('#fRes').onclick=()=>{FOTO={};fotoView()};
+ let zimg='';$('#zf').foto.onchange=async e=>{const f=e.target.files[0];if(!f)return;zimg=await readImg(f);$('#zshot').classList.add('done');$('#zshot').insertAdjacentHTML('beforeend',`<img src="${zimg}" style="height:110px">`)};
+ $('#zf').onsubmit=e=>{e.preventDefault();put('zgl',{foto:zimg,opis:e.target.opis.value.trim(),by:u.id,byName:u.name,day:ymd()});logEv('Wysłano zgłoszenie');toast('📤 Zgłoszenie wysłane do Managera');fotoView()};
+ bindPlates()}
+function fotoCard(f){return`<div class="pc"><div class="two">${f.f1?`<img src="${esc(f.f1)}" data-act="img" data-src="${esc(f.f1)}">`:'<div class="mut">brak</div>'}${f.f2?`<img src="${esc(f.f2)}" data-act="img" data-src="${esc(f.f2)}">`:'<div class="mut">brak</div>'}</div>
+ <div style="display:flex;gap:6px;align-items:center;margin-top:6px"><input class="plin" data-id="${f.id}" value="${esc(f.rej)}" placeholder="Nr rej." style="text-transform:uppercase;font-family:Consolas,monospace;font-weight:700;padding:6px 8px;font-size:14px"><span class="mut" style="white-space:nowrap">${hm(f.at)}</span></div><div class="mut">${esc(f.byName)}</div></div>`}
+function bindPlates(){$$('.plin').forEach(i=>i.onchange=()=>{const f=DB.items[i.dataset.id];f.rej=i.value.toUpperCase().trim();put('foto',f);toast('✔ Numer poprawiony')})}
+
+/* ====== manager ====== */
+function pulpit(){const A=all('awiz'),d=ymd();const c=$('#content');c.dataset.v='pulpit';
+ const logs=all('log').filter(l=>l.day===d).sort((a,b)=>b.at-a.at).slice(0,12);
+ c.innerHTML=`<div class="tiles"><div class="tile"><span class="mut">Aktywne awizacje dziś</span><b>${A.filter(a=>activeOn(a)).length}</b></div><div class="tile"><span class="mut">Na zakładzie (osoby / auta)</span><b>${A.filter(a=>a.inside).length} / ${A.filter(a=>a.inside&&a.rej).length}</b></div><div class="tile"><span class="mut">Obchody dziś</span><b>${all('patrol').filter(p=>ymd(p.start)===d).length}</b></div><div class="tile"><span class="mut">Zdjęcia aut dziś</span><b>${all('foto').filter(f=>f.day===d).length}</b></div><div class="tile"><span class="mut">Zgłoszenia dziś</span><b>${all('zgl').filter(f=>f.day===d).length}</b></div></div>
+ <div class="cols"><div class="card"><h3>Ostatnie awizacje</h3><div class="list" style="margin-top:8px">${A.sort((a,b)=>b.at-a.at).slice(0,8).map(a=>`<div class="li" data-act="view" data-id="${a.id}" style="cursor:pointer">${statusPill(a)}<div class="grow"><b>${esc(osoba(a))}</b> ${a.rej?`<span class="plate">${esc(a.rej)}</span>`:''}<div class="mut">${esc(a.byName)} · ${dt(a.at)}</div></div></div>`).join('')||'<div class="mut">Brak</div>'}</div></div>
+ <div class="card"><h3>Dzisiejsze zdarzenia</h3><div class="list" style="margin-top:8px">${logs.map(l=>`<div class="li"><b>${hm(l.at)}</b><div class="grow">${esc(l.text)}<div class="mut">${esc(l.byName)} · ${roleName(l.role)||''}</div></div></div>`).join('')||'<div class="mut">Brak</div>'}</div></div></div>`}
+function patroleView(){const c=$('#content');c.dataset.v='patrole';const ps=all('patrol').sort((a,b)=>b.start-a.start);
+ c.innerHTML=`<div class="bar"><h2>🛡️ Patrole / obchody</h2><span class="sp"></span><button class="btn" id="pcsv">💾 Eksport (Excel/CSV)</button></div><div class="tbl"><table><thead><tr><th>Data</th><th>Start – koniec</th><th>Ochroniarz</th><th>Punkty</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td>${plDate(ymd(p.start))}</td><td>${hm(p.start)} – ${hm(p.end)}</td><td>${esc(p.byName)}</td><td><span class="pill ${p.punkty.length>=p.total?'p-in':'p-warn'}">${p.punkty.length} / ${p.total}</span></td><td class="acts"><button class="btn sm" data-pv="${p.id}">👁 Szczegóły</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Brak obchodów</td></tr>'}</tbody></table></div>`;
+ $$('[data-pv]').forEach(b=>b.onclick=()=>{const p=DB.items[b.dataset.pv];modal(`<h3>Obchód ${dt(p.start)} – ${hm(p.end)}</h3><p class="mut">${esc(p.byName)}</p><div class="list">${p.punkty.map(x=>`<div class="li">✅<div class="grow">${esc(x.name)}</div><b>${hm(x.at)}</b><span class="mut">${x.nfc?'NFC':'ręcznie'}</span></div>`).join('')}${all('punkt').filter(q=>!p.punkty.some(x=>x.pid===q.id)).map(q=>`<div class="li">❌<div class="grow">${esc(q.name)}</div><span class="mut">nieodbity</span></div>`).join('')}</div>`)});
+ $('#pcsv').onclick=()=>{const rows=[['Data','Start','Koniec','Ochroniarz','Punkt','Godzina','Sposób']];ps.forEach(p=>p.punkty.forEach(x=>rows.push([plDate(ymd(p.start)),hm(p.start),hm(p.end),p.byName,x.name,hm(x.at),x.nfc?'NFC':'ręcznie'])));download('SK_nexilis_patrole.csv',csv(rows))}}
+function zdjeciaView(){const c=$('#content');c.dataset.v='zdjecia';const F=all('foto');const days=[...new Set(F.map(f=>f.day))].sort().reverse();
+ if(OPENDAY){const fs=F.filter(f=>f.day===OPENDAY).sort((a,b)=>b.at-a.at);c.innerHTML=`<div class="bar"><button class="btn" id="back">← Foldery</button><h2>📁 Zdjęcia ${dayName(OPENDAY)} ${plDate(OPENDAY)}</h2><span class="mut">${fs.length} aut</span></div><div class="pgrid">${fs.map(fotoCard).join('')}</div>`;$('#back').onclick=()=>{OPENDAY=null;zdjeciaView()};bindPlates();return}
+ c.innerHTML=`<h2>🗂️ Zdjęcia aut (od 0:00 do 23:59)</h2><div class="list">${days.map(d=>`<div class="folder" data-day="${d}"><span class="ic">📁</span><div class="grow"><b>Zdjęcia ${dayName(d)} ${plDate(d)}</b><div class="mut">${F.filter(f=>f.day===d).length} aut</div></div></div>`).join('')||'<div class="empty">Brak zdjęć</div>'}</div>`;
+ $$('.folder').forEach(f=>f.onclick=()=>{OPENDAY=f.dataset.day;zdjeciaView()})}
+function zglView(){const c=$('#content');c.dataset.v='zgl';const Z=all('zgl').sort((a,b)=>b.at-a.at);
+ c.innerHTML=`<h2>⚠️ Zgłoszenia od ochrony</h2><div class="list">${Z.map(z=>`<div class="li" style="align-items:flex-start">${z.foto?`<img src="${esc(z.foto)}" data-act="img" data-src="${esc(z.foto)}" style="width:120px;height:90px;object-fit:cover;border-radius:8px;cursor:zoom-in">`:'<span class="big">📝</span>'}<div class="grow"><div class="mut">${dt(z.at)} · ${esc(z.byName)}</div><div style="margin-top:4px">${esc(z.opis).replace(/\n/g,'<br>')}</div></div><button class="btn sm ${z.done?'ok':''}" data-zd="${z.id}">${z.done?'✔ Załatwione':'Oznacz jako załatwione'}</button></div>`).join('')||'<div class="empty">Brak zgłoszeń</div>'}</div>`;
+ $$('[data-zd]').forEach(b=>b.onclick=()=>{const z=DB.items[b.dataset.zd];z.done=!z.done;put('zgl',z);zglView()})}
+/* ====== MENEDŻER STRON (działy + wklejane strony HTML) ====== */
+function stronyView(){const c=$('#content');c.dataset.v='strony';const D=all('dzial').sort((a,b)=>(a.order||0)-(b.order||0)||a.at-b.at);
+ c.innerHTML=`<div class="card"><div class="chead"><h2>🧩 Menedżer stron – działy</h2></div><p class="mut">1) Dodaj dział (np. Magazyn, Logistyka, Utrzymanie ruchu). 2) Kliknij „📄 Wklej HTML” i wklej gotową stronę zrobioną w Claude. 3) Włącz „Na stronie głównej” – dział pojawi się na górze obok Awizacji, Ochrony i Managera, z własnym logowaniem i czatem.</p>
+ <div class="list">${D.map((d,i)=>`<div class="li" style="flex-wrap:wrap"><span class="big">${esc(d.icon||'🧩')}</span><div class="grow" style="min-width:200px"><b>${esc(d.name)}</b> ${d.html?`<span class="pill p-in">HTML ${Math.round(d.html.length/1024)} KB</span>`:'<span class="pill p-warn">brak strony HTML</span>'}
+  <div class="mut">Kierownik: ${esc(d.kier||'—')} · ${esc(d.email||'brak e-maila')} · kont: ${all('user').filter(u=>u.role==='p:'+d.id||u.dept===d.name).length}</div></div>
+  <span class="mut">Na stronie głównej</span><label class="sw" title="${d.html?'':'Najpierw wklej HTML'}"><input type="checkbox" data-sact="${d.id}" ${d.active&&d.html?'checked':''} ${d.html?'':'disabled'}><span></span></label>
+  <span class="mut">Czat</span><label class="sw"><input type="checkbox" data-dap="${d.id}" ${d.approved?'checked':''}><span></span></label>
+  <button class="btn sm" data-shtml="${d.id}">📄 Wklej HTML</button>${d.html?`<button class="btn sm" data-sprev="${d.id}">👁</button>`:''}
+  <button class="btn sm" data-sup="${d.id}" ${i?'':'disabled'}>⬆</button><button class="btn sm" data-sdn="${d.id}" ${i<D.length-1?'':'disabled'}>⬇</button>
+  <button class="btn sm" data-ded="${d.id}">✏️</button><button class="btn sm danger" data-ddel="${d.id}">🗑</button></div>`).join('')||'<div class="mut">Brak działów</div>'}</div></div>
+ <div class="card"><h3>+ Dodaj dział</h3><form id="df" class="grid" style="margin-top:8px"><label>Nazwa działu<input name="name" required></label><label>Ikona (emoji)<input name="icon" maxlength="4"></label><label>Kierownik<input name="kier"></label><label>E-mail kierownika (Gmail)<input name="email" type="email"></label><div class="actions span2"><button class="btn pri">+ Dodaj dział</button></div></form></div>
+ <div class="card"><h3>📘 Jak zrobić stronę działu w Claude</h3><p class="mut">Poproś Claude o stronę HTML dla działu i dopisz: „strona będzie wklejona do Menedżera stron SK nexilis”. Strona może zapisywać dane zwykłym localStorage – tutaj dane same trafiają na serwer i są wspólne dla całego działu. Dodatkowo ma do dyspozycji obiekt <b>SKN</b>: SKN.user, SKN.list(nazwa), SKN.save(nazwa, obiekt), SKN.remove(nazwa, id), SKN.chat(tekst), SKN.mail(do, temat, treść), SKN.awizacje(), SKN.onChange(funkcja).</p><button class="btn" id="cpPrompt">📋 Kopiuj instrukcję dla Claude</button></div>`;
+ c.insertAdjacentHTML('beforeend',modulyCard());bindModuly();
+ const sw=(attr,fn)=>$$(`[${attr}]`).forEach(i=>i.onchange=()=>{const d=DB.items[i.getAttribute(attr)];fn(d,i.checked);stronyView();renderRoles()});
+ sw('data-sact',(d,on)=>{d.active=on;put('dzial',d);logEv((on?'Włączono':'Wyłączono')+' stronę działu '+d.name)});
+ sw('data-dap',(d,on)=>{d.approved=on;put('dzial',d);logEv((on?'Dodano':'Usunięto')+' dział '+d.name+(on?' do czatu':' z czatu'))});
+ $$('[data-ddel]').forEach(b=>b.onclick=()=>confirmBox('Usunąć dział razem z jego stroną?',()=>{del(DB.items[b.dataset.ddel]);stronyView();renderRoles()}));
+ const mv=(id,dir)=>{const L=all('dzial').sort((a,b)=>(a.order||0)-(b.order||0)||a.at-b.at);const i=L.findIndex(x=>x.id===id);const j=i+dir;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];L.forEach((x,k)=>{if(x.order!==k){x.order=k;put('dzial',x)}});stronyView();renderRoles()};
+ $$('[data-sup]').forEach(b=>b.onclick=()=>mv(b.dataset.sup,-1));$$('[data-sdn]').forEach(b=>b.onclick=()=>mv(b.dataset.sdn,1));
+ $$('[data-sprev]').forEach(b=>b.onclick=()=>{const d=DB.items[b.dataset.sprev];modal(`<h3>👁 ${esc(d.name)} – podgląd</h3><iframe sandbox="allow-scripts allow-forms allow-modals" style="width:100%;height:70vh;border:1px solid var(--line);border-radius:8px;margin-top:8px" id="pv"></iframe>`,true);$('#pv').srcdoc=bridged(d)});
+ $$('[data-ded]').forEach(b=>b.onclick=()=>{const d=DB.items[b.dataset.ded];modal(`<h3>✏️ Dział ${esc(d.name)}</h3><form id="def" style="display:flex;flex-direction:column;gap:10px;margin-top:10px"><label>Nazwa<input name="name" required value="${esc(d.name)}"></label><label>Ikona<input name="icon" value="${esc(d.icon||'')}"></label><label>Kierownik<input name="kier" value="${esc(d.kier)}"></label><label>E-mail<input name="email" type="email" value="${esc(d.email)}"></label><button class="btn pri">Zapisz</button></form>`);
+  $('#def').onsubmit=e=>{e.preventDefault();const f=e.target,old=d.name,nw=f.name.value.trim();if(nw!==old&&dzial(nw))return toast('Taki dział już jest',1);d.name=nw;d.icon=f.icon.value.trim();d.kier=f.kier.value.trim();d.email=f.email.value.trim();put('dzial',d);if(nw!==old)all('user').filter(u=>u.dept===old).forEach(u=>{u.dept=nw;put('user',u)});closeModal();stronyView();renderRoles()}});
+ $$('[data-shtml]').forEach(b=>b.onclick=()=>htmlModal(DB.items[b.dataset.shtml]));
+ $('#df').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const n=f.name.trim();if(dzial(n)||ROLE_NAME[n.toLowerCase()])return toast('Taka nazwa już jest',1);const d=put('dzial',{name:n,icon:f.icon.trim()||'🧩',kier:f.kier.trim(),email:f.email.trim(),approved:true,active:false,order:all('dzial').length});logEv('Dodano dział '+n);toast('✔ Dodano – teraz wklej HTML strony');stronyView();htmlModal(d)};
+ $('#cpPrompt').onclick=()=>{const t='Zrób stronę HTML (jeden plik, bez zewnętrznych bibliotek) dla działu … w firmie. Strona będzie wklejona do Menedżera stron SK nexilis: dane zapisuj w localStorage albo przez obiekt SKN (jeśli istnieje): SKN.user (zalogowany użytkownik: name, email, dzial), SKN.list(kolekcja), SKN.save(kolekcja, obiekt), SKN.remove(kolekcja, id), SKN.chat(tekst) – wiadomość na czat działu, SKN.mail(adres, temat, treść) – e-mail przez Gmail, SKN.awizacje() – lista awizacji, SKN.onChange(funkcja) – odśwież widok, gdy dane zmieni ktoś inny. Barwy pomarańczowo-czerwone.';navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast('📋 Skopiowano – wklej w Claude')):modal(`<textarea class="code">${esc(t)}</textarea>`)}}
+function htmlModal(d){modal(`<h3>📄 Strona działu: ${esc(d.name)}</h3><p class="mut">Wklej cały kod HTML strony zrobionej w Claude (od &lt;!DOCTYPE html&gt; do &lt;/html&gt;) albo wczytaj plik .html.</p>
+ <textarea class="code" id="hx" spellcheck="false">${esc(d.html||'')}</textarea>
+ <div class="actions" style="margin-top:10px"><label class="btn">📂 Wczytaj plik .html<input type="file" accept=".html,.htm,text/html" id="hf" hidden></label>${d.html?'<button class="btn danger" id="hrm">Usuń stronę</button>':''}<button class="btn pri" id="hok">✔ Zaakceptuj i opublikuj</button></div>`,true);
+ $('#hf').onchange=async e=>{const f=e.target.files[0];if(f)$('#hx').value=await f.text()};
+ if($('#hrm'))$('#hrm').onclick=()=>{d.html='';d.active=false;put('dzial',d);closeModal();stronyView();renderRoles()};
+ $('#hok').onclick=()=>{const h=$('#hx').value.trim();if(!/<\w/.test(h))return toast('To nie wygląda na HTML',1);if(h.length>5e6)return toast('Strona jest za duża (max 5 MB)',1);d.html=h;d.active=true;d.htmlAt=Date.now();put('dzial',d);logEv('Opublikowano stronę działu '+d.name);closeModal();toast('✔ Strona „'+d.name+'” jest na stronie głównej');stronyView();renderRoles()}}
+
+/* most między stroną działu a systemem */
+const BRIDGE=`(function(){var D=__D__;var kv=D.kv||{},cols=D.cols||{},subs=[];function post(m){m.skn=1;parent.postMessage(m,'*')}
+var ls={getItem:function(k){return Object.prototype.hasOwnProperty.call(kv,k)?kv[k]:null},setItem:function(k,v){v=String(v);kv[k]=v;post({t:'kv',k:String(k),v:v})},removeItem:function(k){delete kv[k];post({t:'kv',k:String(k),v:null})},clear:function(){Object.keys(kv).forEach(function(k){post({t:'kv',k:k,v:null})});kv={}},key:function(i){return Object.keys(kv)[i]||null},get length(){return Object.keys(kv).length}};
+var mem={},ss={getItem:function(k){return k in mem?mem[k]:null},setItem:function(k,v){mem[k]=String(v)},removeItem:function(k){delete mem[k]},clear:function(){mem={}},key:function(i){return Object.keys(mem)[i]||null},get length(){return Object.keys(mem).length}};
+try{Object.defineProperty(window,'localStorage',{value:ls,configurable:true})}catch(e){}try{Object.defineProperty(window,'sessionStorage',{value:ss,configurable:true})}catch(e){}
+window.SKN={user:D.user,page:D.page,firma:D.firma,list:function(c){return(cols[c]||[]).slice()},save:function(c,o){o=Object.assign({},o);if(!o.id)o.id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);cols[c]=(cols[c]||[]).filter(function(x){return x.id!==o.id}).concat([o]);post({t:'save',c:c,o:o});return o},remove:function(c,id){cols[c]=(cols[c]||[]).filter(function(x){return x.id!==id});post({t:'del',c:c,id:id})},chat:function(t){post({t:'chat',text:String(t)})},mail:function(to,s,b){post({t:'mail',to:String(to),subject:String(s||''),body:String(b||'')})},awizacje:function(){return(D.awiz||[]).slice()},onChange:function(f){subs.push(f)}};
+window.addEventListener('message',function(e){var m=e.data;if(!m||!m.sknUpdate)return;kv=m.kv;cols=m.cols;D.awiz=m.awiz;subs.forEach(function(f){try{f()}catch(x){}});try{window.dispatchEvent(new Event('skn-update'))}catch(x){}});})();`;
+function pageData(p){const u=me()||{};const kv={},cols={};all('kv').filter(i=>i.page===p.id).forEach(i=>kv[i.k]=i.v);all('px').filter(i=>i.page===p.id).forEach(i=>(cols[i.c]=cols[i.c]||[]).push(i.o));
+ return{kv,cols,user:{name:u.name||'',email:u.email||'',login:u.login||'',dzial:p.name,manager:u.role==='manager'},page:{id:p.id,name:p.name},firma:(DB.items.ustawienia||{}).firma||'SK nexilis',
+  awiz:all('awiz').map(a=>({osoba:osoba(a),firma:a.firma||'',rej:a.rej||'',przepustka:a.przepustka||'',termin:a.termin,od:a.od,do:doDate(a),status:statusOf(a)[0]}))}}
+function bridged(p){const tag='<script>'+BRIDGE.replace('__D__',JSON.stringify(pageData(p)).replace(/</g,'\\u003c'))+'<\/script>';const h=p.html||'';
+ const m=h.match(/<head[^>]*>/i);if(m)return h.replace(m[0],m[0]+tag);const m2=h.match(/<html[^>]*>/i);if(m2)return h.replace(m2[0],m2[0]+'<head>'+tag+'</head>');return tag+h}
+function stronaView(){const p=pageOf(ROLE);const c=$('#content');if(!p){c.innerHTML='<div class="empty">Brak strony</div>';return}c.dataset.v='strona';
+ c.innerHTML=`<iframe id="pframe" class="pframe" sandbox="allow-scripts allow-forms allow-modals allow-popups allow-downloads" title="${esc(p.name)}"></iframe>`;$('#pframe').srcdoc=bridged(p);FRAMEAT=p.htmlAt||0}
+let FRAMEAT=0;
+function pushFrame(){const p=pageOf(ROLE),f=$('#pframe');if(!p||!f||!f.contentWindow)return;if((p.htmlAt||0)!==FRAMEAT){stronaView();return}const d=pageData(p);f.contentWindow.postMessage({sknUpdate:1,kv:d.kv,cols:d.cols,awiz:d.awiz},'*')}
+window.addEventListener('message',e=>{const f=$('#pframe');if(!f||e.source!==f.contentWindow)return;const m=e.data;if(!m||!m.skn)return;const p=pageOf(ROLE),u=me();if(!p||!u)return;
+ if(m.t==='kv'){const id='kv|'+p.id+'|'+m.k;if(m.v===null){if(DB.items[id])del(DB.items[id])}else put('kv',{...(DB.items[id]||{}),id,page:p.id,k:m.k,v:m.v,deleted:0})}
+ else if(m.t==='save'&&m.o){const id='px|'+p.id+'|'+m.c+'|'+m.o.id;put('px',{...(DB.items[id]||{}),id,page:p.id,c:String(m.c),o:m.o,deleted:0})}
+ else if(m.t==='del'){const it=DB.items['px|'+p.id+'|'+m.c+'|'+m.id];if(it)del(it)}
+ else if(m.t==='chat'){const ch=channels(u);put('msg',{text:m.text,kanal:ch.includes(p.name)?p.name:'Ogólny',from:u.id,fromName:u.name+' ('+p.name+')',ref:''});toast('💬 Wysłano na czat')}
+ else if(m.t==='mail'){put('mail',{to:m.to,subject:m.subject,body:m.body,by:u.id,byName:u.name,page:p.name});toast('📧 E-mail wysłany przez Gmail'+(CFG.url?'':' – dopiero po podłączeniu serwera'))}});
+function kontaView(){const c=$('#content');c.dataset.v='konta';const U=all('user').sort((a,b)=>(a.approved===false?-1:0)-(b.approved===false?-1:0)||a.role.localeCompare(b.role));const me_=me();
+ c.innerHTML=`<h2>👤 Konta</h2><div class="tbl"><table><thead><tr><th>Imię i nazwisko</th><th>Program</th><th>Wydział</th><th>E-mail</th><th>Login</th><th>Status</th><th></th></tr></thead><tbody>${U.map(u=>`<tr><td><b>${esc(u.name)}</b></td><td>${roleName(u.role)}</td><td>${esc(u.dept||'')}</td><td>${esc(u.email)}</td><td>${esc(u.login)}</td><td>${u.blocked?'<span class="pill p-out">Zablokowane</span>':u.approved===false?'<span class="pill p-new">Czeka</span>':'<span class="pill p-in">Aktywne</span>'}</td>
+ <td class="acts">${u.approved===false?`<button class="btn sm ok" data-ua="${u.id}">✔ Zatwierdź</button>`:''}${u.id!==me_.id?`<button class="btn sm" data-ub="${u.id}">${u.blocked?'Odblokuj':'Zablokuj'}</button>`:''}<button class="btn sm" data-up="${u.id}">🔑 Hasło</button>${u.id!==me_.id?`<button class="btn sm danger" data-ud="${u.id}">🗑</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
+ $$('[data-ua]').forEach(b=>b.onclick=()=>{const u=DB.items[b.dataset.ua];u.approved=true;put('user',u);logEv('Zatwierdzono konto '+u.name);kontaView();updateBadges()});
+ $$('[data-ub]').forEach(b=>b.onclick=()=>{const u=DB.items[b.dataset.ub];u.blocked=!u.blocked;put('user',u);kontaView()});
+ $$('[data-ud]').forEach(b=>b.onclick=()=>confirmBox('Usunąć konto?',()=>{del(DB.items[b.dataset.ud]);kontaView()}));
+ $$('[data-up]').forEach(b=>b.onclick=()=>passModal(DB.items[b.dataset.up]))}
+function passModal(u){modal(`<h3>🔑 Nowe hasło – ${esc(u.name)}</h3><form id="pf" style="display:flex;flex-direction:column;gap:10px;margin-top:10px"><label>Nowe hasło<input name="p" type="password" minlength="4" required autocomplete="new-password"></label><label>Powtórz<input name="p2" type="password" required autocomplete="new-password"></label><button class="btn pri">Zapisz</button></form>`);
+ $('#pf').onsubmit=async e=>{e.preventDefault();if(e.target.p.value!==e.target.p2.value)return toast('Hasła nie są takie same',1);u.pass=await hash(u.login.toLowerCase()+'|'+e.target.p.value);put('user',u);closeModal();toast('✔ Hasło zmienione')}}
+function ustawView(){const u=me();const c=$('#content');c.dataset.v='ustaw';const S=DB.items['ustawienia']||{};
+ c.innerHTML=`<div class="cols"><div class="card"><h3>👤 Moje konto</h3><table class="kv">${tr('Imię i nazwisko',u.name)}${tr('E-mail',u.email)}${tr('Wydział',u.dept)}${tr('Login',u.login)}</table><div class="actions"><button class="btn" id="myEd">✏️ Zmień dane</button><button class="btn" id="myPass">🔑 Zmień hasło</button></div></div>
+ <div class="card"><h3>🌐 Połączenie z serwerem</h3><p class="mut">${CFG.url?'Serwer: '+esc(CFG.url.slice(0,60))+'…':'Tryb lokalny – dane tylko na tym urządzeniu.'}</p><div class="actions"><button class="btn" data-act="srv">⚙️ Ustaw serwer</button><button class="btn" id="syncNow">🔄 Synchronizuj teraz</button></div></div></div>
+ ${ROLE==='manager'?`<div class="card"><h3>🏢 Firma i poczta Gmail</h3><form id="of" class="grid" style="margin-top:8px"><label>Nazwa firmy (na górze strony)<input name="firma" value="${esc(S.firma||'')}"></label><label>Logo (obrazek)<input name="logo" type="file" accept="image/*"></label><label>E-mail ochrony (nowe awizacje)<input name="e" type="email" value="${esc(S.ochronaEmail||'')}"></label><label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="mc" ${S.mailChat?'checked':''}> Wiadomości z czatu działu wysyłaj też e-mailem do kierownika</label><div class="actions span2">${S.logo?'<button type="button" class="btn" id="nologo">Usuń logo</button>':''}<button class="btn pri">Zapisz</button></div></form></div>`:''}
+ <div class="card"><h3>💾 Kopia zapasowa</h3><p class="mut">Przydaje się do przeniesienia danych bez serwera.</p><div class="actions" style="justify-content:flex-start"><button class="btn" id="bExp">⬇ Eksport (JSON)</button><label class="btn">⬆ Import<input type="file" id="bImp" accept=".json" hidden></label>${ROLE==='manager'?'<button class="btn danger" id="bClr">🧨 Wyczyść dane na tym komputerze</button>':''}</div></div>`;
+ $('#myPass').onclick=()=>passModal(u);
+ $('#myEd').onclick=()=>{modal(`<h3>✏️ Moje dane</h3><form id="mef" style="display:flex;flex-direction:column;gap:10px;margin-top:10px"><label>Imię i nazwisko<input name="name" required value="${esc(u.name)}"></label><label>E-mail<input name="email" type="email" required value="${esc(u.email)}"></label><button class="btn pri">Zapisz</button></form>`);$('#mef').onsubmit=e=>{e.preventDefault();u.name=e.target.name.value.trim();u.email=e.target.email.value.trim();put('user',u);closeModal();render()}};
+ $('#syncNow').onclick=async()=>{if(!CFG.url)return toast('Najpierw ustaw serwer',1);await sync();liveRefresh();notify();toast('🔄 Zsynchronizowano')};
+ if($('#of'))$('#of').onsubmit=async e=>{e.preventDefault();const f=e.target;const p={firma:f.firma.value.trim(),ochronaEmail:f.e.value.trim(),mailChat:f.mc.checked};if(f.logo.files[0])p.logo=await readImg(f.logo.files[0],240,.85);saveSet(p);renderRoles();toast('✔ Zapisano')};if($('#nologo'))$('#nologo').onclick=()=>{saveSet({logo:''});renderRoles();ustawView()};
+ $('#bExp').onclick=()=>download('SK_nexilis_kopia_'+ymd()+'.json',JSON.stringify(Object.values(DB.items)),'application/json',false);
+ $('#bImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const arr=JSON.parse(await f.text());let n=0;for(const it of arr){const l=DB.items[it.id];if(!l||l.updated<it.updated){DB.items[it.id]={...it,dirty:1};n++}}save();queueSync();toast('✔ Zaimportowano '+n+' pozycji');render()}catch(err){toast('Zły plik kopii',1)}};
+ if($('#bClr'))$('#bClr').onclick=()=>confirmBox('Wyczyścić WSZYSTKIE dane na tym komputerze? (dane na serwerze zostają)',()=>{localStorage.removeItem(LS);localStorage.removeItem(LS_SEEN);localStorage.removeItem(LS_SESS);location.reload()})}
+
+/* ====== MODUŁY: system ppoż i kwity wagowe (przydzielane działom przez Managera) ====== */
+const MODS={ppoz:{icon:'🔥',name:'System ppoż'},waga:{icon:'⚖️',name:'Kwity wagowe'}};
+const SET=()=>DB.items.ustawienia||{};
+function saveSet(patch){put('cfg',{...SET(),...patch,id:'ustawienia'})}
+const modAccess=m=>(SET().moduly||{})[m]||[];
+function hasMod(m){const u=me();return!!u&&(u.role==='manager'||modAccess(m).includes(ROLE))}
+function navFor(){const base=NAV[rk()].slice();const mods=Object.keys(MODS).filter(hasMod).map(m=>[m,MODS[m].icon,MODS[m].name]);const i=base.findIndex(x=>x[0]==='czat');base.splice(i<0?base.length:i,0,...mods);return base}
+function modulyCard(){const T=[['awizacje','📨 Awizacje'],['ochrona','🛡️ Ochrona'],...all('dzial').map(d=>['p:'+d.id,(d.icon||'🧩')+' '+d.name+(d.active&&d.html?'':' (strona wyłączona)')])];
+ return`<div class="card"><h3>🔌 Moduły – komu przydzielić</h3><p class="mut">Manager ma zawsze dostęp do wszystkiego. Zaznacz, które programy i działy widzą dany moduł.</p><div class="cols" style="margin-top:8px">${Object.entries(MODS).map(([m,M])=>`<div><b>${M.icon} ${M.name}</b><div class="list" style="margin-top:6px">${T.map(([k,t])=>`<label class="li" style="flex-direction:row;font-size:14px;color:var(--ink);cursor:pointer"><input type="checkbox" data-mod="${m}" data-to="${esc(k)}" ${modAccess(m).includes(k)?'checked':''}> ${esc(t)}</label>`).join('')}</div></div>`).join('')}</div></div>`}
+function bindModuly(){$$('[data-mod]').forEach(i=>i.onchange=()=>{const mo={...(SET().moduly||{})};const L=new Set(mo[i.dataset.mod]||[]);i.checked?L.add(i.dataset.to):L.delete(i.dataset.to);mo[i.dataset.mod]=[...L];saveSet({moduly:mo});logEv((i.checked?'Przydzielono':'Odebrano')+' moduł '+MODS[i.dataset.mod].name+': '+roleName(i.dataset.to))})}
+
+/* --- ppoż --- */
+const STAN={ok:['Dozór','p-in'],pozar:['🔥 POŻAR','p-new'],usterka:['⚠️ Uszkodzenie','p-warn'],zaklocenie:['〰️ Zakłócenie','p-odb']};
+const sekOf=c=>DB.items[c.sek]||{};
+const alarmy=()=>all('ppoz_cz').filter(c=>c.enabled!==false&&sekOf(c).enabled!==false&&c.stan&&c.stan!=='ok').sort((a,b)=>(a.stan==='pozar'?0:1)-(b.stan==='pozar'?0:1));
+function setStan(c,stan,src){c.stan=stan;c.stanAt=Date.now();put('ppoz_cz',c);put('log',{text:'🔥 ppoż: '+c.nr+' '+(c.name||'')+' ('+(sekOf(c).name||'')+') → '+STAN[stan][0]+(src?' · '+src:''),role:ROLE,by:(me()||{}).id||'',byName:(me()||{}).name||src||'',day:ymd(),ppoz:1})}
+function renderAlarm(){let b=$('#alarm');if(!b){b=document.createElement('div');b.id='alarm';$('#app').before(b)}const A=me()&&hasMod('ppoz')?alarmy():[];
+ if(!A.length){b.innerHTML='';b.className='';return}const p=A.filter(a=>a.stan==='pozar');const muted=A.every(a=>SEEN['mute_'+a.id]===a.stanAt);
+ b.className='alarm'+(p.length?' fire':'');b.innerHTML=`<span class="big">${p.length?'🔥':'⚠️'}</span><div class="grow"><b>${p.length?'POŻAR':'ALARM'}: ${A.slice(0,3).map(a=>esc((a.stan==='pozar'?'':STAN[a.stan][0].replace(/^\S+ /,'')+' – ')+(sekOf(a).name||'')+', czujka '+a.nr+(a.name?' ('+a.name+')':''))).join(' · ')}${A.length>3?' · +'+(A.length-3):''}</b></div><button class="btn sm" id="alGo">Pokaż</button>${muted?'':'<button class="btn sm" id="alMute">🔕 Wycisz</button>'}`;
+ $('#alGo').onclick=()=>{VIEW[ROLE]='ppoz';renderShell()};if($('#alMute'))$('#alMute').onclick=()=>{A.forEach(a=>SEEN['mute_'+a.id]=a.stanAt);jset(LS_SEEN,SEEN);renderAlarm()}}
+function alarmSound(){if(!me()||!hasMod('ppoz'))return;const A=alarmy().filter(a=>SEEN['mute_'+a.id]!==a.stanAt);if(A.length)beep(A.some(a=>a.stan==='pozar')?6:2)}
+function ppozView(){const c=$('#content');c.dataset.v='ppoz';const S=all('ppoz_sek').sort((a,b)=>a.name.localeCompare(b.name,'pl'));const C=all('ppoz_cz');const mgr=me().role==='manager';
+ const ev=all('log').filter(l=>l.ppoz).sort((a,b)=>b.at-a.at).slice(0,40);
+ c.innerHTML=`<div class="bar"><h2>🔥 System przeciwpożarowy</h2><span class="sp"></span><span class="kp">Czujek: <b>${C.length}</b></span><span class="kp">Wyłączonych: <b>${C.filter(x=>x.enabled===false||sekOf(x).enabled===false).length}</b></span><span class="kp ${alarmy().length?'hot':''}">Alarmy: <b>${alarmy().length}</b></span></div>
+ ${S.map(s=>{const cz=C.filter(x=>x.sek===s.id).sort((a,b)=>String(a.nr).localeCompare(String(b.nr),'pl',{numeric:true}));return`<div class="card" style="${s.enabled===false?'opacity:.6':''}"><div class="chead"><h3>📍 ${esc(s.name)}</h3><span class="mut">${cz.length} czujek</span><span style="flex:1"></span><span class="mut">${s.enabled===false?'Sekcja WYŁĄCZONA':'Sekcja w dozorze'}</span><label class="sw"><input type="checkbox" data-sek="${s.id}" ${s.enabled===false?'':'checked'}><span></span></label>${mgr?`<button class="btn sm danger" data-sdel="${s.id}">🗑</button>`:''}</div>
+  <div class="czg">${cz.map(x=>{const st=x.stan||'ok';const off=x.enabled===false||s.enabled===false;return`<div class="cz ${off?'off':st}"><div class="bar"><b>${esc(x.nr)}</b><span class="pill ${off?'p-out':STAN[st][1]}">${off?'Wyłączona':STAN[st][0]}</span></div><div class="mut">${esc(x.name||'')} · ${esc(x.typ||'')}</div>
+   <div class="bar" style="margin-top:6px"><label class="sw" title="Włącz / wyłącz czujkę"><input type="checkbox" data-cz="${x.id}" ${x.enabled===false?'':'checked'}><span></span></label><span class="sp"></span>${st!=='ok'?`<button class="btn sm ok" data-cst="${x.id}" data-s="ok">Kasuj</button>`:`<select class="btn sm" data-ctest="${x.id}" style="width:auto;padding:4px"><option value="">Test…</option><option value="pozar">Dym / pożar</option><option value="usterka">Uszkodzenie</option><option value="zaklocenie">Zakłócenie</option></select>`}${mgr?`<button class="btn sm danger" data-cdel="${x.id}">🗑</button>`:''}</div></div>`}).join('')||'<div class="mut">Brak czujek w sekcji</div>'}</div></div>`}).join('')||'<div class="card mut">Dodaj pierwszą sekcję (np. Hala 1, Magazyn, Biuro) i czujki.</div>'}
+ <div class="cols"><div class="card"><h3>+ Sekcja / czujka</h3><form id="fsek" class="bar" style="margin-top:8px"><input name="n" required placeholder="Nazwa sekcji" style="max-width:260px"><button class="btn">+ Sekcja</button></form>
+ <form id="fcz" class="grid" style="margin-top:10px"><label>Nr czujki<input name="nr" required></label><label>Opis miejsca<input name="name"></label><label>Sekcja<select name="sek" required>${S.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label><label>Typ<select name="typ"><option>dymowa</option><option>ciepła</option><option>ręczny ostrzegacz (ROP)</option><option>płomienia</option><option>gazu</option></select></label><div class="actions span2"><button class="btn pri" ${S.length?'':'disabled'}>+ Czujka</button></div></form></div>
+ <div class="card"><h3>📜 Historia zdarzeń</h3><div class="list" style="margin-top:8px;max-height:300px;overflow:auto">${ev.map(l=>`<div class="li"><b>${dt(l.at)}</b><div class="grow">${esc(l.text.replace('🔥 ppoż: ',''))}<div class="mut">${esc(l.byName)}</div></div></div>`).join('')||'<div class="mut">Brak</div>'}</div></div></div>
+ ${mgr?`<div class="card"><h3>🔌 Podłączenie centrali ppoż</h3><p class="mut">Centrala (przez bramkę / konwerter z wyjściem sieciowym lub przekaźnikowym) wywołuje adres serwera – czujka zmienia stan u wszystkich w kilka sekund, z dźwiękiem i czerwonym paskiem:</p><pre style="white-space:pre-wrap;background:#f6f6f7;padding:10px;border-radius:8px;font-size:12px">${esc((CFG.url||'ADRES_SERWERA')+(CFG.url&&CFG.url.includes('?')?'&':'?')+'key='+(CFG.key||'KLUCZ')+'&ppoz=NR_CZUJKI&stan=pozar')}\nstan = pozar | usterka | zaklocenie | ok</pre></div>`:''}`;
+ $$('[data-sek]').forEach(i=>i.onchange=()=>{const s=DB.items[i.dataset.sek];s.enabled=i.checked;put('ppoz_sek',s);logEv('🔥 ppoż: sekcja '+s.name+(i.checked?' włączona':' WYŁĄCZONA'));ppozView();renderAlarm()});
+ $$('[data-cz]').forEach(i=>i.onchange=()=>{const x=DB.items[i.dataset.cz];x.enabled=i.checked;put('ppoz_cz',x);logEv('🔥 ppoż: czujka '+x.nr+(i.checked?' włączona':' WYŁĄCZONA'));ppozView();renderAlarm()});
+ $$('[data-cst]').forEach(b=>b.onclick=()=>{setStan(DB.items[b.dataset.cst],'ok','skasowano');ppozView();renderAlarm()});
+ $$('[data-ctest]').forEach(s=>s.onchange=()=>{if(!s.value)return;setStan(DB.items[s.dataset.ctest],s.value,'test');ppozView();renderAlarm();alarmSound()});
+ $$('[data-sdel]').forEach(b=>b.onclick=()=>confirmBox('Usunąć sekcję i jej czujki?',()=>{C.filter(x=>x.sek===b.dataset.sdel).forEach(del);del(DB.items[b.dataset.sdel]);ppozView()}));
+ $$('[data-cdel]').forEach(b=>b.onclick=()=>confirmBox('Usunąć czujkę?',()=>{del(DB.items[b.dataset.cdel]);ppozView()}));
+ $('#fsek').onsubmit=e=>{e.preventDefault();put('ppoz_sek',{name:e.target.n.value.trim(),enabled:true});ppozView()};
+ $('#fcz').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));if(C.some(x=>String(x.nr)===f.nr.trim()))return toast('Czujka o tym numerze już jest',1);put('ppoz_cz',{nr:f.nr.trim(),name:f.name.trim(),sek:f.sek,typ:f.typ,enabled:true,stan:'ok'});ppozView()}}
+
+/* --- kwit wagowy --- */
+const kg=n=>(Number(n)||0).toLocaleString('pl-PL')+' kg';
+function kwitNr(){const m=ymd().slice(0,7);const n=Object.values(DB.items).filter(i=>i.col==='kwit'&&ymd(i.at).slice(0,7)===m).length+1;return'KW/'+m.replace('-','/')+'/'+String(n).padStart(4,'0')}
+function wagaView(){const u=me();const c=$('#content');const K=all('kwit');const open=K.filter(k=>!k.w2).sort((a,b)=>b.at-a.at);const d=DAYSEL;const closed=K.filter(k=>k.w2&&ymd(k.t2)===d).sort((a,b)=>b.t2-a.t2);
+ const plates=[...new Set([...all('awiz').filter(a=>a.inside&&a.rej).map(a=>a.rej),...K.map(k=>k.rej)])];
+ c.dataset.v='waga';c.innerHTML=`<div class="cols"><div class="card"><div class="chead"><h2>⚖️ Nowe ważenie</h2></div><form id="kf" autocomplete="off">
+ <div class="seg">${[['przyjecie','📥 Przyjęcie'],['wydanie','📤 Wydanie']].map(([v,t],i)=>`<label><input type="radio" name="rodzaj" value="${v}" ${i?'':'checked'}><span>${t}</span></label>`).join('')}</div>
+ <div class="grid"><label>Nr rejestracyjny<input name="rej" list="dl_kr" required style="text-transform:uppercase;font-family:Consolas,monospace;font-weight:700"></label><label>Kierowca<input name="kierowca"></label><label>Kontrahent / firma<input name="kontrahent"></label><label>Towar<input name="towar" list="dl_kt"></label><label>Nr dokumentu (WZ/PZ)<input name="dok"></label><label>Pierwsze ważenie [kg]<input name="w1" type="number" min="0" step="1" required inputmode="numeric"></label><label class="span2">Uwagi<input name="uwagi"></label></div>
+ <div class="actions" style="margin-top:10px"><button class="btn pri">⚖️ Zapisz pierwsze ważenie</button></div></form>
+ <datalist id="dl_kr">${plates.map(p=>`<option value="${esc(p)}">`).join('')}</datalist><datalist id="dl_kt">${[...new Set(K.map(k=>k.towar).filter(Boolean))].map(p=>`<option value="${esc(p)}">`).join('')}</datalist></div>
+ <div class="card"><div class="chead"><h3>⏳ Czekają na drugie ważenie</h3><span class="pill p-new">${open.length}</span></div><div class="list">${open.map(k=>`<div class="li" style="flex-wrap:wrap"><div class="grow" style="min-width:160px"><span class="plate">${esc(k.rej)}</span> <b>${esc(k.towar||'')}</b><div class="mut">${k.nr} · ${k.rodzaj==='wydanie'?'Wydanie':'Przyjęcie'} · 1. ważenie ${kg(k.w1)} o ${hm(k.t1)}</div></div><input type="number" min="0" data-w2="${k.id}" placeholder="2. ważenie kg" style="width:140px;padding:7px"><button class="btn sm ok" data-kc="${k.id}">✔ Zamknij kwit</button><button class="btn sm danger" data-kd="${k.id}">🗑</button></div>`).join('')||'<div class="mut">Brak</div>'}</div></div></div>
+ <div class="bar"><h3>🧾 Kwity zamknięte</h3><input type="date" id="kday" value="${d}" style="width:auto"><span class="sp"></span><span class="mut">Netto razem: <b>${kg(closed.reduce((s,k)=>s+k.netto,0))}</b></span><button class="btn" id="kcsv">💾 Excel/CSV</button></div>
+ <div class="tbl"><table><thead><tr><th>Nr kwitu</th><th>Godz.</th><th>Rodzaj</th><th>Pojazd</th><th>Kontrahent / towar</th><th>Brutto</th><th>Tara</th><th>Netto</th><th></th></tr></thead><tbody>${closed.map(k=>`<tr><td><b>${k.nr}</b></td><td>${hm(k.t2)}</td><td>${k.rodzaj==='wydanie'?'📤 Wydanie':'📥 Przyjęcie'}</td><td><span class="plate">${esc(k.rej)}</span><div class="mut">${esc(k.kierowca||'')}</div></td><td>${esc(k.kontrahent||'')}<div class="mut">${esc(k.towar||'')}</div></td><td>${kg(k.brutto)}</td><td>${kg(k.tara)}</td><td><b>${kg(k.netto)}</b></td>
+ <td class="acts"><button class="btn sm" data-kp="${k.id}">🖨</button><button class="btn sm" data-km="${k.id}">📧</button><button class="btn sm" data-kch="${k.id}">💬</button></td></tr>`).join('')||'<tr><td colspan="9" class="empty">Brak kwitów w tym dniu</td></tr>'}</tbody></table></div>`;
+ const F=$('#kf');F.rej.onchange=()=>{F.rej.value=F.rej.value.toUpperCase().trim();const a=all('awiz').filter(x=>x.rej===F.rej.value).sort((x,y)=>y.at-x.at)[0];const k=K.filter(x=>x.rej===F.rej.value).sort((x,y)=>y.at-x.at)[0];if(a){F.kierowca.value=F.kierowca.value||osoba(a);F.kontrahent.value=F.kontrahent.value||a.firma||''}else if(k){F.kierowca.value=F.kierowca.value||k.kierowca||'';F.kontrahent.value=F.kontrahent.value||k.kontrahent||''}};
+ F.onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(F));for(const k in f)f[k]=String(f[k]).trim();const k=put('kwit',{...f,rej:f.rej.toUpperCase(),w1:Number(f.w1),t1:Date.now(),nr:kwitNr(),by:u.id,byName:u.name});logEv('⚖️ 1. ważenie '+k.rej+': '+kg(k.w1));toast('⚖️ Zapisano pierwsze ważenie – '+k.nr);wagaView()};
+ $$('[data-kc]').forEach(b=>b.onclick=()=>{const k=DB.items[b.dataset.kc];const w2=Number($(`[data-w2="${k.id}"]`).value);if(!w2)return toast('Wpisz wagę drugiego ważenia',1);k.w2=w2;k.t2=Date.now();k.brutto=Math.max(k.w1,w2);k.tara=Math.min(k.w1,w2);k.netto=k.brutto-k.tara;k.by2=u.name;put('kwit',k);logEv('⚖️ Kwit '+k.nr+' zamknięty: netto '+kg(k.netto));toast('✔ Kwit '+k.nr+' – netto '+kg(k.netto));DAYSEL=ymd();wagaView();printHTML(kwitDoc(k))});
+ $$('[data-kd]').forEach(b=>b.onclick=()=>confirmBox('Usunąć ważenie?',()=>{del(DB.items[b.dataset.kd]);wagaView()}));
+ $$('[data-kp]').forEach(b=>b.onclick=()=>printHTML(kwitDoc(DB.items[b.dataset.kp])));
+ $$('[data-kch]').forEach(b=>b.onclick=()=>{const k=DB.items[b.dataset.kch];const ch=channels(u);const kan=ch.includes(u.dept)?u.dept:'Ogólny';put('msg',{kanal:kan,from:u.id,fromName:u.name+' ('+(u.dept||roleName(u.role))+')',text:'⚖️ Kwit '+k.nr+': '+k.rej+', '+(k.towar||'')+', netto '+kg(k.netto),ref:''});toast('💬 Wysłano na czat ('+kan+')')});
+ $$('[data-km]').forEach(b=>b.onclick=()=>{const k=DB.items[b.dataset.km];modal(`<h3>📧 Wyślij kwit ${k.nr}</h3><form id="kmf" style="display:flex;flex-direction:column;gap:10px;margin-top:10px"><label>Adres e-mail<input name="to" type="email" required></label><button class="btn pri">Wyślij przez Gmail</button></form>`);
+  $('#kmf').onsubmit=e=>{e.preventDefault();put('mail',{to:e.target.to.value.trim(),subject:'Kwit wagowy '+k.nr,body:kwitTxt(k),by:u.id,byName:u.name});logEv('📧 Wysłano kwit '+k.nr+' na '+e.target.to.value.trim());closeModal();toast('📧 Kwit wysłany'+(CFG.url?'':' – po podłączeniu serwera'))}});
+ $('#kday').onchange=e=>{DAYSEL=e.target.value;wagaView()};
+ $('#kcsv').onclick=()=>download('Kwity_wagowe_'+d+'.csv',csv([['Nr','Data','Rodzaj','Nr rej.','Kierowca','Kontrahent','Towar','Dokument','1. ważenie','godz.','2. ważenie','godz.','Brutto','Tara','Netto','Ważący'],...closed.map(k=>[k.nr,plDate(ymd(k.t2)),k.rodzaj,k.rej,k.kierowca,k.kontrahent,k.towar,k.dok,k.w1,hm(k.t1),k.w2,hm(k.t2),k.brutto,k.tara,k.netto,k.by2||k.byName])]))}
+function kwitTxt(k){return['KWIT WAGOWY '+k.nr,(SET().firma||'SK nexilis'),'','Rodzaj: '+(k.rodzaj==='wydanie'?'Wydanie':'Przyjęcie'),'Pojazd: '+k.rej+(k.kierowca?' – '+k.kierowca:''),'Kontrahent: '+(k.kontrahent||'-'),'Towar: '+(k.towar||'-'),'Dokument: '+(k.dok||'-'),'','1. ważenie: '+kg(k.w1)+' ('+dt(k.t1)+')','2. ważenie: '+kg(k.w2)+' ('+dt(k.t2)+')','','BRUTTO: '+kg(k.brutto),'TARA: '+kg(k.tara),'NETTO: '+kg(k.netto),'','Ważący: '+(k.by2||k.byName)].join('\n')}
+function kwitDoc(k){return`<div class="doc"><div class="dh"><div class="sk big">SK</div><div><h1>KWIT WAGOWY nr ${esc(k.nr)}</h1><div>${esc(SET().firma||'SK nexilis')} · ${dt(k.t2||k.t1)}</div></div></div>
+ <h2>Pojazd i kontrahent</h2><table>${tr('Rodzaj',k.rodzaj==='wydanie'?'Wydanie':'Przyjęcie')}${tr('Nr rejestracyjny',k.rej)}${tr('Kierowca',k.kierowca)}${tr('Kontrahent',k.kontrahent)}${tr('Towar',k.towar)}${tr('Nr dokumentu',k.dok)}</table>
+ <h2>Ważenia</h2><table>${tr('1. ważenie',kg(k.w1)+' – '+dt(k.t1))}${tr('2. ważenie',k.w2?kg(k.w2)+' – '+dt(k.t2):'—')}${tr('Brutto',kg(k.brutto))}${tr('Tara',kg(k.tara))}${tr('NETTO',`<b style="font-size:20px">${kg(k.netto)}</b>`,1)}${tr('Uwagi',k.uwagi)}</table>
+ <div class="sig"><div>Ważący: ${esc(k.by2||k.byName)}</div><div>Kierowca</div></div></div>`}
+
+/* ====== WERSJA DEMO – symulacja w czasie rzeczywistym ====== */
+const DEMO_PAGE_MAG=`<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Magazyn</title><style>body{font-family:Segoe UI,Arial,sans-serif;margin:0;padding:16px;background:#fafafa;color:#1f2328}h1{margin:0 0 4px;font-size:22px}.c{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px;margin-top:12px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #eee;text-align:left}.low{color:#C8102E;font-weight:700}button{background:linear-gradient(135deg,#F7941D,#C8102E);color:#fff;border:0;border-radius:7px;padding:6px 10px;cursor:pointer;font-weight:600}input{padding:7px;border:1px solid #ccc;border-radius:7px}.m{color:#6b7280;font-size:13px}</style></head><body>
+<h1>📦 Magazyn – stany</h1><div class="m" id="who"></div><div class="c"><table><thead><tr><th>Towar</th><th>Ilość</th><th>Min.</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+<p><input id="n" placeholder="Towar"> <input id="q" type="number" placeholder="Ilość" style="width:90px"> <button id="add">+ Dodaj</button></p></div>
+<script>var D=JSON.parse(localStorage.getItem('stany')||'null')||[{n:'Paleta EUR',q:120,min:50},{n:'Folia stretch',q:14,min:20},{n:'Taśma pakowa',q:60,min:30}];
+function save(){localStorage.setItem('stany',JSON.stringify(D))}
+function r(){document.getElementById('who').textContent=window.SKN?('Zalogowany: '+SKN.user.name+' · dane wspólne dla całego działu'):'';document.getElementById('tb').innerHTML=D.map(function(x,i){return'<tr><td>'+x.n+'</td><td class="'+(x.q<x.min?'low':'')+'">'+x.q+'</td><td>'+x.min+'</td><td><button onclick="ch('+i+',10)">+10</button> <button onclick="ch('+i+',-10)">−10</button>'+(x.q<x.min?' <button onclick="al('+i+')">💬 Zgłoś brak</button>':'')+'</td></tr>'}).join('')}
+function ch(i,d){D[i].q=Math.max(0,D[i].q+d);save();r()}
+function al(i){window.SKN&&SKN.chat('⚠️ Niski stan: '+D[i].n+' – zostało '+D[i].q+' (min. '+D[i].min+')');}
+document.getElementById('add').onclick=function(){var n=document.getElementById('n').value.trim(),q=+document.getElementById('q').value;if(!n)return;D.push({n:n,q:q||0,min:10});save();r()};
+window.addEventListener('skn-update',function(){var s=localStorage.getItem('stany');if(s)D=JSON.parse(s);r()});r();<\/script></body></html>`;
+const DEMO_PAGE_LOG=`<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>Logistyka</title><style>body{font-family:Segoe UI,Arial,sans-serif;margin:0;padding:16px;background:#fafafa}h1{margin:0;font-size:22px}.c{background:#fff;border:1px solid #e5e7eb;border-radius:10px;padding:14px;margin-top:12px}table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #eee;text-align:left}.s{padding:2px 8px;border-radius:10px;font-size:12px;font-weight:700}.w{background:#dcfce7;color:#15803d}.n{background:#ffedd5;color:#c2410c}</style></head><body>
+<h1>🚚 Logistyka – auta dziś</h1><div class="c"><p style="margin-top:0;color:#6b7280">Lista na żywo z awizacji (SKN.awizacje()) – odświeża się sama.</p><table><thead><tr><th>Auto</th><th>Kierowca</th><th>Firma</th><th>Status</th></tr></thead><tbody id="tb"></tbody></table></div>
+<script>function r(){var A=window.SKN?SKN.awizacje().filter(function(a){return a.rej}):[];document.getElementById('tb').innerHTML=A.map(function(a){return'<tr><td><b>'+a.rej+'</b></td><td>'+a.osoba+'</td><td>'+a.firma+'</td><td><span class="s '+(a.status=='Na zakładzie'?'w':'n')+'">'+a.status+'</span></td></tr>'}).join('')||'<tr><td colspan=4>Brak aut</td></tr>'}
+window.SKN&&SKN.onChange(r);r();<\/script></body></html>`;
+const DN={im:['Tomasz','Marek','Krzysztof','Paweł','Michał','Andrzej','Łukasz','Rafał','Grzegorz','Dariusz','Kamil','Sebastian'],na:['Zieliński','Wójcik','Kamiński','Lewandowski','Dąbrowski','Kozłowski','Jankowski','Mazur','Krawczyk','Piotrowski','Grabowski','Pawlak'],fi:['Trans-Pol','Raben','DHL Freight','Fracht-Bud','Elektromont','Kubuś Logistic','Schenker','Amber Cargo','Stal-Mix','Pekaes'],tw:['Granulat PP','Stal kręgi','Palety EUR','Karton','Złom','Folia','Cement']};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const rplate=()=>pick(['WX','PO','KR','GD','WR','LU','SK','DW','EL','ZS'])+' '+Math.floor(10000+Math.random()*89999);
+function demoCar(rej,side){const c=document.createElement('canvas');c.width=480;c.height=300;const g=c.getContext('2d');const gr=g.createLinearGradient(0,0,0,300);gr.addColorStop(0,'#9db4c8');gr.addColorStop(1,'#55606b');g.fillStyle=gr;g.fillRect(0,0,480,300);g.fillStyle=pick(['#e5e7eb','#1f2937','#b91c1c','#1d4ed8','#f3f4f6']);g.fillRect(70,70,340,150);g.fillStyle='#111';g.fillRect(90,85,300,55);g.beginPath();g.arc(130,230,32,0,7);g.arc(350,230,32,0,7);g.fill();g.fillStyle='#fff';g.fillRect(170,175,140,36);g.strokeStyle='#111';g.lineWidth=3;g.strokeRect(170,175,140,36);g.fillStyle='#1d4ed8';g.fillRect(170,175,14,36);g.fillStyle='#111';g.font='bold 22px Consolas,monospace';g.fillText(rej,190,201);g.fillStyle='#fff';g.font='14px Arial';g.fillText(side+' · '+new Date().toLocaleTimeString('pl-PL'),12,22);return c.toDataURL('image/jpeg',.6)}
+const DU=()=>{const U=all('user');return{mgr:U.find(u=>u.login==='manager'),och:U.find(u=>u.login==='ochrona'),jan:U.find(u=>u.login==='logistyka'),anna:U.find(u=>u.login==='anna'),mag:U.find(u=>u.login==='magazyn')}};
+function dlog(u,text,extra){put('log',{text,role:u.role.startsWith('p:')?u.role:u.role,by:u.id,byName:u.name,day:ymd(),...(extra||{})});DEMO_LAST=hm(Date.now())+' · '+text;demoBar()}
+let DEMO_LAST='Start symulacji…',DEMO_PAUSE=false,DEMO_SPEED=1,DEMO_T=null;
+async function demoSeed(){if(all('user').length)return;const h=async l=>hash(l+'|demo');const mk=async(role,name,login,dept,email)=>put('user',{role,name,login,dept,email,pass:await h(login),approved:true});
+ const mgr=await mk('manager','Adam Burdzy','manager','Manager','adam.burdzy@firma.pl');const och=await mk('ochrona','Ochrona – brama główna','ochrona','Ochrona','ochrona@firma.pl');
+ const dz={};for(const[n,ic,html,act,chat,k]of[['Logistyka','🚚',DEMO_PAGE_LOG,true,true,'Adam Burdzy'],['Magazyn','📦',DEMO_PAGE_MAG,true,true,'Piotr Wiśniewski'],['Utrzymanie ruchu','🔧','',false,true,'Marek Nowicki'],['Kadry / biuro','🗂️','',false,false,'Ewa Lis']])dz[n]=put('dzial',{name:n,icon:ic,html,active:act,approved:chat,kier:k,email:'',order:Object.keys(dz).length,htmlAt:1});
+ const jan=await mk('awizacje','Jan Kowalski','logistyka','Logistyka','jan.kowalski@firma.pl');const anna=await mk('awizacje','Anna Nowak','anna','Magazyn','anna.nowak@firma.pl');
+ const mag=await mk('p:'+dz.Magazyn.id,'Piotr Wiśniewski','magazyn','Magazyn','piotr@firma.pl');await mk('p:'+dz.Logistyka.id,'Jan Kowalski (Logistyka)','logistyka2','Logistyka','jan.kowalski@firma.pl');
+ put('cfg',{id:'ustawienia',firma:'SK nexilis',ochronaEmail:'ochrona@firma.pl',mailChat:true,moduly:{ppoz:['ochrona','p:'+dz.Magazyn.id],waga:['ochrona','p:'+dz.Magazyn.id]}});
+ const d=ymd();const A=[['Tomasz','Mazur','Raben','RB-0142','PO 4K221','samochodowa','jednodniowa',1],['Krzysztof','Dąbrowski','Trans-Pol','TP-1180','WX 55812','samochodowa','jednodniowa',0],['Ewa','Kaczmarek','Audyt ISO','A-0007','','osobowa','tygodniowa',1],['Marek','Wójcik','Elektromont','E-3311','KR 7C190','samochodowa','dlugoterminowa',0],['Paweł','Lewandowski','DHL Freight','DH-2210','GD 1203J','samochodowa','jednodniowa',0]];
+ A.forEach(([im,na,fi,pr,rej,typ,ter,ins],i)=>{const by=i%2?anna:jan;put('awiz',{imie:im,nazwisko:na,firma:fi,przepustka:pr,rej,typ,termin:ter,od:d,do:ter==='dlugoterminowa'?addDays(d,90):ter==='tygodniowa'?addDays(d,6):d,godz:z(7+i)+':30',uwagi:'',by:by.id,byName:by.name,byDept:by.dept,status:i<3?'odebrana':'nowa',inside:!!ins,wejscia:ins?[{in:Date.now()-36e5*(i+1)}]:[],odebral:och.name,odebranaAt:Date.now()-4e6})});
+ const sek={};for(const n of['Hala 1','Hala 2','Magazyn','Biuro'])sek[n]=put('ppoz_sek',{name:n,enabled:true});let nr=1;for(const n in sek)for(let i=0;i<(n==='Biuro'?3:5);i++)put('ppoz_cz',{nr:'C-'+String(nr++).padStart(2,'0'),name:n+' '+['wschód','zachód','rampa','suwnica','korytarz'][i],sek:sek[n].id,typ:i===4?'ręczny ostrzegacz (ROP)':'dymowa',enabled:true,stan:n==='Hala 2'&&i===2?'usterka':'ok',stanAt:Date.now()});
+ ['Brama główna','Hala 1 – wschód','Magazyn – rampa','Parking','Kotłownia'].forEach((n,i)=>put('punkt',{name:n,tag:'04:A1:'+z(i+10)+':7F',nr:i+1}));
+ const P=all('punkt');put('patrol',{start:Date.now()-5e6,end:Date.now()-4.4e6,punkty:P.map((p,i)=>({pid:p.id,name:p.name,at:Date.now()-5e6+i*12e4,nfc:true})),total:P.length,by:och.id,byName:och.name,day:d});
+ [['PO 4K221','Granulat PP',24180,9120],['SK 33210','Stal kręgi',31840,14200]].forEach(([rej,tw,w1,w2],i)=>put('kwit',{rodzaj:i?'wydanie':'przyjecie',rej,kierowca:'Tomasz Mazur',kontrahent:i?'Stal-Mix':'Raben',towar:tw,dok:'WZ/'+(120+i),w1,t1:Date.now()-3e6,w2,t2:Date.now()-2e6,brutto:Math.max(w1,w2),tara:Math.min(w1,w2),netto:Math.abs(w1-w2),nr:'KW/'+d.slice(0,7).replace('-','/')+'/000'+(i+1),by:och.id,byName:och.name,by2:och.name}));
+ put('msg',{kanal:'Ogólny',from:mgr.id,fromName:'Adam Burdzy (Manager)',text:'Dzień dobry wszystkim – to jest wersja DEMO. Zdarzenia pojawiają się same, możesz też klikać wszystko ręcznie.',ref:''});
+ put('msg',{kanal:'Ochrona',from:jan.id,fromName:'Jan Kowalski (Logistyka)',text:'Raben będzie ok. 7:30, proszę wpuścić na rampę 2.',ref:''});
+ put('msg',{kanal:'Magazyn',from:mag.id,fromName:'Piotr Wiśniewski (Magazyn)',text:'Folia stretch poniżej minimum – zamówione.',ref:''});
+ for(const[k,id]of[['manager',mgr.id],['ochrona',och.id],['awizacje',jan.id],['p:'+dz.Magazyn.id,mag.id],['p:'+dz.Logistyka.id,mgr.id]])SESS[k]=id;jset(LS_SESS,SESS)}
+function demoTick(){if(DEMO_PAUSE)return;const U=DU();if(!U.och)return;const A=all('awiz');const r=Math.random();
+ try{
+ if(r<.2){const by=pick([U.jan,U.anna]);const auto=Math.random()<.75;const im=pick(DN.im),na=pick(DN.na);const a=put('awiz',{imie:im,nazwisko:na,firma:pick(DN.fi),przepustka:'P-'+Math.floor(1000+Math.random()*8999),rej:auto?rplate():'',typ:auto?'samochodowa':'osobowa',pojazd:auto?pick(['Scania R450','Volvo FH','MAN TGX','DAF XF','Iveco Daily']):'',termin:pick(['jednodniowa','jednodniowa','tygodniowa']),od:ymd(),godz:hm(Date.now()+18e5),uwagi:'',by:by.id,byName:by.name,byDept:by.dept,status:'nowa'});a.do=doDate(a);put('awiz',a);dlog(by,'Wysłano awizację: '+osoba(a)+(a.rej?' ('+a.rej+')':'')+' → 📧 e-mail do ochrony (Gmail)')}
+ else if(r<.38){const a=A.find(x=>x.status!=='odebrana'&&!x.inside);if(a){a.status='odebrana';a.odebral=U.och.name;a.odebranaAt=Date.now();put('awiz',a);dlog(U.och,'Odebrano awizację: '+osoba(a))}else return demoTick()}
+ else if(r<.52){const a=A.find(x=>x.status==='odebrana'&&!x.inside&&!(x.wejscia||[]).length);if(a){a.inside=true;a.wejscia=[{in:Date.now()}];put('awiz',a);dlog(U.och,'➡ Wpuszczono: '+osoba(a)+(a.rej?' ('+a.rej+')':''));if(a.rej&&Math.random()<.6)put('foto',{f1:demoCar(a.rej,'PRZÓD'),f2:demoCar(a.rej,'TYŁ'),rej:a.rej,by:U.och.id,byName:U.och.name,day:ymd()})}}
+ else if(r<.62){const a=A.find(x=>x.inside&&Date.now()-x.wejscia[x.wejscia.length-1].in>6e4);if(a){a.inside=false;a.wejscia[a.wejscia.length-1].out=Date.now();put('awiz',a);dlog(U.och,'⬅ Wypuszczono: '+osoba(a)+(a.rej?' ('+a.rej+')':''))}}
+ else if(r<.74){const K=all('kwit').filter(k=>!k.w2);if(K.length&&Math.random()<.6){const k=K[0];const w2=Math.round((k.w1*(Math.random()<.5?.35:2.4))/10)*10;k.w2=w2;k.t2=Date.now();k.brutto=Math.max(k.w1,w2);k.tara=Math.min(k.w1,w2);k.netto=k.brutto-k.tara;k.by2=U.och.name;put('kwit',k);dlog(U.och,'⚖️ Kwit '+k.nr+' zamknięty: netto '+kg(k.netto)+' → 📧 wysłany do kontrahenta');put('mail',{to:'biuro@'+String(k.kontrahent||'firma').toLowerCase().replace(/[^a-z]/g,'')+'.pl',subject:'Kwit wagowy '+k.nr,body:kwitTxt(k),by:U.och.id,byName:U.och.name})}
+  else{const a=A.find(x=>x.inside&&x.rej&&!all('kwit').some(k=>k.rej===x.rej));if(!a)return;const k=put('kwit',{rodzaj:pick(['przyjecie','wydanie']),rej:a.rej,kierowca:osoba(a),kontrahent:a.firma,towar:pick(DN.tw),dok:'WZ/'+Math.floor(100+Math.random()*800),w1:Math.round((12000+Math.random()*28000)/10)*10,t1:Date.now(),nr:kwitNr(),by:U.och.id,byName:U.och.name});dlog(U.och,'⚖️ 1. ważenie '+k.rej+': '+kg(k.w1))}}
+ else if(r<.86){const opts=[[U.jan,'Ochrona','Proszę o info, jak tylko '+pick(DN.fi)+' będzie na bramie.'],[U.och,'Ochrona','Auto '+rplate()+' czeka przed bramą – brak awizacji, proszę o decyzję.'],[U.mag,'Magazyn','Rampa 2 wolna, można podstawiać.'],[U.mgr,'Ogólny','Przypominam: od jutra nowe godziny dostaw 6:00–14:00.'],[U.anna,'Ochrona','Kurier DHL dziś ok. 13:00 – przepustka osobowa.'],[U.och,'Ogólny','Obchód zakończony, bez uwag.']];const[u,k,t]=pick(opts);put('msg',{kanal:k,from:u.id,fromName:u.name+' ('+(u.role==='manager'||u.role==='ochrona'?roleName(u.role):u.dept)+')',text:t,ref:''});DEMO_LAST=hm(Date.now())+' · 💬 '+u.name+' → czat '+k;demoBar()}
+ else if(r<.93){const C=all('ppoz_cz').filter(c=>c.stan==='ok'&&c.enabled!==false);if(alarmy().some(a=>a.stan==='pozar')||!C.length)return;const c=pick(C);const st=Math.random()<.5?'pozar':pick(['usterka','zaklocenie']);c.stan=st;c.stanAt=Date.now();put('ppoz_cz',c);dlog({role:'centrala',id:'',name:'Centrala ppoż'},'🔥 ppoż: '+c.nr+' '+c.name+' → '+STAN[st][0]+' · centrala',{ppoz:1});
+  setTimeout(()=>{const x=DB.items[c.id];if(x&&x.stan===st){x.stan='ok';x.stanAt=Date.now();put('ppoz_cz',x);dlog(U.och,'🔥 ppoż: '+x.nr+' '+x.name+' → Dozór · skasowano ('+(st==='pozar'?'fałszywy alarm – kurz':'usunięto')+')',{ppoz:1});liveRefresh();notify()}},(st==='pozar'?25e3:40e3)/DEMO_SPEED)}
+ else{const P=all('punkt');const st=Date.now()-9e5;put('patrol',{start:st,end:Date.now(),punkty:P.filter(()=>Math.random()<.9).map((p,i)=>({pid:p.id,name:p.name,at:st+i*15e4,nfc:true})),total:P.length,by:U.och.id,byName:U.och.name,day:ymd()});dlog(U.och,'🛡️ Zakończono obchód → raport do Managera')}
+ }catch(e){console.warn(e)}
+ liveRefresh();notify()}
+function demoBar(){let b=$('#demobar');if(!b){b=document.createElement('div');b.id='demobar';$('.top').after(b)}
+ b.innerHTML=`<b>🎬 WERSJA DEMO</b><span class="dl">● NA ŻYWO</span><span class="grow" style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(DEMO_LAST)}</span><button class="btn sm" id="dP">${DEMO_PAUSE?'▶ Wznów':'⏸ Pauza'}</button><button class="btn sm" id="dS">⚡ ${DEMO_SPEED}×</button><button class="btn sm" id="dR">↺ Od nowa</button><button class="btn sm" id="dH">ℹ️</button>`;
+ $('#dP').onclick=()=>{DEMO_PAUSE=!DEMO_PAUSE;demoBar()};$('#dS').onclick=()=>{DEMO_SPEED=DEMO_SPEED===1?2:DEMO_SPEED===2?4:1;demoSched();demoBar()};
+ $('#dR').onclick=()=>confirmBox('Zacząć demo od nowa?',()=>{[LS,LS_SEEN,LS_SESS].forEach(k=>localStorage.removeItem(k));location.reload()});
+ $('#dH').onclick=()=>modal(`<h3>🎬 Jak działa demo</h3><p>Wszystko dzieje się samo, jak w prawdziwej firmie: działy wysyłają awizacje (i e-mail do ochrony), ochrona je odbiera, wpuszcza i wypuszcza auta, robi zdjęcia i obchody, waga wystawia kwity i wysyła je mailem, centrala ppoż zgłasza alarmy, a ludzie piszą na czacie. Przełączaj się u góry między <b>Awizacjami, Ochroną, Managerem, Logistyką i Magazynem</b> – w każdym miejscu widać to samo na żywo.</p><p>Możesz też wszystko klikać sam. Konta (hasło do każdego: <b>demo</b>): manager, ochrona, logistyka, anna, magazyn.</p><p class="mut">Dane demo są tylko w tej przeglądarce i nigdzie nie są wysyłane.</p>`)}
+function demoSched(){clearInterval(DEMO_T);DEMO_T=setInterval(demoTick,7000/DEMO_SPEED)}
+/* ====== mapa widoków ====== */
+const VIEWS={
+ '*.nowa':()=>awizForm(),
+ '*.czat':czat,'*.dziennik':dziennik,'*.ustaw':ustawView,
+ 'awizacje.moje':()=>awizList('moje','📋 Moje awizacje',a=>a.by===me().id),
+ 'ochrona.dzis':()=>awizList('dzis','📅 Awizacje dzienne',a=>a.termin==='jednodniowa'&&notPast(a)),
+ 'ochrona.tydz':()=>awizList('tydz','🗓️ Awizacje tygodniowe',a=>a.termin==='tygodniowa'&&notPast(a)),
+ 'ochrona.dlug':()=>awizList('dlug','📆 Awizacje długoterminowe',a=>a.termin==='dlugoterminowa'&&notPast(a)),
+ '*.teren':()=>awizList('teren','🏭 Na zakładzie',a=>a.inside),
+ 'ochrona.patrol':patrolView,'ochrona.foto':fotoView,
+ 'manager.pulpit':pulpit,'manager.patrole':patroleView,'manager.zdjecia':zdjeciaView,'manager.zgl':zglView,'manager.strony':stronyView,'*.ppoz':ppozView,'*.waga':wagaView,'page.strona':stronaView,'manager.konta':kontaView,
+ 'manager.awiz':()=>awizList('awiz','📋 Wszystkie awizacje',a=>MGRF==='wszystkie'?true:MGRF==='aktywne'?notPast(a):MGRF==='nowe'?(a.status!=='odebrana'&&!a.inside&&!(a.wejscia&&a.wejscia.length)):MGRF==='teren'?a.inside:!notPast(a),
+  {filters:`<select id="mf" style="width:auto"><option value="aktywne">Aktualne</option><option value="nowe">Nowe (nieodebrane)</option><option value="teren">Na zakładzie</option><option value="archiwum">Archiwum</option><option value="wszystkie">Wszystkie</option></select>`,bind:()=>{$('#mf').value=MGRF;$('#mf').onchange=e=>{MGRF=e.target.value;runView()}}}),
+};
+
+/* ====== start ====== */
+if(window.SKN_SERVER&&!CFG.url){CFG={url:SKN_SERVER.url,key:CFG.key||'',own:1};jset(LS_CFG,CFG)}
+window.addEventListener('storage',e=>{if(e.key===LS){DB=jget(LS,{items:{},srv:0});if(!DB.items)DB.items={};liveRefresh();notify()}});
+(async()=>{if(DEMO){await demoSeed();demoBar();demoSched();setTimeout(demoTick,2500)}
+render();notify();
+sync().then(ch=>{if(ch){if(!me())render();liveRefresh();notify()}});
+setInterval(async()=>{const ch=await sync();if(ch)liveRefresh();notify();alarmSound()},15000)})();
+</script>
+</body>
+</html>
