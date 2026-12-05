@@ -36,10 +36,6 @@ h1 span,.green{color:var(--green)}
 .section-head{text-align:center;margin:0 auto 24px}
 .section-head h2{font-size:clamp(27px,5vw,39px);letter-spacing:-1px;margin:8px 0}
 .section-head p{color:var(--muted);line-height:1.55;margin:0 auto;max-width:650px}
-.gallery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
-.gallery-item{overflow:hidden;border:1px solid var(--line);border-radius:18px;background:#0b190f;box-shadow:0 12px 30px #0003}
-.gallery-item img{display:block;width:100%;height:auto;aspect-ratio:900/520;object-fit:cover;background:#08130d}
-.gallery-caption{padding:14px 17px;font-weight:850;font-size:16px;color:var(--text)}
 .gallery-caption span{display:block;margin-top:5px;font-size:12px;font-weight:600;color:var(--muted)}
 .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .card{min-width:0;padding:22px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#102317,#09140d);box-shadow:0 14px 35px #0003;display:flex;flex-direction:column;transition:border-color .2s,transform .2s}
@@ -58,7 +54,7 @@ h1 span,.green{color:var(--green)}
 .license p{max-width:720px;margin:0 auto 16px;color:var(--muted);line-height:1.65;font-size:14px}
 .license .btn{min-height:44px}
 footer{padding:24px 0 calc(24px + env(safe-area-inset-bottom));border-top:1px solid #1e4b2b;color:#93a998;font-size:12px;text-align:center}
-@media(max-width:700px){.wrap{width:calc(100% - 36px);max-width:560px}.nav{min-height:68px;flex-wrap:wrap;padding:13px 0;gap:14px}.brand{font-size:20px}.brand-mark{width:42px;height:42px}nav{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:12px}nav a{text-align:center;background:#0b1a10;border-color:#1d4828;padding:13px 12px}.hero{padding:58px 0 46px}h1{letter-spacing:-1.6px;line-height:1.12;margin:20px auto}.hero p{line-height:1.8}.hero-actions{gap:14px;margin-top:30px}.btn{min-height:50px;padding:14px 18px}.gallery-grid{grid-template-columns:1fr;gap:18px}.gallery-caption{padding:16px 18px}.cards{grid-template-columns:1fr;gap:20px}.card{padding:25px;border-radius:19px;min-height:230px}.card-top{margin-bottom:4px}.card h3{font-size:23px;margin:20px 0 12px}.card p{font-size:15px;line-height:1.8;margin-bottom:25px}.actions{gap:11px}.actions a{font-size:13px;padding:12px 7px;min-height:50px}.section{padding-bottom:48px}.section-head{margin-bottom:30px}.section-head p{line-height:1.8}.license{padding:28px 22px}.license p{line-height:1.8}}
+@media(max-width:700px){.wrap{width:calc(100% - 36px);max-width:560px}.nav{min-height:68px;flex-wrap:wrap;padding:13px 0;gap:14px}.brand{font-size:20px}.brand-mark{width:42px;height:42px}nav{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:12px}nav a{text-align:center;background:#0b1a10;border-color:#1d4828;padding:13px 12px}.hero{padding:58px 0 46px}h1{letter-spacing:-1.6px;line-height:1.12;margin:20px auto}.hero p{line-height:1.8}.hero-actions{gap:14px;margin-top:30px}.btn{min-height:50px;padding:14px 18px}.cards{grid-template-columns:1fr;gap:20px}.card{padding:25px;border-radius:19px;min-height:230px}.card-top{margin-bottom:4px}.card h3{font-size:23px;margin:20px 0 12px}.card p{font-size:15px;line-height:1.8;margin-bottom:25px}.actions{gap:11px}.actions a{font-size:13px;padding:12px 7px;min-height:50px}.section{padding-bottom:48px}.section-head{margin-bottom:30px}.section-head p{line-height:1.8}.license{padding:28px 22px}.license p{line-height:1.8}}
 @media(max-width:360px){.actions{grid-template-columns:1fr}.actions a{min-height:42px}.tag{font-size:9px;padding:6px 8px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
 </style>
@@ -66,7 +62,7 @@ footer{padding:24px 0 calc(24px + env(safe-area-inset-bottom));border-top:1px so
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="#start" aria-label="KonradSzewCTVG — strona główna"><span class="brand-mark">KS</span><span>KonradSzew<em>CTVG</em></span></a>
-<nav aria-label="Menu główne"><a href="#galeria">Galeria</a><a href="#demo">Wersje DEMO</a><a href="#licencja">Licencja i kontakt</a></nav>
+<nav aria-label="Menu główne"><a href="#demo">Programy DEMO</a><a href="#licencja">Licencja i kontakt</a></nav>
 </div></header>
 <main id="start">
 <section class="hero wrap">
@@ -74,15 +70,6 @@ footer{padding:24px 0 calc(24px + env(safe-area-inset-bottom));border-top:1px so
 <h1>Przetestuj program.<br><span>Wybierz swoje DEMO.</span></h1>
 <p>Wszystkie dostępne wersje demonstracyjne w jednym miejscu. Otwórz program w przeglądarce, sprawdź jego możliwości, zapytaj o licencję lub pobierz wersję demonstracyjną.</p>
 <div class="hero-actions"><a class="btn" href="#demo">Zobacz wersje DEMO ↓</a><a class="btn secondary" href="#licencja">Informacje o licencji</a></div>
-</section>
-<section class="section wrap" id="galeria">
-<div class="section-head"><div class="kicker">Zobacz interfejsy</div><h2>Galeria <span class="green">programów</span></h2><p>Podgląd wyglądu i układu dostępnych aplikacji demonstracyjnych.</p></div>
-<div class="gallery-grid">
-<figure class="gallery-item"><img src="gallery/menedzer.svg" alt="Podgląd interfejsu Menedżera stron"><figcaption class="gallery-caption">Menedżer stron<span>Panel zarządzania stronami i modułami</span></figcaption></figure>
-<figure class="gallery-item"><img src="gallery/spedytor.svg" alt="Podgląd interfejsu Spedytor HUB"><figcaption class="gallery-caption">Spedytor HUB<span>Ładunki, zlecenia i transport</span></figcaption></figure>
-<figure class="gallery-item"><img src="gallery/modul-firmowy.svg" alt="Podgląd interfejsu modułu firmowego"><figcaption class="gallery-caption">Moduł firmowy<span>Awizacje, ochrona i obsługa dostaw</span></figcaption></figure>
-<figure class="gallery-item"><img src="gallery/panel-ssp.svg" alt="Podgląd interfejsu Panel czujek SSP"><figcaption class="gallery-caption">Panel czujek SSP<span>Strefy, statusy i zdarzenia systemu</span></figcaption></figure>
-</div>
 </section>
 <section class="section wrap" id="demo">
 <div class="section-head"><div class="kicker">Wybierz aplikację</div><h2>Dostępne wersje <span class="green">DEMO</span></h2><p>Każdy program ma trzy proste opcje: uruchomienie wersji demonstracyjnej, zapytanie o licencję i pobranie pliku demo.</p></div>
