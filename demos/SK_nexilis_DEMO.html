@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DEMO – Menedżer stron SK nexilis</title>
+<title>DEMO – Menedżer stron Panel_firmowy</title>
 <style>
 :root{--a:#F7941D;--b:#E8501F;--c:#C8102E;--g:linear-gradient(135deg,#F7941D 0%,#E8501F 55%,#C8102E 100%);--bg:#f3f4f6;--card:#fff;--ink:#1f2328;--mut:#6b7280;--line:#e5e7eb;--ok:#15803d;--okbg:#dcfce7;--warn:#b45309;--warnbg:#fef3c7;--blue:#1d4ed8;--bluebg:#dbeafe;--r:10px}
 *{box-sizing:border-box}
@@ -194,7 +194,7 @@ td.acts{white-space:nowrap;text-align:right}
 </head>
 <body>
 <header class="top">
-  <div class="logo" id="brand"><div class="sk">SK</div><span class="nm">SK nexilis <small>· Menedżer stron</small></span></div>
+  <div class="logo" id="brand"><div class="sk">KS</div><span class="nm">Panel_firmowy <small>· Menedżer stron</small></span></div>
   <nav class="roles" id="roles"></nav>
   <div class="who"><span class="dot" id="dot" title="Tryb lokalny"></span><span id="who"></span></div>
 </header>
@@ -204,11 +204,11 @@ td.acts{white-space:nowrap;text-align:right}
 <div id="print"></div>
 
 <script type="text/plain" id="nodecode">/**
- * SK nexilis – Menedżer stron – SERWER WE WŁASNEJ SERWEROWNI (Node.js 18+)
+ * Panel_firmowy – Menedżer stron – SERWER WE WŁASNEJ SERWEROWNI (Node.js 18+)
  * Ten sam sposób działania co darmowy serwer Google, ale dane zostają w firmie.
  *
  * Uruchomienie:
- *   1. Włóż do jednego folderu: server.js + SK_nexilis.html
+ *   1. Włóż do jednego folderu: server.js + Panel_firmowy.html
  *   2. node server.js          (pierwszy start tworzy config.json – wpisz tam klucz i Gmail)
  *   3. Otwórz w przeglądarce: http://ADRES_SERWERA:8080   (program połączy się sam)
  * E-mail przez Gmail: npm install nodemailer  + w config.json gmailUser i gmailAppPassword
@@ -221,7 +221,7 @@ const http = require('http'), https = require('https'), fs = require('fs'), path
 const DIR = __dirname, DATA = path.join(DIR, 'dane'), FILES = path.join(DATA, 'pliki'), DBF = path.join(DATA, 'baza.json');
 const CFGF = path.join(DIR, 'config.json');
 fs.mkdirSync(FILES, { recursive: true }); fs.mkdirSync(path.join(DATA, 'kopie'), { recursive: true });
-if (!fs.existsSync(CFGF)) fs.writeFileSync(CFGF, JSON.stringify({ port: 8080, klucz: 'ZMIEN-TO-HASLO', html: 'SK_nexilis.html', gmailUser: '', gmailAppPassword: '', emailOchrony: '' }, null, 2));
+if (!fs.existsSync(CFGF)) fs.writeFileSync(CFGF, JSON.stringify({ port: 8080, klucz: 'ZMIEN-TO-HASLO', html: 'Panel_firmowy.html', gmailUser: '', gmailAppPassword: '', emailOchrony: '' }, null, 2));
 const CFG = JSON.parse(fs.readFileSync(CFGF, 'utf8'));
 let DB = { srv: 0, items: {} };
 try { DB = JSON.parse(fs.readFileSync(DBF, 'utf8')); } catch (e) {}
@@ -314,7 +314,7 @@ async function handler(req, res) {
     return fs.createReadStream(f).pipe(res);
   }
   if (url.pathname === '/' || url.pathname === '/index.html') {
-    const h = fs.readFileSync(path.join(DIR, CFG.html || 'SK_nexilis.html'), 'utf8')
+    const h = fs.readFileSync(path.join(DIR, CFG.html || 'Panel_firmowy.html'), 'utf8')
       .replace('<head>', '<head><script>window.SKN_SERVER={url:"/api"}</scr' + 'ipt>');
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); return res.end(h);
   }
@@ -323,13 +323,13 @@ async function handler(req, res) {
 
 const ssl = fs.existsSync(path.join(DIR, 'key.pem')) && fs.existsSync(path.join(DIR, 'cert.pem'));
 const srv = ssl ? https.createServer({ key: fs.readFileSync(path.join(DIR, 'key.pem')), cert: fs.readFileSync(path.join(DIR, 'cert.pem')) }, handler) : http.createServer(handler);
-srv.listen(CFG.port || 8080, () => console.log('SK nexilis – serwer działa: ' + (ssl ? 'https' : 'http') + '://localhost:' + (CFG.port || 8080) + (CFG.klucz === 'ZMIEN-TO-HASLO' ? '\n!!! Zmień klucz w config.json' : '')));
+srv.listen(CFG.port || 8080, () => console.log('Panel_firmowy – serwer działa: ' + (ssl ? 'https' : 'http') + '://localhost:' + (CFG.port || 8080) + (CFG.klucz === 'ZMIEN-TO-HASLO' ? '\n!!! Zmień klucz w config.json' : '')));
 process.on('SIGINT', () => { dirty = true; zapisz(); process.exit(); });
 </script>
 <script type="text/plain" id="gscode">/**
- * SK nexilis – Menedżer stron – DARMOWY SERWER GOOGLE (Apps Script)
+ * Panel_firmowy – Menedżer stron – DARMOWY SERWER GOOGLE (Apps Script)
  * Łączy Awizacje / Ochronę / Managera / strony działów na wszystkich komputerach i telefonach.
- * Dane: Arkusz Google "SK nexilis – baza". Zdjęcia i pliki: Dysk Google, folder "SK nexilis"
+ * Dane: Arkusz Google "Panel_firmowy – baza". Zdjęcia i pliki: Dysk Google, folder "Panel_firmowy"
  * (zdjęcia w folderach dziennych, np. "Zdjęcia poniedziałek 20.12.2025").
  * E-maile (nowe awizacje, kwity, wiadomości działów) wysyłane są z Gmaila konta, na którym działa skrypt.
  *
@@ -347,7 +347,7 @@ process.on('SIGINT', () => { dirty = true; zapisz(); process.exit(); });
  */
 const KLUCZ = 'ZMIEN-TO-HASLO';
 const EMAIL_OCHRONY = '';          // opcjonalnie; zwykle ustawiane w programie Manager → Ustawienia
-const NAZWA_FOLDERU = 'SK nexilis';
+const NAZWA_FOLDERU = 'Panel_firmowy';
 const KOLEKCJE_Z_PLIKAMI = ['foto', 'zgl', 'msg'];
 const CHUNK = 45000;               // limit znaków w jednej komórce arkusza to 50 000
 
@@ -359,7 +359,7 @@ function arkusz_() {
   let ss = null;
   if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
   if (!ss) {
-    ss = SpreadsheetApp.create('SK nexilis – baza');
+    ss = SpreadsheetApp.create('Panel_firmowy – baza');
     p.setProperty('SHEET', ss.getId());
     const sh = ss.getSheets()[0];
     sh.setName('dane');
@@ -484,7 +484,7 @@ function doPost(e) {
 /* Gmail */
 function poczta_(it, ust, sh, idx, v) {
   if (it.col === 'mail' && it.to) {
-    MailApp.sendEmail(it.to, it.subject || 'Wiadomość – SK nexilis', (it.body || '') + '\n\n— wysłano z Menedżera stron (' + (it.byName || '') + ')');
+    MailApp.sendEmail(it.to, it.subject || 'Wiadomość – Panel_firmowy', (it.body || '') + '\n\n— wysłano z Menedżera stron (' + (it.byName || '') + ')');
     it.sent = Date.now();
   }
   if (it.col === 'awiz') {
@@ -492,7 +492,7 @@ function poczta_(it, ust, sh, idx, v) {
     if (!email) return;
     const osoba = ((it.imie || '') + ' ' + (it.nazwisko || '')).trim();
     MailApp.sendEmail(email, 'Awizacja: ' + osoba + (it.rej ? ' – ' + it.rej : ''), [
-      'NOWA AWIZACJA – ' + (ust.firma || 'SK nexilis'), '',
+      'NOWA AWIZACJA – ' + (ust.firma || 'Panel_firmowy'), '',
       'Osoba: ' + osoba, 'Firma: ' + (it.firma || '-'), 'Nr przepustki: ' + (it.przepustka || '-'),
       'Rodzaj: ' + (it.typ === 'samochodowa' ? 'przepustka na auto' : 'przepustka osobowa'),
       'Nr rejestracyjny: ' + (it.rej || '-'), 'Pojazd: ' + (it.pojazd || '-'),
@@ -600,7 +600,7 @@ NAV.page=[['strona','🧩','Strona działu'],['czat','💬','Czat'],['ustaw','�
 NAV.manager.splice(8,1,['strony','🧩','Menedżer stron']);
 const LIVE=new Set(['ppoz','moje','dzis','tydz','dlug','teren','awiz','pulpit','patrole','zdjecia','zgl','czat','dziennik','konta']);
 
-function renderRoles(){const S=DB.items['ustawienia']||{};$('#brand').innerHTML=(S.logo?`<img src="${esc(S.logo)}" class="lg">`:'<div class="sk">SK</div>')+`<span class="nm">${esc(S.firma||'SK nexilis')} <small>· Menedżer stron</small></span>`;
+function renderRoles(){const S=DB.items['ustawienia']||{};$('#brand').innerHTML=(S.logo?`<img src="${esc(S.logo)}" class="lg">`:'<div class="sk">KS</div>')+`<span class="nm">${esc(S.firma||'Panel_firmowy')} <small>· Menedżer stron</small></span>`;
  const rs=[...Object.entries(BUILTIN),...livePages().map(p=>['p:'+p.id,(p.icon||'🧩')+' '+p.name])];
  $('#roles').innerHTML=rs.map(([k,t])=>`<button data-r="${esc(k)}" class="${k===ROLE?'on':''}">${esc(t)}</button>`).join('');
  $$('#roles button').forEach(b=>b.onclick=()=>{if(ROLE===b.dataset.r)return;ROLE=b.dataset.r;closeModal();render();notify()})}
@@ -642,7 +642,7 @@ function regFields(r){const dep=(all('dzial').length?all('dzial').map(d=>d.name)
  <label>Hasło<input name="pass" type="password" required minlength="4" autocomplete="new-password"></label>
  <label>Powtórz hasło<input name="pass2" type="password" required autocomplete="new-password"></label>`}
 function renderLogin(mode){const r=ROLE,isP=r.startsWith('p:'),multi=r==='awizacje'||isP,ex=all('user').filter(u=>u.role===r);const reg=mode==='reg'||(!multi&&!ex.length)||(multi&&!ex.length&&mode!=='log');const M=DB.items[SESS.manager];const canM=r!=='manager'&&M&&!M.deleted&&M.role==='manager';
- $('#app').innerHTML=`<div class="login"><div class="lcard"><div class="lhead"><div class="sk big">SK</div><div><h2>${roleName(r)}</h2><p>${reg?(multi?'Rejestracja konta':'Utwórz konto'):'Zaloguj się'}</p></div></div>
+ $('#app').innerHTML=`<div class="login"><div class="lcard"><div class="lhead"><div class="sk big">KS</div><div><h2>${roleName(r)}</h2><p>${reg?(multi?'Rejestracja konta':'Utwórz konto'):'Zaloguj się'}</p></div></div>
  <form id="lf">${reg?regFields(r):`<label>Login<input name="login" required autocomplete="username"></label><label>Hasło<input name="pass" type="password" required autocomplete="current-password"></label>`}
  <button class="btn pri wide">${reg?'Utwórz konto':'Zaloguj'}</button></form>${canM?'<button class="btn wide" style="margin-top:10px" data-act="asMgr">👔 Wejdź jako Manager (pełny dostęp)</button>':''}
  ${DEMO?'<p class="mut" style="margin:10px 0 0">Demo – hasło do każdego konta: <b>demo</b> (manager, ochrona, logistyka, anna, magazyn)</p>':''}<div class="lfoot"><span>${!reg&&multi?'<a href="#" data-act="toReg">+ Nowe konto</a>':''}${reg&&multi&&ex.length?'<a href="#" data-act="toLog">← Mam już konto</a>':''}</span><a href="#" data-act="srv">⚙️ Połączenie z serwerem</a></div></div></div>`;
@@ -660,7 +660,7 @@ function srvModal(){if(DEMO)return toast('W wersji demo serwer jest wyłączony 
  <div class="actions"><button type="button" class="btn" id="dl"></button><button type="button" class="btn" id="stest">🔌 Test</button><button class="btn pri">Zapisz</button></div></form>
  <div id="howto" class="mut" style="font-size:13px;line-height:1.6;margin-top:10px"></div>`);
  const HOW=[`<b>Google – uruchomienie (raz, ok. 5 minut):</b><ol><li>Pobierz Code.gs. Na firmowym koncie Google wejdź na <b>script.google.com</b> → Nowy projekt → wklej zawartość pliku.</li><li>W pierwszej linii zmień <b>KLUCZ</b> na własne hasło.</li><li>U góry wybierz funkcję <b>test</b> → Uruchom → zezwól na dostęp (Arkusze, Dysk, Gmail).</li><li><b>Wdróż → Nowe wdrożenie</b> → typ: Aplikacja internetowa → Wykonaj jako: <b>Ja</b>, Dostęp: <b>Każdy</b> → Wdróż.</li><li>Skopiuj adres kończący się na <b>/exec</b> i wpisz go tutaj z kluczem – na każdym komputerze i telefonie.</li></ol>Darmowe limity Google: ok. 100 e-maili dziennie (konto Gmail) lub 1500 (Google Workspace).`,
- `<b>Własna serwerownia:</b><ol><li>Na serwerze firmy zainstaluj Node.js (wersja 18 lub nowsza).</li><li>Pobierz server.js i włóż go do jednego folderu razem z tym plikiem HTML (nazwa SK_nexilis.html).</li><li>Uruchom: <b>node server.js</b> – przy pierwszym starcie powstanie config.json: wpisz tam klucz i dane Gmaila (hasło aplikacji) do wysyłania e-maili.</li><li>Program otwieraj z adresu serwera, np. <b>http://192.168.1.10:8080</b> – połączy się sam. Adres serwera do wpisania ręcznie: <b>http://adres:8080/api</b>.</li><li>Dla NFC na telefonie potrzebne https: włóż do folderu pliki key.pem i cert.pem – serwer sam przejdzie na https.</li></ol>`];
+ `<b>Własna serwerownia:</b><ol><li>Na serwerze firmy zainstaluj Node.js (wersja 18 lub nowsza).</li><li>Pobierz server.js i włóż go do jednego folderu razem z tym plikiem HTML (nazwa Panel_firmowy.html).</li><li>Uruchom: <b>node server.js</b> – przy pierwszym starcie powstanie config.json: wpisz tam klucz i dane Gmaila (hasło aplikacji) do wysyłania e-maili.</li><li>Program otwieraj z adresu serwera, np. <b>http://192.168.1.10:8080</b> – połączy się sam. Adres serwera do wpisania ręcznie: <b>http://adres:8080/api</b>.</li><li>Dla NFC na telefonie potrzebne https: włóż do folderu pliki key.pem i cert.pem – serwer sam przejdzie na https.</li></ol>`];
  const upd=()=>{const o=$('[name=st]:checked').value==='1';$('#howto').innerHTML=HOW[o?1:0];$('#dl').textContent=o?'⬇ Pobierz server.js':'⬇ Pobierz Code.gs';$('#dl').onclick=()=>o?download('server.js',$('#nodecode').textContent.trim(),'text/plain;charset=utf-8',false):ACT.gs();$('#ulab').firstChild.textContent=o?'Adres serwera (np. http://192.168.1.10:8080/api)':'Adres serwera (URL kończący się na /exec)'};
  $$('[name=st]').forEach(r=>r.onchange=upd);upd();
  const read=()=>{const f=Object.fromEntries(new FormData($('#sf')));return{url:f.url.trim(),key:f.key.trim(),own:$('[name=st]:checked').value==='1'?1:0}};
@@ -721,7 +721,7 @@ function podglad(id){const a=DB.items[id];if(!a)return;const u=me();const ochr=R
  <button class="btn" data-act="chat" data-id="${a.id}">💬 Napisz o tej awizacji</button>
  ${canEdit(a)&&(ROLE!=='ochrona')?`<button class="btn" data-act="edit" data-id="${a.id}">✏️ Edytuj</button>`:''}
  <button class="btn pri" data-act="print" data-id="${a.id}">🖨 Drukuj / PDF</button></div>`)}
-function awizDoc(a){return`<div class="doc"><div class="dh"><div class="sk big">SK</div><div><h1>AWIZACJA WJAZDU</h1><div>SK nexilis · nr ${esc(a.id.slice(-6).toUpperCase())} · wystawiono ${dt(a.at)}</div></div></div>
+function awizDoc(a){return`<div class="doc"><div class="dh"><div class="sk big">KS</div><div><h1>AWIZACJA WJAZDU</h1><div>Panel_firmowy · nr ${esc(a.id.slice(-6).toUpperCase())} · wystawiono ${dt(a.at)}</div></div></div>
  <h2>Dane kierowcy / osoby</h2><table>${tr('Imię i nazwisko',osoba(a))}${tr('Firma',a.firma)}${tr('Nr przepustki',a.przepustka?`<span class="pass">${esc(a.przepustka)}</span>`:'—',1)}</table>
  <h2>Dane pojazdu</h2><table>${tr('Nr rejestracyjny',a.rej)}${tr('Marka / typ',a.pojazd)}${tr('Naczepa / przyczepa',a.naczepa)}</table>
  <h2>Szczegóły awizacji</h2><table>${tr('Rodzaj przepustki',a.typ==='samochodowa'?'Na auto':'Osobowa')}${tr('Rodzaj awizacji',{jednodniowa:'Jednodniowa',tygodniowa:'Tygodniowa',dlugoterminowa:'Długoterminowa'}[a.termin])}${tr('Ważna',a.termin==='jednodniowa'?plDate(a.od):plDate(a.od)+' – '+(a.termin==='dlugoterminowa'&&!a.do?'bezterminowo':plDate(doDate(a))))}${tr('Godzina przyjazdu',a.godz)}${tr('Cel wizyty / uwagi',a.uwagi)}${tr('Zgłaszający',(a.byName||'')+' – '+(a.byDept||''))}${tr('Status',statusOf(a)[0])}</table>
@@ -794,8 +794,8 @@ function dziennik(){const u=me();const c=$('#content');
 function dayData(){const u=me(),d=DAYSEL;let logs=all('log').filter(l=>l.day===d);if(ROLE==='awizacje')logs=logs.filter(l=>l.by===u.id);logs.sort((a,b)=>a.at-b.at);
  const we=[];for(const a of all('awiz')){if(ROLE==='awizacje'&&a.by!==u.id)continue;for(const w of a.wejscia||[]){if(ymd(w.in)===d)we.push({t:'Wejście',at:w.in,os:osoba(a),rej:a.rej,firma:a.firma,p:a.przepustka});if(w.out&&ymd(w.out)===d)we.push({t:'Wyjście',at:w.out,os:osoba(a),rej:a.rej,firma:a.firma,p:a.przepustka})}}we.sort((a,b)=>a.at-b.at);return{logs,we}}
 function dayExport(kind){const{logs,we}=dayData();const d=DAYSEL;
- if(kind==='csv'){const rows=[['Zapis dnia SK nexilis',plDate(d),roleName(ROLE)],[],['WEJŚCIA / WYJŚCIA'],['Godzina','Ruch','Osoba','Firma','Nr rej.','Przepustka'],...we.map(w=>[hm(w.at),w.t,w.os,w.firma,w.rej,w.p]),[],['ZDARZENIA'],['Godzina','Zdarzenie','Kto'],...logs.map(l=>[hm(l.at),l.text,l.byName])];download(`SK_nexilis_${ROLE}_${d}.csv`,csv(rows))}
- else printHTML(`<div class="doc"><div class="dh"><div class="sk big">SK</div><div><h1>ZAPIS DNIA – ${plDate(d)}</h1><div>SK nexilis · ${roleName(ROLE)}</div></div></div><h2>Wejścia / wyjścia</h2><table>${we.map(w=>`<tr><td>${hm(w.at)} – ${w.t}</td><td>${esc(w.os)} ${esc(w.rej||'')} ${esc(w.firma||'')}</td></tr>`).join('')||'<tr><td colspan=2>brak</td></tr>'}</table><h2>Zdarzenia</h2><table>${logs.map(l=>`<tr><td>${hm(l.at)} · ${esc(l.byName)}</td><td>${esc(l.text)}</td></tr>`).join('')||'<tr><td colspan=2>brak</td></tr>'}</table></div>`)}
+ if(kind==='csv'){const rows=[['Zapis dnia Panel_firmowy',plDate(d),roleName(ROLE)],[],['WEJŚCIA / WYJŚCIA'],['Godzina','Ruch','Osoba','Firma','Nr rej.','Przepustka'],...we.map(w=>[hm(w.at),w.t,w.os,w.firma,w.rej,w.p]),[],['ZDARZENIA'],['Godzina','Zdarzenie','Kto'],...logs.map(l=>[hm(l.at),l.text,l.byName])];download(`Panel_firmowy_${ROLE}_${d}.csv`,csv(rows))}
+ else printHTML(`<div class="doc"><div class="dh"><div class="sk big">KS</div><div><h1>ZAPIS DNIA – ${plDate(d)}</h1><div>Panel_firmowy · ${roleName(ROLE)}</div></div></div><h2>Wejścia / wyjścia</h2><table>${we.map(w=>`<tr><td>${hm(w.at)} – ${w.t}</td><td>${esc(w.os)} ${esc(w.rej||'')} ${esc(w.firma||'')}</td></tr>`).join('')||'<tr><td colspan=2>brak</td></tr>'}</table><h2>Zdarzenia</h2><table>${logs.map(l=>`<tr><td>${hm(l.at)} · ${esc(l.byName)}</td><td>${esc(l.text)}</td></tr>`).join('')||'<tr><td colspan=2>brak</td></tr>'}</table></div>`)}
 
 /* ====== patrol NFC ====== */
 async function nfcStart(onTag){if(!('NDEFReader'in window)){toast('NFC działa w Chrome na telefonie z Androidem (strona otwarta przez https). Możesz odbić punkt ręcznie.',1);return null}
@@ -850,7 +850,7 @@ function pulpit(){const A=all('awiz'),d=ymd();const c=$('#content');c.dataset.v=
 function patroleView(){const c=$('#content');c.dataset.v='patrole';const ps=all('patrol').sort((a,b)=>b.start-a.start);
  c.innerHTML=`<div class="bar"><h2>🛡️ Patrole / obchody</h2><span class="sp"></span><button class="btn" id="pcsv">💾 Eksport (Excel/CSV)</button></div><div class="tbl"><table><thead><tr><th>Data</th><th>Start – koniec</th><th>Ochroniarz</th><th>Punkty</th><th></th></tr></thead><tbody>${ps.map(p=>`<tr><td>${plDate(ymd(p.start))}</td><td>${hm(p.start)} – ${hm(p.end)}</td><td>${esc(p.byName)}</td><td><span class="pill ${p.punkty.length>=p.total?'p-in':'p-warn'}">${p.punkty.length} / ${p.total}</span></td><td class="acts"><button class="btn sm" data-pv="${p.id}">👁 Szczegóły</button></td></tr>`).join('')||'<tr><td colspan="5" class="empty">Brak obchodów</td></tr>'}</tbody></table></div>`;
  $$('[data-pv]').forEach(b=>b.onclick=()=>{const p=DB.items[b.dataset.pv];modal(`<h3>Obchód ${dt(p.start)} – ${hm(p.end)}</h3><p class="mut">${esc(p.byName)}</p><div class="list">${p.punkty.map(x=>`<div class="li">✅<div class="grow">${esc(x.name)}</div><b>${hm(x.at)}</b><span class="mut">${x.nfc?'NFC':'ręcznie'}</span></div>`).join('')}${all('punkt').filter(q=>!p.punkty.some(x=>x.pid===q.id)).map(q=>`<div class="li">❌<div class="grow">${esc(q.name)}</div><span class="mut">nieodbity</span></div>`).join('')}</div>`)});
- $('#pcsv').onclick=()=>{const rows=[['Data','Start','Koniec','Ochroniarz','Punkt','Godzina','Sposób']];ps.forEach(p=>p.punkty.forEach(x=>rows.push([plDate(ymd(p.start)),hm(p.start),hm(p.end),p.byName,x.name,hm(x.at),x.nfc?'NFC':'ręcznie'])));download('SK_nexilis_patrole.csv',csv(rows))}}
+ $('#pcsv').onclick=()=>{const rows=[['Data','Start','Koniec','Ochroniarz','Punkt','Godzina','Sposób']];ps.forEach(p=>p.punkty.forEach(x=>rows.push([plDate(ymd(p.start)),hm(p.start),hm(p.end),p.byName,x.name,hm(x.at),x.nfc?'NFC':'ręcznie'])));download('Panel_firmowy_patrole.csv',csv(rows))}}
 function zdjeciaView(){const c=$('#content');c.dataset.v='zdjecia';const F=all('foto');const days=[...new Set(F.map(f=>f.day))].sort().reverse();
  if(OPENDAY){const fs=F.filter(f=>f.day===OPENDAY).sort((a,b)=>b.at-a.at);c.innerHTML=`<div class="bar"><button class="btn" id="back">← Foldery</button><h2>📁 Zdjęcia ${dayName(OPENDAY)} ${plDate(OPENDAY)}</h2><span class="mut">${fs.length} aut</span></div><div class="pgrid">${fs.map(fotoCard).join('')}</div>`;$('#back').onclick=()=>{OPENDAY=null;zdjeciaView()};bindPlates();return}
  c.innerHTML=`<h2>🗂️ Zdjęcia aut (od 0:00 do 23:59)</h2><div class="list">${days.map(d=>`<div class="folder" data-day="${d}"><span class="ic">📁</span><div class="grow"><b>Zdjęcia ${dayName(d)} ${plDate(d)}</b><div class="mut">${F.filter(f=>f.day===d).length} aut</div></div></div>`).join('')||'<div class="empty">Brak zdjęć</div>'}</div>`;
@@ -869,7 +869,7 @@ function stronyView(){const c=$('#content');c.dataset.v='strony';const D=all('dz
   <button class="btn sm" data-sup="${d.id}" ${i?'':'disabled'}>⬆</button><button class="btn sm" data-sdn="${d.id}" ${i<D.length-1?'':'disabled'}>⬇</button>
   <button class="btn sm" data-ded="${d.id}">✏️</button><button class="btn sm danger" data-ddel="${d.id}">🗑</button></div>`).join('')||'<div class="mut">Brak działów</div>'}</div></div>
  <div class="card"><h3>+ Dodaj dział</h3><form id="df" class="grid" style="margin-top:8px"><label>Nazwa działu<input name="name" required></label><label>Ikona (emoji)<input name="icon" maxlength="4"></label><label>Kierownik<input name="kier"></label><label>E-mail kierownika (Gmail)<input name="email" type="email"></label><div class="actions span2"><button class="btn pri">+ Dodaj dział</button></div></form></div>
- <div class="card"><h3>📘 Jak zrobić stronę działu w Claude</h3><p class="mut">Poproś Claude o stronę HTML dla działu i dopisz: „strona będzie wklejona do Menedżera stron SK nexilis”. Strona może zapisywać dane zwykłym localStorage – tutaj dane same trafiają na serwer i są wspólne dla całego działu. Dodatkowo ma do dyspozycji obiekt <b>SKN</b>: SKN.user, SKN.list(nazwa), SKN.save(nazwa, obiekt), SKN.remove(nazwa, id), SKN.chat(tekst), SKN.mail(do, temat, treść), SKN.awizacje(), SKN.onChange(funkcja).</p><button class="btn" id="cpPrompt">📋 Kopiuj instrukcję dla Claude</button></div>`;
+ <div class="card"><h3>📘 Jak zrobić stronę działu w Claude</h3><p class="mut">Poproś Claude o stronę HTML dla działu i dopisz: „strona będzie wklejona do Menedżera stron Panel_firmowy”. Strona może zapisywać dane zwykłym localStorage – tutaj dane same trafiają na serwer i są wspólne dla całego działu. Dodatkowo ma do dyspozycji obiekt <b>SKN</b>: SKN.user, SKN.list(nazwa), SKN.save(nazwa, obiekt), SKN.remove(nazwa, id), SKN.chat(tekst), SKN.mail(do, temat, treść), SKN.awizacje(), SKN.onChange(funkcja).</p><button class="btn" id="cpPrompt">📋 Kopiuj instrukcję dla Claude</button></div>`;
  c.insertAdjacentHTML('beforeend',modulyCard());bindModuly();
  const sw=(attr,fn)=>$$(`[${attr}]`).forEach(i=>i.onchange=()=>{const d=DB.items[i.getAttribute(attr)];fn(d,i.checked);stronyView();renderRoles()});
  sw('data-sact',(d,on)=>{d.active=on;put('dzial',d);logEv((on?'Włączono':'Wyłączono')+' stronę działu '+d.name)});
@@ -882,7 +882,7 @@ function stronyView(){const c=$('#content');c.dataset.v='strony';const D=all('dz
   $('#def').onsubmit=e=>{e.preventDefault();const f=e.target,old=d.name,nw=f.name.value.trim();if(nw!==old&&dzial(nw))return toast('Taki dział już jest',1);d.name=nw;d.icon=f.icon.value.trim();d.kier=f.kier.value.trim();d.email=f.email.value.trim();put('dzial',d);if(nw!==old)all('user').filter(u=>u.dept===old).forEach(u=>{u.dept=nw;put('user',u)});closeModal();stronyView();renderRoles()}});
  $$('[data-shtml]').forEach(b=>b.onclick=()=>htmlModal(DB.items[b.dataset.shtml]));
  $('#df').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const n=f.name.trim();if(dzial(n)||ROLE_NAME[n.toLowerCase()])return toast('Taka nazwa już jest',1);const d=put('dzial',{name:n,icon:f.icon.trim()||'🧩',kier:f.kier.trim(),email:f.email.trim(),approved:true,active:false,order:all('dzial').length});logEv('Dodano dział '+n);toast('✔ Dodano – teraz wklej HTML strony');stronyView();htmlModal(d)};
- $('#cpPrompt').onclick=()=>{const t='Zrób stronę HTML (jeden plik, bez zewnętrznych bibliotek) dla działu … w firmie. Strona będzie wklejona do Menedżera stron SK nexilis: dane zapisuj w localStorage albo przez obiekt SKN (jeśli istnieje): SKN.user (zalogowany użytkownik: name, email, dzial), SKN.list(kolekcja), SKN.save(kolekcja, obiekt), SKN.remove(kolekcja, id), SKN.chat(tekst) – wiadomość na czat działu, SKN.mail(adres, temat, treść) – e-mail przez Gmail, SKN.awizacje() – lista awizacji, SKN.onChange(funkcja) – odśwież widok, gdy dane zmieni ktoś inny. Barwy pomarańczowo-czerwone.';navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast('📋 Skopiowano – wklej w Claude')):modal(`<textarea class="code">${esc(t)}</textarea>`)}}
+ $('#cpPrompt').onclick=()=>{const t='Zrób stronę HTML (jeden plik, bez zewnętrznych bibliotek) dla działu … w firmie. Strona będzie wklejona do Menedżera stron Panel_firmowy: dane zapisuj w localStorage albo przez obiekt SKN (jeśli istnieje): SKN.user (zalogowany użytkownik: name, email, dzial), SKN.list(kolekcja), SKN.save(kolekcja, obiekt), SKN.remove(kolekcja, id), SKN.chat(tekst) – wiadomość na czat działu, SKN.mail(adres, temat, treść) – e-mail przez Gmail, SKN.awizacje() – lista awizacji, SKN.onChange(funkcja) – odśwież widok, gdy dane zmieni ktoś inny. Barwy pomarańczowo-czerwone.';navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast('📋 Skopiowano – wklej w Claude')):modal(`<textarea class="code">${esc(t)}</textarea>`)}}
 function htmlModal(d){modal(`<h3>📄 Strona działu: ${esc(d.name)}</h3><p class="mut">Wklej cały kod HTML strony zrobionej w Claude (od &lt;!DOCTYPE html&gt; do &lt;/html&gt;) albo wczytaj plik .html.</p>
  <textarea class="code" id="hx" spellcheck="false">${esc(d.html||'')}</textarea>
  <div class="actions" style="margin-top:10px"><label class="btn">📂 Wczytaj plik .html<input type="file" accept=".html,.htm,text/html" id="hf" hidden></label>${d.html?'<button class="btn danger" id="hrm">Usuń stronę</button>':''}<button class="btn pri" id="hok">✔ Zaakceptuj i opublikuj</button></div>`,true);
@@ -898,7 +898,7 @@ try{Object.defineProperty(window,'localStorage',{value:ls,configurable:true})}ca
 window.SKN={user:D.user,page:D.page,firma:D.firma,list:function(c){return(cols[c]||[]).slice()},save:function(c,o){o=Object.assign({},o);if(!o.id)o.id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);cols[c]=(cols[c]||[]).filter(function(x){return x.id!==o.id}).concat([o]);post({t:'save',c:c,o:o});return o},remove:function(c,id){cols[c]=(cols[c]||[]).filter(function(x){return x.id!==id});post({t:'del',c:c,id:id})},chat:function(t){post({t:'chat',text:String(t)})},mail:function(to,s,b){post({t:'mail',to:String(to),subject:String(s||''),body:String(b||'')})},awizacje:function(){return(D.awiz||[]).slice()},onChange:function(f){subs.push(f)}};
 window.addEventListener('message',function(e){var m=e.data;if(!m||!m.sknUpdate)return;kv=m.kv;cols=m.cols;D.awiz=m.awiz;subs.forEach(function(f){try{f()}catch(x){}});try{window.dispatchEvent(new Event('skn-update'))}catch(x){}});})();`;
 function pageData(p){const u=me()||{};const kv={},cols={};all('kv').filter(i=>i.page===p.id).forEach(i=>kv[i.k]=i.v);all('px').filter(i=>i.page===p.id).forEach(i=>(cols[i.c]=cols[i.c]||[]).push(i.o));
- return{kv,cols,user:{name:u.name||'',email:u.email||'',login:u.login||'',dzial:p.name,manager:u.role==='manager'},page:{id:p.id,name:p.name},firma:(DB.items.ustawienia||{}).firma||'SK nexilis',
+ return{kv,cols,user:{name:u.name||'',email:u.email||'',login:u.login||'',dzial:p.name,manager:u.role==='manager'},page:{id:p.id,name:p.name},firma:(DB.items.ustawienia||{}).firma||'Panel_firmowy',
   awiz:all('awiz').map(a=>({osoba:osoba(a),firma:a.firma||'',rej:a.rej||'',przepustka:a.przepustka||'',termin:a.termin,od:a.od,do:doDate(a),status:statusOf(a)[0]}))}}
 function bridged(p){const tag='<script>'+BRIDGE.replace('__D__',JSON.stringify(pageData(p)).replace(/</g,'\\u003c'))+'<\/script>';const h=p.html||'';
  const m=h.match(/<head[^>]*>/i);if(m)return h.replace(m[0],m[0]+tag);const m2=h.match(/<html[^>]*>/i);if(m2)return h.replace(m2[0],m2[0]+'<head>'+tag+'</head>');return tag+h}
@@ -930,7 +930,7 @@ function ustawView(){const u=me();const c=$('#content');c.dataset.v='ustaw';cons
  $('#myEd').onclick=()=>{modal(`<h3>✏️ Moje dane</h3><form id="mef" style="display:flex;flex-direction:column;gap:10px;margin-top:10px"><label>Imię i nazwisko<input name="name" required value="${esc(u.name)}"></label><label>E-mail<input name="email" type="email" required value="${esc(u.email)}"></label><button class="btn pri">Zapisz</button></form>`);$('#mef').onsubmit=e=>{e.preventDefault();u.name=e.target.name.value.trim();u.email=e.target.email.value.trim();put('user',u);closeModal();render()}};
  $('#syncNow').onclick=async()=>{if(!CFG.url)return toast('Najpierw ustaw serwer',1);await sync();liveRefresh();notify();toast('🔄 Zsynchronizowano')};
  if($('#of'))$('#of').onsubmit=async e=>{e.preventDefault();const f=e.target;const p={firma:f.firma.value.trim(),ochronaEmail:f.e.value.trim(),mailChat:f.mc.checked};if(f.logo.files[0])p.logo=await readImg(f.logo.files[0],240,.85);saveSet(p);renderRoles();toast('✔ Zapisano')};if($('#nologo'))$('#nologo').onclick=()=>{saveSet({logo:''});renderRoles();ustawView()};
- $('#bExp').onclick=()=>download('SK_nexilis_kopia_'+ymd()+'.json',JSON.stringify(Object.values(DB.items)),'application/json',false);
+ $('#bExp').onclick=()=>download('Panel_firmowy_kopia_'+ymd()+'.json',JSON.stringify(Object.values(DB.items)),'application/json',false);
  $('#bImp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const arr=JSON.parse(await f.text());let n=0;for(const it of arr){const l=DB.items[it.id];if(!l||l.updated<it.updated){DB.items[it.id]={...it,dirty:1};n++}}save();queueSync();toast('✔ Zaimportowano '+n+' pozycji');render()}catch(err){toast('Zły plik kopii',1)}};
  if($('#bClr'))$('#bClr').onclick=()=>confirmBox('Wyczyścić WSZYSTKIE dane na tym komputerze? (dane na serwerze zostają)',()=>{localStorage.removeItem(LS);localStorage.removeItem(LS_SEEN);localStorage.removeItem(LS_SESS);location.reload()})}
 
@@ -998,8 +998,8 @@ function wagaView(){const u=me();const c=$('#content');const K=all('kwit');const
   $('#kmf').onsubmit=e=>{e.preventDefault();put('mail',{to:e.target.to.value.trim(),subject:'Kwit wagowy '+k.nr,body:kwitTxt(k),by:u.id,byName:u.name});logEv('📧 Wysłano kwit '+k.nr+' na '+e.target.to.value.trim());closeModal();toast('📧 Kwit wysłany'+(CFG.url?'':' – po podłączeniu serwera'))}});
  $('#kday').onchange=e=>{DAYSEL=e.target.value;wagaView()};
  $('#kcsv').onclick=()=>download('Kwity_wagowe_'+d+'.csv',csv([['Nr','Data','Rodzaj','Nr rej.','Kierowca','Kontrahent','Towar','Dokument','1. ważenie','godz.','2. ważenie','godz.','Brutto','Tara','Netto','Ważący'],...closed.map(k=>[k.nr,plDate(ymd(k.t2)),k.rodzaj,k.rej,k.kierowca,k.kontrahent,k.towar,k.dok,k.w1,hm(k.t1),k.w2,hm(k.t2),k.brutto,k.tara,k.netto,k.by2||k.byName])]))}
-function kwitTxt(k){return['KWIT WAGOWY '+k.nr,(SET().firma||'SK nexilis'),'','Rodzaj: '+(k.rodzaj==='wydanie'?'Wydanie':'Przyjęcie'),'Pojazd: '+k.rej+(k.kierowca?' – '+k.kierowca:''),'Kontrahent: '+(k.kontrahent||'-'),'Towar: '+(k.towar||'-'),'Dokument: '+(k.dok||'-'),'','1. ważenie: '+kg(k.w1)+' ('+dt(k.t1)+')','2. ważenie: '+kg(k.w2)+' ('+dt(k.t2)+')','','BRUTTO: '+kg(k.brutto),'TARA: '+kg(k.tara),'NETTO: '+kg(k.netto),'','Ważący: '+(k.by2||k.byName)].join('\n')}
-function kwitDoc(k){return`<div class="doc"><div class="dh"><div class="sk big">SK</div><div><h1>KWIT WAGOWY nr ${esc(k.nr)}</h1><div>${esc(SET().firma||'SK nexilis')} · ${dt(k.t2||k.t1)}</div></div></div>
+function kwitTxt(k){return['KWIT WAGOWY '+k.nr,(SET().firma||'Panel_firmowy'),'','Rodzaj: '+(k.rodzaj==='wydanie'?'Wydanie':'Przyjęcie'),'Pojazd: '+k.rej+(k.kierowca?' – '+k.kierowca:''),'Kontrahent: '+(k.kontrahent||'-'),'Towar: '+(k.towar||'-'),'Dokument: '+(k.dok||'-'),'','1. ważenie: '+kg(k.w1)+' ('+dt(k.t1)+')','2. ważenie: '+kg(k.w2)+' ('+dt(k.t2)+')','','BRUTTO: '+kg(k.brutto),'TARA: '+kg(k.tara),'NETTO: '+kg(k.netto),'','Ważący: '+(k.by2||k.byName)].join('\n')}
+function kwitDoc(k){return`<div class="doc"><div class="dh"><div class="sk big">KS</div><div><h1>KWIT WAGOWY nr ${esc(k.nr)}</h1><div>${esc(SET().firma||'Panel_firmowy')} · ${dt(k.t2||k.t1)}</div></div></div>
  <h2>Pojazd i kontrahent</h2><table>${tr('Rodzaj',k.rodzaj==='wydanie'?'Wydanie':'Przyjęcie')}${tr('Nr rejestracyjny',k.rej)}${tr('Kierowca',k.kierowca)}${tr('Kontrahent',k.kontrahent)}${tr('Towar',k.towar)}${tr('Nr dokumentu',k.dok)}</table>
  <h2>Ważenia</h2><table>${tr('1. ważenie',kg(k.w1)+' – '+dt(k.t1))}${tr('2. ważenie',k.w2?kg(k.w2)+' – '+dt(k.t2):'—')}${tr('Brutto',kg(k.brutto))}${tr('Tara',kg(k.tara))}${tr('NETTO',`<b style="font-size:20px">${kg(k.netto)}</b>`,1)}${tr('Uwagi',k.uwagi)}</table>
  <div class="sig"><div>Ważący: ${esc(k.by2||k.byName)}</div><div>Kierowca</div></div></div>`}
@@ -1031,7 +1031,7 @@ async function demoSeed(){if(all('user').length)return;const h=async l=>hash(l+'
  const dz={};for(const[n,ic,html,act,chat,k]of[['Logistyka','🚚',DEMO_PAGE_LOG,true,true,'Adam Burdzy'],['Magazyn','📦',DEMO_PAGE_MAG,true,true,'Piotr Wiśniewski'],['Utrzymanie ruchu','🔧','',false,true,'Marek Nowicki'],['Kadry / biuro','🗂️','',false,false,'Ewa Lis']])dz[n]=put('dzial',{name:n,icon:ic,html,active:act,approved:chat,kier:k,email:'',order:Object.keys(dz).length,htmlAt:1});
  const jan=await mk('awizacje','Jan Kowalski','logistyka','Logistyka','jan.kowalski@firma.pl');const anna=await mk('awizacje','Anna Nowak','anna','Magazyn','anna.nowak@firma.pl');
  const mag=await mk('p:'+dz.Magazyn.id,'Piotr Wiśniewski','magazyn','Magazyn','piotr@firma.pl');await mk('p:'+dz.Logistyka.id,'Jan Kowalski (Logistyka)','logistyka2','Logistyka','jan.kowalski@firma.pl');
- put('cfg',{id:'ustawienia',firma:'SK nexilis',ochronaEmail:'ochrona@firma.pl',mailChat:true,moduly:{ppoz:['ochrona','p:'+dz.Magazyn.id],waga:['ochrona','p:'+dz.Magazyn.id]}});
+ put('cfg',{id:'ustawienia',firma:'Panel_firmowy',ochronaEmail:'ochrona@firma.pl',mailChat:true,moduly:{ppoz:['ochrona','p:'+dz.Magazyn.id],waga:['ochrona','p:'+dz.Magazyn.id]}});
  const d=ymd();const A=[['Tomasz','Mazur','Raben','RB-0142','PO 4K221','samochodowa','jednodniowa',1],['Krzysztof','Dąbrowski','Trans-Pol','TP-1180','WX 55812','samochodowa','jednodniowa',0],['Ewa','Kaczmarek','Audyt ISO','A-0007','','osobowa','tygodniowa',1],['Marek','Wójcik','Elektromont','E-3311','KR 7C190','samochodowa','dlugoterminowa',0],['Paweł','Lewandowski','DHL Freight','DH-2210','GD 1203J','samochodowa','jednodniowa',0]];
  A.forEach(([im,na,fi,pr,rej,typ,ter,ins],i)=>{const by=i%2?anna:jan;put('awiz',{imie:im,nazwisko:na,firma:fi,przepustka:pr,rej,typ,termin:ter,od:d,do:ter==='dlugoterminowa'?addDays(d,90):ter==='tygodniowa'?addDays(d,6):d,godz:z(7+i)+':30',uwagi:'',by:by.id,byName:by.name,byDept:by.dept,status:i<3?'odebrana':'nowa',inside:!!ins,wejscia:ins?[{in:Date.now()-36e5*(i+1)}]:[],odebral:och.name,odebranaAt:Date.now()-4e6})});
  const sek={};for(const n of['Hala 1','Hala 2','Magazyn','Biuro'])sek[n]=put('ppoz_sek',{name:n,enabled:true});let nr=1;for(const n in sek)for(let i=0;i<(n==='Biuro'?3:5);i++)put('ppoz_cz',{nr:'C-'+String(nr++).padStart(2,'0'),name:n+' '+['wschód','zachód','rampa','suwnica','korytarz'][i],sek:sek[n].id,typ:i===4?'ręczny ostrzegacz (ROP)':'dymowa',enabled:true,stan:n==='Hala 2'&&i===2?'usterka':'ok',stanAt:Date.now()});
