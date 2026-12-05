@@ -19,7 +19,7 @@ footer{border-top:1px solid #1e4b2b;padding:25px 0 calc(25px + env(safe-area-ins
 @media(max-width:850px){.nav{padding:10px 0;align-items:flex-start;flex-direction:column;gap:8px}.nav nav{width:100%}nav a{font-size:12px;padding:8px 10px}.hero{grid-template-columns:1fr;padding-top:45px}.hero-art{min-height:260px}.grid,.demo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.security,.contact{grid-template-columns:1fr}}
 @media(max-width:560px){.wrap{width:calc(100% - 28px)}.nav{min-height:0}.brand{font-size:19px}.mark{width:38px;height:38px}.nav nav{display:grid;grid-template-columns:repeat(2,1fr)}nav a{text-align:center;background:#0b1a10;border-color:#1d4828}.hero{padding:34px 0 32px;gap:22px}.hero h1{font-size:42px;letter-spacing:-1.8px}.hero .lead{font-size:14px}.hero-art{min-height:225px}.screen{padding:15px}.screen .ks{font-size:39px}.screen .bars i{height:30px}.float{font-size:11px;padding:8px}.section{padding:22px 0 34px}.heading{margin-bottom:18px}.heading p{font-size:13px}.grid,.demo-grid{grid-template-columns:1fr;gap:11px}.card{padding:17px}.service-grid .card{min-height:0}.demo-visual{height:125px}.demo-body{padding:16px}.contact-panel{padding:19px}.btn{font-size:12px;min-height:43px;padding:11px 14px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
-</style>
+.inquiry-form{display:grid;gap:16px}.inquiry-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.inquiry-form label{display:grid;gap:7px;color:#d9e8dc;font-size:13px;font-weight:800}.inquiry-form input,.inquiry-form textarea{width:100%;border:1px solid #32663d;border-radius:10px;background:#07130b;color:#f5fff7;padding:12px;font:inherit}.inquiry-form input:focus,.inquiry-form textarea:focus{outline:2px solid #32f052;border-color:#32f052}.inquiry-form .wide{grid-column:1/-1}.inquiry-form textarea{resize:vertical}.inquiry-form .btn{cursor:pointer;justify-self:start}@media(max-width:560px){.inquiry-grid{grid-template-columns:1fr}.inquiry-form .wide{grid-column:auto}}\n</style>
 </head>
 <body>
 <header><div class="wrap nav">
@@ -57,11 +57,27 @@ footer{border-top:1px solid #1e4b2b;padding:25px 0 calc(25px + env(safe-area-ins
 <div class="heading"><div class="eyebrow">Sprawdź przed decyzją</div><h2>Gotowe aplikacje — <span>3 wersje DEMO</span></h2><p>Uruchom demonstracje bez instalowania programu. Wersje testowe prezentują przykładowe funkcje i dane — nie używaj ich do przechowywania prawdziwych danych firmy.</p></div>
 <div class="grid demo-grid">
 <article class="card demo-card"><div class="demo-visual">🚛</div><div class="demo-body"><h3>Spedycja i Flota</h3><p>Przykładowy system dla transportu i spedycji. Zobacz panel zarządzania flotą i organizacją pracy.</p><div class="demo-actions"><a class="btn" href="demos/Spedycja_Flota_DEMO.html" target="_blank" rel="noopener">Otwórz DEMO ↗</a><a class="btn outline" href="mailto:konradsensor2@gmail.com?subject=Zapytanie%20o%20program%20Spedycja%20i%20Flota">Zapytaj</a></div></div></article>
-<article class="card demo-card"><div class="demo-visual">🧩</div><div class="demo-body"><h3>Menedżer stron SK Nexilis</h3><p>Demonstracyjny panel zarządzania stronami i modułami. Poznaj przykładowy układ narzędzia administracyjnego.</p><div class="demo-actions"><a class="btn" href="demos/SK_nexilis_DEMO.html" target="_blank" rel="noopener">Otwórz DEMO ↗</a><a class="btn outline" href="mailto:konradsensor2@gmail.com?subject=Zapytanie%20o%20modu%C5%82%20firmowy">Zapytaj</a></div></div></article>
+<article class="card demo-card"><div class="demo-visual">🧩</div><div class="demo-body"><h3>Panel administracyjny firmy</h3><p>Przykładowy panel administracyjny z modułami do organizacji pracy i zarządzania informacjami w firmie.</p><div class="demo-actions"><a class="btn" href="demos/SK_nexilis_DEMO.html" target="_blank" rel="noopener">Otwórz DEMO ↗</a><a class="btn outline" href="#formularz">Zapytaj o produkt</a></div></div></article>
 <article class="card demo-card"><div class="demo-visual">🔥</div><div class="demo-body"><h3>Panel czujek SSP</h3><p>Wizualizacja panelu sygnalizacji pożaru z przykładowymi czujkami, statusami i zdarzeniami.</p><div class="demo-actions"><a class="btn" href="demos/Panel_czujek_SSP.html" target="_blank" rel="noopener">Otwórz DEMO ↗</a><a class="btn outline" href="mailto:konradsensor2@gmail.com?subject=Zapytanie%20o%20Panel%20SSP">Zapytaj</a></div></div></article>
 </div>
 </section>
-<section class="section wrap" id="kontakt">
+<section class="section wrap" id="formularz">
+<div class="heading"><div class="eyebrow">Szybkie zapytanie</div><h2>Zapytaj o <span>produkt lub program</span></h2><p>Wypełnij krótki formularz. Otworzy się Twoja aplikacja pocztowa z przygotowaną wiadomością do Konrada.</p></div>
+<div class="contact-panel" style="max-width:760px;margin:0 auto">
+<form id="productInquiry" class="inquiry-form">
+<div class="inquiry-grid">
+<label>Imię i nazwisko<input name="name" autocomplete="name" placeholder="Wpisz imię i nazwisko" required></label>
+<label>Numer telefonu<input name="phone" type="tel" autocomplete="tel" placeholder="Np. 731 263 588" required></label>
+<label>Adres e-mail<input name="email" type="email" autocomplete="email" placeholder="twoj@email.pl" required></label>
+<label>Produkt / program<input name="product" placeholder="O jaki produkt pytasz?" required></label>
+<label class="wide">Krótka wiadomość<textarea name="message" rows="4" maxlength="700" placeholder="Napisz krótko, czego potrzebujesz..." required></textarea></label>
+</div>
+<button class="btn" type="submit">Wyślij zapytanie →</button>
+<p class="note">Po kliknięciu otworzy się program pocztowy z uzupełnioną wiadomością. Przed wysłaniem możesz ją sprawdzić.</p>
+</form>
+</div>
+</section>
+\n<section class="section wrap" id="kontakt">
 <div class="heading"><div class="eyebrow">Kontakt bezpośredni</div><h2>Porozmawiajmy o <span>Twoim projekcie</span></h2><p>Opisz, czego potrzebuje Twoja firma. Wspólnie ustalimy zakres funkcji, sposób wdrożenia i możliwości rozwoju.</p></div>
 <div class="contact">
 <div class="contact-panel"><h3>Konrad Szewc</h3><p>Programowanie • Moduły dla firm • Ochrona • Transport • Rozwiązania indywidualne</p><div class="contact-line"><b>☎</b><div><small>Telefon</small><a href="tel:+48731263588">731 263 588</a></div></div><div class="contact-line"><b>✉</b><div><small>E-mail</small><a href="mailto:konradsensor2@gmail.com">konradsensor2@gmail.com</a></div></div><div class="contact-line"><b>⌂</b><div><small>Strona internetowa</small><a href="https://www.konradszewcctvg.com" target="_blank" rel="noopener">www.konradszewcctvg.com</a></div></div></div>
@@ -70,5 +86,18 @@ footer{border-top:1px solid #1e4b2b;padding:25px 0 calc(25px + env(safe-area-ins
 </section>
 </main>
 <footer><div class="wrap">© 2026 <strong>Konrad Szewc | KonradSzewCTVG</strong> • Oprogramowanie tworzone z myślą o firmach</div></footer>
-</body>
+<script>
+document.getElementById('productInquiry').addEventListener('submit',function(event){
+ event.preventDefault();
+ const data=new FormData(this);
+ const name=String(data.get('name')||'').trim();
+ const phone=String(data.get('phone')||'').trim();
+ const email=String(data.get('email')||'').trim();
+ const product=String(data.get('product')||'').trim();
+ const message=String(data.get('message')||'').trim();
+ const subject='Zapytanie o produkt: '+product;
+ const body='Imię i nazwisko: '+name+'\nNumer telefonu: '+phone+'\nE-mail: '+email+'\nProdukt / program: '+product+'\n\nWiadomość:\n'+message;
+ window.location.href='mailto:konradsensor2@gmail.com?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(body);
+});
+</script>\n</body>
 </html>
