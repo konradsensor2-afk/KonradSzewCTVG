@@ -3,94 +3,72 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#061009">
-<meta name="description" content="KonradSzewCTVG — wersje demonstracyjne programów. Testuj, poznaj warunki licencji i pobierz demo.">
-<title>KonradSzewCTVG — Centrum DEMO</title>
+<meta name="theme-color" content="#050b08">
+<meta name="description" content="Konrad Szewc — programowanie, moduły dla firm, RengerNFCpatrol, rozwiązania dla transportu i profesjonalne zabezpieczenie danych.">
+<title>Konrad Szewc | KonradSzewCTVG — Oprogramowanie dla firm</title>
 <style>
-:root{color-scheme:dark;--bg:#061009;--panel:#0d1b11;--panel2:#102418;--green:#39f05a;--green2:#a0ffad;--text:#f4fff5;--muted:#b5c6b8;--line:#245b32}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:82px}
-body{margin:0;background:radial-gradient(ellipse at 50% -10%,#153b20 0,transparent 42%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-a{color:inherit;text-decoration:none}
-button,a{-webkit-tap-highlight-color:transparent}
-:focus-visible{outline:3px solid var(--green2);outline-offset:3px}
-.wrap{width:min(1120px,calc(100% - 32px));margin-inline:auto}
-header{position:sticky;top:0;z-index:10;background:#061009ed;border-bottom:1px solid #286d39;backdrop-filter:blur(14px);padding-top:env(safe-area-inset-top)}
-.nav{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:14px}
-.brand{display:flex;align-items:center;gap:10px;font-size:clamp(18px,4vw,25px);font-weight:950;letter-spacing:-.7px}
-.brand-mark{width:42px;height:42px;border:2px solid var(--green);border-radius:13px;display:grid;place-items:center;color:var(--green);font-weight:1000;font-style:italic;box-shadow:0 0 18px #39f05a30}
-.brand span:last-child em{color:var(--green);font-style:normal}
-nav{display:flex;gap:8px}
-nav a{padding:10px 13px;border:1px solid transparent;border-radius:22px;color:#d9e8dc;font-size:14px;font-weight:800}
-nav a:hover{border-color:var(--green);color:var(--green2)}
-.hero{padding:clamp(44px,8vw,82px) 0 44px;text-align:center}
-.kicker{color:var(--green);font-size:12px;font-weight:900;letter-spacing:2.5px;text-transform:uppercase}
-h1{font-size:clamp(36px,8vw,68px);line-height:1.02;letter-spacing:-2.5px;margin:15px auto;max-width:850px}
-h1 span,.green{color:var(--green)}
-.hero p{max-width:680px;margin:0 auto;color:var(--muted);font-size:clamp(15px,2.4vw,18px);line-height:1.65}
-.hero-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:24px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:12px 17px;border-radius:12px;background:var(--green);color:#061009;font-weight:950;font-size:14px;border:1px solid var(--green);transition:transform .18s,filter .18s}
-.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
-.btn.secondary{background:transparent;color:var(--green2);border-color:#397e48}
-.section{padding:24px 0 48px}
-.section-head{text-align:center;margin:0 auto 24px}
-.section-head h2{font-size:clamp(27px,5vw,39px);letter-spacing:-1px;margin:8px 0}
-.section-head p{color:var(--muted);line-height:1.55;margin:0 auto;max-width:650px}
-.gallery-caption span{display:block;margin-top:5px;font-size:12px;font-weight:600;color:var(--muted)}
-.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-.card{min-width:0;padding:22px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#102317,#09140d);box-shadow:0 14px 35px #0003;display:flex;flex-direction:column;transition:border-color .2s,transform .2s}
-.card:hover{border-color:var(--green);transform:translateY(-3px)}
-.card-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.icon{width:54px;height:54px;border-radius:15px;display:grid;place-items:center;background:#173d22;border:1px solid #337b43;font-size:27px}
-.tag{font-size:10px;letter-spacing:1px;font-weight:900;color:var(--green2);border:1px solid #347b43;background:#14331d;padding:7px 10px;border-radius:30px}
-.card h3{font-size:22px;line-height:1.2;margin:18px 0 8px}
-.card p{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 20px;flex:1}
-.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:auto}
-.actions a{min-width:0;min-height:44px;padding:10px 7px;border-radius:10px;border:1px solid #347b43;text-align:center;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:var(--green2)}
-.actions a.demo{background:var(--green);border-color:var(--green);color:#061009}
-.actions a:hover{filter:brightness(1.12);border-color:var(--green)}
-.license{padding:24px;border:1px solid var(--line);border-radius:18px;background:#0b190f;text-align:center}
-.license h2{margin:0 0 9px;font-size:25px}
-.license p{max-width:720px;margin:0 auto 16px;color:var(--muted);line-height:1.65;font-size:14px}
-.license .btn{min-height:44px}
-footer{padding:24px 0 calc(24px + env(safe-area-inset-bottom));border-top:1px solid #1e4b2b;color:#93a998;font-size:12px;text-align:center}
-@media(max-width:700px){.wrap{width:calc(100% - 28px);max-width:620px}.nav{min-height:58px;flex-wrap:wrap;padding:9px 0;gap:9px}.brand{font-size:18px}.brand-mark{width:36px;height:36px}nav{width:100%;display:flex;flex-wrap:wrap;gap:7px}nav a{flex:1 1 auto;text-align:center;background:#0b1a10;border-color:#1d4828;padding:9px 8px;font-size:12px}.hero{padding:34px 0 28px}h1{font-size:clamp(29px,7vw,42px);letter-spacing:-1px;line-height:1.12;margin:12px auto}.hero p{font-size:14px;line-height:1.6}.hero-actions{gap:8px;margin-top:17px}.btn{min-height:42px;padding:10px 13px;font-size:12px}.section{padding:18px 0 30px}.section-head{margin-bottom:17px}.section-head h2{font-size:25px}.section-head p{font-size:13px;line-height:1.6}.cards{grid-template-columns:1fr;gap:11px}.card{padding:16px;border-radius:15px;min-height:0}.card-top{margin-bottom:0}.icon{width:42px;height:42px;border-radius:12px;font-size:22px}.card h3{font-size:18px;margin:12px 0 6px}.card p{font-size:13px;line-height:1.55;margin-bottom:13px}.actions{gap:7px}.actions a{font-size:11px;padding:8px 5px;min-height:39px}.license{padding:19px 15px}.license h2{font-size:21px}.license p{font-size:13px;line-height:1.6}}
-@media(max-width:360px){.actions{grid-template-columns:1fr}.actions a{min-height:42px}.tag{font-size:9px;padding:6px 8px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+:root{--bg:#050b08;--panel:#0b1710;--panel2:#102419;--green:#32f052;--lime:#a4ffad;--white:#f5fff7;--muted:#b6c8ba;--line:#245c32;--shadow:0 18px 50px #0008}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:90px}body{margin:0;background:radial-gradient(ellipse at 50% -15%,#174b27 0,transparent 45%),var(--bg);color:var(--white);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:inherit;text-decoration:none}button,a{-webkit-tap-highlight-color:transparent}:focus-visible{outline:3px solid var(--lime);outline-offset:3px}.wrap{width:min(1160px,calc(100% - 36px));margin:auto}
+header{position:sticky;top:0;z-index:20;background:#050b08ed;backdrop-filter:blur(16px);border-bottom:1px solid #286d39}.nav{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:12px;font-size:clamp(18px,3vw,25px);font-weight:950;letter-spacing:-.8px;white-space:nowrap}.mark{width:45px;height:45px;border:2px solid var(--green);border-radius:50% 35% 50% 35%;display:grid;place-items:center;color:var(--green);font-style:italic;font-weight:1000;box-shadow:0 0 24px #32f05245}.brand em{font-style:normal;color:var(--green)}nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}nav a{font-size:13px;font-weight:800;color:#e3eee5;padding:10px 12px;border:1px solid transparent;border-radius:22px}nav a:hover{border-color:var(--green);color:var(--lime)}
+.hero{padding:clamp(48px,8vw,95px) 0 55px;display:grid;grid-template-columns:1.05fr .95fr;gap:35px;align-items:center}.eyebrow{color:var(--green);font-size:12px;font-weight:950;letter-spacing:2.5px;text-transform:uppercase}.hero h1{font-size:clamp(38px,6.5vw,72px);line-height:1.01;letter-spacing:-3px;margin:17px 0}.hero h1 span{color:var(--green)}.hero .lead{max-width:660px;color:var(--muted);font-size:clamp(15px,2vw,18px);line-height:1.7}.actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:25px}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:13px 19px;border-radius:13px;background:var(--green);color:#061009;font-weight:950;font-size:14px;border:1px solid var(--green);transition:.2s}.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}.btn.outline{background:transparent;color:var(--lime);border-color:#39854a}.hero-art{min-height:340px;position:relative;border:1px solid #286d39;border-radius:28px;overflow:hidden;background:linear-gradient(140deg,#102719,#061009 60%,#12351c);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center}.hero-art:before,.hero-art:after{content:"";position:absolute;border:1px solid #39f05a40;border-radius:50%;width:310px;height:310px;box-shadow:0 0 60px #32f05222}.hero-art:after{width:230px;height:230px}.screen{position:relative;z-index:1;width:75%;padding:22px;border:1px solid #64ff7d;border-radius:18px;background:#07110bed;box-shadow:0 0 35px #32f05230;transform:rotate(-4deg)}.screen .ks{font-size:48px;font-weight:1000;font-style:italic;color:var(--green);text-shadow:0 0 25px #32f052}.screen small{display:block;color:var(--muted);letter-spacing:2px;font-weight:800;margin-top:8px}.screen .bars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:20px}.screen .bars i{height:42px;border-radius:7px;background:linear-gradient(135deg,#1d7031,#0c2815);border:1px solid #3aa74d}.float{position:absolute;z-index:2;background:#0a1a0f;border:1px solid #3ca94e;border-radius:12px;padding:11px 14px;color:var(--lime);font-weight:900;box-shadow:var(--shadow)}.float.one{left:7%;bottom:14%}.float.two{right:5%;top:13%}
+.section{padding:30px 0 55px}.heading{text-align:center;margin:0 auto 27px}.heading h2{font-size:clamp(27px,4.6vw,42px);letter-spacing:-1.3px;margin:9px 0}.heading h2 span{color:var(--green)}.heading p{max-width:720px;color:var(--muted);line-height:1.65;margin:0 auto}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.card{padding:22px;border:1px solid var(--line);border-radius:19px;background:linear-gradient(145deg,#102318,#09130d);box-shadow:0 12px 35px #0004;display:flex;flex-direction:column;min-width:0;transition:.2s}.card:hover{border-color:var(--green);transform:translateY(-3px)}.card-icon{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:26px;background:#153d21;border:1px solid #337b43}.card h3{font-size:20px;margin:15px 0 8px}.card p{color:var(--muted);font-size:14px;line-height:1.65;margin:0 0 17px;flex:1}.pill{display:inline-flex;align-self:flex-start;border:1px solid #347b43;border-radius:30px;padding:6px 10px;color:var(--lime);font-size:10px;font-weight:950;letter-spacing:1px;margin-top:13px}.service-grid .card{min-height:225px}
+.security{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}.security .card{min-height:0}.feature-list{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:10px}.feature-list li{color:#d8e9dc;font-size:14px;line-height:1.5}.feature-list li:before{content:"✓";color:var(--green);font-weight:1000;margin-right:10px}
+.demo-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.demo-card{padding:0;overflow:hidden}.demo-visual{height:155px;background:radial-gradient(circle at 50% 50%,#1a5a2b,#08130c 70%);display:grid;place-items:center;border-bottom:1px solid var(--line);font-size:54px}.demo-body{padding:19px;display:flex;flex-direction:column;flex:1}.demo-body h3{margin:0 0 8px}.demo-body p{margin:0 0 18px;flex:1}.demo-actions{display:flex;gap:8px;flex-wrap:wrap}.demo-actions .btn{min-height:41px;padding:10px 13px;font-size:12px}.demo-actions .outline{background:transparent}
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:20px}.contact-panel{border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#102318,#09130d);padding:25px}.contact-panel h3{font-size:23px;margin:0 0 10px}.contact-panel p{color:var(--muted);line-height:1.65}.contact-line{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #1c3e26;font-weight:800}.contact-line:last-child{border:0}.contact-line b{color:var(--green);font-size:20px;width:28px}.contact-line small{display:block;color:var(--muted);font-weight:500;font-size:12px;margin-bottom:3px}.note{font-size:12px!important;color:#91a796!important;margin-top:14px}
+footer{border-top:1px solid #1e4b2b;padding:25px 0 calc(25px + env(safe-area-inset-bottom));text-align:center;color:#9eb2a2;font-size:12px}footer strong{color:var(--green)}
+@media(max-width:850px){.nav{padding:10px 0;align-items:flex-start;flex-direction:column;gap:8px}.nav nav{width:100%}nav a{font-size:12px;padding:8px 10px}.hero{grid-template-columns:1fr;padding-top:45px}.hero-art{min-height:260px}.grid,.demo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.security,.contact{grid-template-columns:1fr}}
+@media(max-width:560px){.wrap{width:calc(100% - 28px)}.nav{min-height:0}.brand{font-size:19px}.mark{width:38px;height:38px}.nav nav{display:grid;grid-template-columns:repeat(2,1fr)}nav a{text-align:center;background:#0b1a10;border-color:#1d4828}.hero{padding:34px 0 32px;gap:22px}.hero h1{font-size:42px;letter-spacing:-1.8px}.hero .lead{font-size:14px}.hero-art{min-height:225px}.screen{padding:15px}.screen .ks{font-size:39px}.screen .bars i{height:30px}.float{font-size:11px;padding:8px}.section{padding:22px 0 34px}.heading{margin-bottom:18px}.heading p{font-size:13px}.grid,.demo-grid{grid-template-columns:1fr;gap:11px}.card{padding:17px}.service-grid .card{min-height:0}.demo-visual{height:125px}.demo-body{padding:16px}.contact-panel{padding:19px}.btn{font-size:12px;min-height:43px;padding:11px 14px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
 <header><div class="wrap nav">
-<a class="brand" href="#start" aria-label="KonradSzewCTVG — strona główna"><span class="brand-mark">KS</span><span>KonradSzew<em>CTVG</em></span></a>
-<nav aria-label="Menu główne"><a href="#oferta">Nasza oferta</a><a href="#demo">Programy DEMO</a><a href="#licencja">Licencja i kontakt</a></nav>
+<a class="brand" href="#start"><span class="mark">KS</span><span>KonradSzew<em>CTVG</em></span></a>
+<nav aria-label="Menu główne"><a href="#oferta">Usługi</a><a href="#bezpieczenstwo">Bezpieczeństwo</a><a href="#demo">Aplikacje DEMO</a><a href="#kontakt">Kontakt</a></nav>
 </div></header>
 <main id="start">
 <section class="hero wrap">
-<div class="kicker">Autorskie oprogramowanie • Centrum demonstracyjne</div>
-<h1>Przetestuj program.<br><span>Wybierz swoje DEMO.</span></h1>
-<p>Tworzymy oprogramowanie dla ochrony, branży transportowej oraz małych i dużych przedsiębiorstw. Oferujemy również aplikacje dopasowywane do indywidualnych potrzeb. Sprawdź dostępne wersje demonstracyjne.</p>
-<div class="hero-actions"><a class="btn" href="#demo">Zobacz wersje DEMO ↓</a><a class="btn secondary" href="#licencja">Informacje o licencji</a></div>
+<div><div class="eyebrow">Programowanie • Technologie • Rozwiązania dla firm</div>
+<h1>Tworzę systemy,<br>które <span>usprawniają biznes.</span></h1>
+<p class="lead">Nazywam się Konrad Szewc. Projektuję i programuję aplikacje, moduły dla firm oraz indywidualne systemy informatyczne. Łączę praktyczne podejście do biznesu z nowoczesną technologią — od ochrony i transportu po rozwiązania tworzone na zamówienie.</p>
+<div class="actions"><a class="btn" href="#demo">Zobacz 3 wersje DEMO →</a><a class="btn outline" href="#kontakt">Porozmawiajmy o projekcie</a></div>
+</div>
+<div class="hero-art" aria-label="Grafika technologiczna KonradSzewCTVG"><div class="screen"><div class="ks">KS</div><small>SOFTWARE • SECURITY • BUSINESS</small><div class="bars"><i></i><i></i><i></i></div></div><div class="float one">⚙️ Moduły dla firm</div><div class="float two">✦ Nowoczesne IT</div></div>
 </section>
 <section class="section wrap" id="oferta">
-<div class="section-head"><div class="kicker">Technologie dla biznesu</div><h2>Oprogramowanie dopasowane <span class="green">do Twojej firmy</span></h2><p>Tworzymy i udostępniamy rozwiązania informatyczne wspierające codzienną pracę firm — od ochrony i transportu po indywidualne systemy biznesowe.</p></div>
-<div class="cards">
-<article class="card"><div class="card-top"><div class="icon">🛡️</div><span class="tag">OCHRONA</span></div><h3>Ranger NFC Patrol</h3><p>Programy i rozwiązania dla branży ochrony, wspierające organizację patroli oraz kontrolę obchodów z wykorzystaniem technologii NFC.</p></article>
-<article class="card"><div class="card-top"><div class="icon">🚛</div><span class="tag">TRANSPORT</span></div><h3>Rozwiązania dla transportu</h3><p>Oprogramowanie dla branży transportowej, obejmujące obsługę zleceń, organizację pracy, przepływ informacji i zarządzanie flotą.</p></article>
-<article class="card"><div class="card-top"><div class="icon">🏢</div><span class="tag">DLA FIRM</span></div><h3>Moduły dla małych i dużych firm</h3><p>Elastyczne moduły, które można dopasować do wielkości przedsiębiorstwa, struktury zespołu i procesów działających w firmie.</p></article>
-<article class="card"><div class="card-top"><div class="icon">⚙️</div><span class="tag">INDYWIDUALNIE</span></div><h3>Aplikacje na zamówienie</h3><p>Projektujemy i rozwijamy aplikacje z możliwością personalizacji — dobieramy funkcje, wygląd i moduły do potrzeb klienta.</p></article>
+<div class="heading"><div class="eyebrow">Co robię</div><h2>Usługi i <span>oprogramowanie</span></h2><p>Projektuję rozwiązania, które porządkują procesy, ułatwiają pracę zespołów i pomagają firmom bezpiecznie rozwijać działalność.</p></div>
+<div class="grid service-grid">
+<article class="card"><div class="card-icon">💻</div><h3>Programowanie aplikacji</h3><p>Tworzenie aplikacji internetowych, paneli administracyjnych i narzędzi dopasowanych do konkretnych zadań. Od pomysłu i projektu po rozwój kolejnych funkcji.</p><span class="pill">APLIKACJE I SYSTEMY</span></article>
+<article class="card"><div class="card-icon">🧩</div><h3>Moduły dla firm</h3><p>Indywidualne moduły do obsługi dokumentów, zleceń, pracowników, klientów, raportów i codziennych procesów biznesowych.</p><span class="pill">AUTOMATYZACJA PRACY</span></article>
+<article class="card"><div class="card-icon">🛡️</div><h3>RengerNFCpatrol dla ochrony</h3><p>Rozwiązanie dla firm ochroniarskich: organizacja obchodów, punkty kontrolne NFC, rejestracja zdarzeń i dokumentowanie wykonanych patroli.</p><span class="pill">OCHRONA I PATROLE</span></article>
+<article class="card"><div class="card-icon">🚛</div><h3>Branża transportowa</h3><p>Oprogramowanie wspierające transport i spedycję: zarządzanie flotą, obsługa zleceń, planowanie pracy oraz obieg informacji.</p><span class="pill">TRANSPORT I SPEDYCJA</span></article>
+<article class="card"><div class="card-icon">🔐</div><h3>Zabezpieczenie danych firmy</h3><p>Projektowanie rozwiązań z kontrolą dostępu, uprawnieniami użytkowników, kopiami zapasowymi i możliwością integracji z infrastrukturą serwerową firmy.</p><span class="pill">BEZPIECZEŃSTWO IT</span></article>
+<article class="card"><div class="card-icon">⚙️</div><h3>Programy indywidualne</h3><p>Oprogramowanie tworzone na zamówienie — funkcje, wygląd, integracje i zakres działania ustalane zgodnie z potrzebami klienta.</p><span class="pill">PROJEKTY NA ZAMÓWIENIE</span></article>
+</div>
+</section>
+<section class="section wrap" id="bezpieczenstwo">
+<div class="heading"><div class="eyebrow">Odpowiedzialne IT</div><h2>Profesjonalne <span>zabezpieczenie danych</span></h2><p>Bezpieczeństwo projektuję jako część systemu — nie jako dodatek na końcu prac. Zakres zabezpieczeń dobierany jest do rodzaju danych, ryzyka i infrastruktury klienta.</p></div>
+<div class="security">
+<div class="card"><div class="card-icon">🔒</div><h3>Ochrona dostępu i danych</h3><ul class="feature-list"><li>Logowanie i role użytkowników z odpowiednimi uprawnieniami</li><li>Ograniczanie dostępu do modułów i danych</li><li>Bezpieczne połączenia i ochrona konfiguracji</li><li>Rejestrowanie istotnych operacji i zdarzeń</li></ul></div>
+<div class="card"><div class="card-icon">🗄️</div><h3>Serwer firmy i kopie zapasowe</h3><ul class="feature-list"><li>Możliwość integracji z serwerem klienta</li><li>Plan kopii zapasowych i odtwarzania danych</li><li>Rozdzielenie środowiska testowego i produkcyjnego</li><li>Indywidualne ustalenie infrastruktury i procedur</li></ul></div>
 </div>
 </section>
 <section class="section wrap" id="demo">
-<div class="section-head"><div class="kicker">Wybierz aplikację</div><h2>Dostępne wersje <span class="green">DEMO</span></h2><p>Każdy program ma trzy proste opcje: uruchomienie wersji demonstracyjnej, zapytanie o licencję i pobranie pliku demo.</p></div>
-<div class="cards">
-<article class="card"><div class="card-top"><div class="icon">🚚</div><span class="tag">DEMO HTML</span></div><h3>Spedytor HUB</h3><p>Demonstracyjny panel spedytora z modułami do obsługi transportu i zleceń.</p><div class="actions"><a class="demo" href="demos/Spedytor_HUB_DEMO.html" target="_blank" rel="noopener">▶ DEMO</a><a href="mailto:konradsensor2@gmail.com?subject=Licencja%20%E2%80%94%20Spedytor%20HUB">Licencja</a><a href="https://github.com/konradsensor2-afk/KonradSzewCTVG/raw/refs/heads/main/demos/Spedytor_HUB_DEMO.html" download>Pobierz ↓</a></div></article>
-<article class="card"><div class="card-top"><div class="icon">🛡️</div><span class="tag">DEMO HTML</span></div><h3>Moduł firmowy</h3><p>Moduł do obsługi awizacji, ochrony, dostaw i raportów w firmie.</p><div class="actions"><a class="demo" href="demos/SK_nexilis_DEMO.html" target="_blank" rel="noopener">▶ DEMO</a><a href="mailto:konradsensor2@gmail.com?subject=Licencja%20%E2%80%94%20Modu%C5%82%20firmowy">Licencja</a><a href="https://github.com/konradsensor2-afk/KonradSzewCTVG/raw/refs/heads/main/demos/SK_nexilis_DEMO.html" download>Pobierz ↓</a></div></article>
-<article class="card"><div class="card-top"><div class="icon">🔥</div><span class="tag">DEMO HTML</span></div><h3>Panel czujek SSP</h3><p>Wizualizacja panelu systemu sygnalizacji pożaru: czujki, statusy i przykładowe zdarzenia.</p><div class="actions"><a class="demo" href="demos/Panel_czujek_SSP.html" target="_blank" rel="noopener">▶ DEMO</a><a href="mailto:konradsensor2@gmail.com?subject=Licencja%20%E2%80%94%20Panel%20SSP">Licencja</a><a href="https://github.com/konradsensor2-afk/KonradSzewCTVG/raw/refs/heads/main/demos/Panel_czujek_SSP.html" download>Pobierz ↓</a></div></article>
-
+<div class="heading"><div class="eyebrow">Sprawdź przed decyzją</div><h2>Gotowe aplikacje — <span>3 wersje DEMO</span></h2><p>Uruchom demonstracje bez instalowania programu. Wersje testowe prezentują przykładowe funkcje i dane — nie używaj ich do przechowywania prawdziwych danych firmy.</p></div>
+<div class="grid demo-grid">
+<article class="card demo-card"><div class="demo-visual">🚛</div><div class="demo-body"><h3>Spedycja i Flota</h3><p>Przykładowy system dla transportu i spedycji. Zobacz panel zarządzania flotą i organizacją pracy.</p><div class="demo-actions"><a class="btn" href="demos/Spedycja_Flota_DEMO.html" target="_blank" rel="noopener">Otwórz DEMO ↗</a><a class="btn outline" href="mailto:konradsensor2@gmail.com?subject=Zapytanie%20o%20program%20Spedycja%20i%20Flota">Zapytaj</a></div></div></article>
+<article class="card demo-card"><div class="demo-visual">🧩</div><div class="demo-body"><h3>Menedżer stron SK Nexilis</h3><p>Demonstracyjny panel zarządzania stronami i modułami. Poznaj przykładowy układ narzędzia administracyjnego.</p><div class="demo-actions"><a class="btn" href="demos/SK_nexilis_DEMO.html" target="_blank" rel="noopener">Otwórz DEMO ↗</a><a class="btn outline" href="mailto:konradsensor2@gmail.com?subject=Zapytanie%20o%20modu%C5%82%20firmowy">Zapytaj</a></div></div></article>
+<article class="card demo-card"><div class="demo-visual">🔥</div><div class="demo-body"><h3>Panel czujek SSP</h3><p>Wizualizacja panelu sygnalizacji pożaru z przykładowymi czujkami, statusami i zdarzeniami.</p><div class="demo-actions"><a class="btn" href="demos/Panel_czujek_SSP.html" target="_blank" rel="noopener">Otwórz DEMO ↗</a><a class="btn outline" href="mailto:konradsensor2@gmail.com?subject=Zapytanie%20o%20Panel%20SSP">Zapytaj</a></div></div></article>
 </div>
 </section>
-<section class="section wrap" id="licencja"><div class="license"><div class="kicker">Warunki korzystania</div><h2>Licencja i zakup</h2><p>Wersje DEMO służą do zapoznania się z działaniem programów. Licencja na korzystanie z pełnej wersji, wdrożenie lub użytek firmowy jest ustalana indywidualnie. Przed zakupem można uzgodnić zakres funkcji, liczbę stanowisk, aktualizacje i wsparcie techniczne.</p><a class="btn" href="mailto:konradsensor2@gmail.com?subject=Zapytanie%20o%20licencj%C4%99%20KonradSzewCTVG">Zapytaj o licencję ✉</a></div></section>
+<section class="section wrap" id="kontakt">
+<div class="heading"><div class="eyebrow">Kontakt bezpośredni</div><h2>Porozmawiajmy o <span>Twoim projekcie</span></h2><p>Opisz, czego potrzebuje Twoja firma. Wspólnie ustalimy zakres funkcji, sposób wdrożenia i możliwości rozwoju.</p></div>
+<div class="contact">
+<div class="contact-panel"><h3>Konrad Szewc</h3><p>Programowanie • Moduły dla firm • Ochrona • Transport • Rozwiązania indywidualne</p><div class="contact-line"><b>☎</b><div><small>Telefon</small><a href="tel:+48731263588">731 263 588</a></div></div><div class="contact-line"><b>✉</b><div><small>E-mail</small><a href="mailto:konradsensor2@gmail.com">konradsensor2@gmail.com</a></div></div><div class="contact-line"><b>⌂</b><div><small>Strona internetowa</small><a href="https://www.konradszewcctvg.com" target="_blank" rel="noopener">www.konradszewcctvg.com</a></div></div></div>
+<div class="contact-panel"><h3>Masz pomysł na system?</h3><p>Przygotuję propozycję rozwiązania dopasowaną do procesów Twojej firmy. Możemy zacząć od prostego modułu, a następnie rozbudowywać go o kolejne funkcje.</p><div class="actions"><a class="btn" href="mailto:konradsensor2@gmail.com?subject=Zapytanie%20o%20oprogramowanie">Napisz wiadomość →</a><a class="btn outline" href="tel:+48731263588">Zadzwoń</a></div><p class="note">Adres www.konradszewcctvg.com jest adresem strony, a nie skrzynki e-mail.</p></div>
+</div>
+</section>
 </main>
-<footer><div class="wrap">© 2026 KonradSzewCTVG • Centrum wersji demonstracyjnych</div></footer>
+<footer><div class="wrap">© 2026 <strong>Konrad Szewc | KonradSzewCTVG</strong> • Oprogramowanie tworzone z myślą o firmach</div></footer>
 </body>
 </html>
