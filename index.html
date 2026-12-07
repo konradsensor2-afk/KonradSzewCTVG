@@ -166,9 +166,50 @@ footer{border-color:#1c7840}
 
 </div>
 </section>
-<section class="section wrap" id="kontakt"><div class="section-head"><h2>Kontakt</h2></div><div class="contact-panel"><div><h3>KonradSzewCTVG</h3><p>Telefon: <a href="tel:+48731263588">731 263 588</a></p><p>WhatsApp: <a href="https://wa.me/48731263588" target="_blank" rel="noopener">731 263 588 — napisz wiadomość</a></p><p>E-mail: <a href="mailto:Konradszewcctvg@gmail.com">Konradszewcctvg@gmail.com</a></p></div><form class="contact-form" action="mailto:Konradszewcctvg@gmail.com" method="post" enctype="text/plain"><input name="Imię i nazwisko" placeholder="Imię i nazwisko" required><input name="Telefon" type="tel" placeholder="Telefon" required><input name="E-mail" type="email" placeholder="Adres e-mail" required><select name="Temat" required><option value="">Wybierz temat</option><option>Zapytanie o program</option><option>Licencja</option><option>Program indywidualny</option><option>Wsparcie techniczne</option></select><textarea name="Treść zgłoszenia" rows="3" placeholder="Treść zgłoszenia" required></textarea><button class="btn" type="submit">Wyślij zgłoszenie →</button></form></div></section>
+<section class="section wrap" id="kontakt"><div class="section-head"><h2>Kontakt</h2></div><div class="contact-panel"><div><h3>KonradSzewCTVG</h3><p>Telefon: <a href="tel:+48731263588">731 263 588</a></p><p>WhatsApp: <a href="https://wa.me/48731263588" target="_blank" rel="noopener">731 263 588 — napisz wiadomość</a></p><p>E-mail: <a href="mailto:Konradszewcctvg@gmail.com">Konradszewcctvg@gmail.com</a></p></div><form class="contact-form" id="contact-form"><input name="Imię i nazwisko" placeholder="Imię i nazwisko" required><input name="Telefon" type="tel" placeholder="Telefon" required><input name="E-mail" type="email" placeholder="Adres e-mail" required><select name="Temat" required><option value="">Wybierz temat</option><option>Zapytanie o program</option><option>Licencja</option><option>Program indywidualny</option><option>Wsparcie techniczne</option></select><textarea name="Treść zgłoszenia" rows="3" placeholder="Treść zgłoszenia" required></textarea><button class="btn" type="submit">Wyślij zgłoszenie →</button></form></div></section>
 <section class="section wrap" id="licencja"><div class="license"><div class="kicker">Warunki korzystania</div><h2>Licencja i zakup</h2><p>Wersje DEMO służą do zapoznania się z działaniem programów. Licencja na korzystanie z pełnej wersji, wdrożenie lub użytek firmowy jest ustalana indywidualnie. Przed zakupem można uzgodnić zakres funkcji, liczbę stanowisk, aktualizacje i wsparcie techniczne.</p><a class="btn" href="mailto:konradsensor2@gmail.com?subject=Zapytanie%20o%20licencj%C4%99%20KonradSzewCTVG">Zapytaj o licencję ✉</a></div></section>
 </main>
 <footer><div class="wrap">© 2026 KonradSzewCTVG • Centrum wersji demonstracyjnych</div></footer>
+
+<script>
+document.getElementById('contact-form').addEventListener('submit', async function(e) {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const button = form.querySelector('button[type="submit"]');
+  const original = button.textContent;
+  const fields = new FormData(form);
+  const name = String(fields.get('Imię i nazwisko') || '').trim();
+  const phone = String(fields.get('Telefon') || '').trim();
+  const email = String(fields.get('E-mail') || '').trim();
+  const topic = String(fields.get('Temat') || '').trim();
+  const message = String(fields.get('Treść zgłoszenia') || '').trim();
+  button.disabled = true;
+  button.textContent = 'Wysyłanie…';
+  try {
+    const response = await fetch('https://asuczudczefjjrubjxzh.supabase.co/functions/v1/wyslij-zapytanie', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        imie_firma: name,
+        kontakt: [phone, email].filter(Boolean).join(' | '),
+        program: topic,
+        wiadomosc: message
+      })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.error || 'Nie udało się wysłać.');
+    form.reset();
+    button.textContent = 'Wysłano ✓';
+    alert('Dziękujemy! Zgłoszenie zostało wysłane na adres e-mail.');
+  } catch (error) {
+    alert('Nie udało się wysłać zgłoszenia. ' + (error.message || 'Spróbuj ponownie lub zadzwoń: 731 263 588.'));
+    button.textContent = original;
+  } finally {
+    button.disabled = false;
+    if (button.textContent === 'Wysłano ✓') button.textContent = original;
+  }
+});
+</script>
+
 </body>
 </html>
