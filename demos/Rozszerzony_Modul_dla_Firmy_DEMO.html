@@ -194,7 +194,7 @@ td.acts{white-space:nowrap;text-align:right}
 </head>
 <body>
 <header class="top">
-  <div class="logo" id="brand"><span class="nm">Moduł dla Firmy <small>· WERSJA DEMO</small></span></div>
+  <div class="logo" id="brand"><span class="nm">Rozszerzony Moduł dla Firmy <small>· WERSJA DEMO</small></span></div>
   <nav class="roles" id="roles"></nav>
   <div class="who"><span class="dot" id="dot" title="Tryb lokalny"></span><span id="who"></span></div>
 </header>
@@ -600,7 +600,7 @@ NAV.page=[['strona','🧩','Strona działu'],['czat','💬','Czat'],['ustaw','�
 NAV.manager.splice(8,1,['strony','🧩','Menedżer stron']);
 const LIVE=new Set(['ppoz','moje','dzis','tydz','dlug','teren','awiz','pulpit','patrole','zdjecia','zgl','czat','dziennik','konta']);
 
-function renderRoles(){const S=DB.items['ustawienia']||{};$('#brand').innerHTML=`<span class="nm">Moduł dla Firmy <small>· WERSJA DEMO</small></span>`;
+function renderRoles(){const S=DB.items['ustawienia']||{};$('#brand').innerHTML=`<span class="nm">Rozszerzony Moduł dla Firmy <small>· WERSJA DEMO</small></span>`;
  const rs=[...Object.entries(BUILTIN),...livePages().map(p=>['p:'+p.id,(p.icon||'🧩')+' '+p.name])];
  $('#roles').innerHTML=rs.map(([k,t])=>`<button data-r="${esc(k)}" class="${k===ROLE?'on':''}">${esc(t)}</button>`).join('');
  $$('#roles button').forEach(b=>b.onclick=()=>{if(ROLE===b.dataset.r)return;ROLE=b.dataset.r;closeModal();render();notify()})}
@@ -730,8 +730,8 @@ function dziennik(){const u=me();const c=$('#content');
 function dayData(){const u=me(),d=DAYSEL;let logs=all('log').filter(l=>l.day===d);if(ROLE==='awizacje')logs=logs.filter(l=>l.by===u.id);logs.sort((a,b)=>a.at-b.at);
  const we=[];for(const a of all('awiz')){if(ROLE==='awizacje'&&a.by!==u.id)continue;for(const w of a.wejscia||[]){if(ymd(w.in)===d)we.push({t:'Wejście',at:w.in,os:osoba(a),rej:a.rej,firma:a.firma,p:a.przepustka});if(w.out&&ymd(w.out)===d)we.push({t:'Wyjście',at:w.out,os:osoba(a),rej:a.rej,firma:a.firma,p:a.przepustka})}}we.sort((a,b)=>a.at-b.at);return{logs,we}}
 function dayExport(kind){const{logs,we}=dayData();const d=DAYSEL;
- if(kind==='csv'){const rows=[['Zapis dnia – Moduł dla Firmy',plDate(d),roleName(ROLE)],[],['WEJŚCIA / WYJŚCIA'],['Godzina','Ruch','Osoba','Firma','Nr rej.','Przepustka'],...we.map(w=>[hm(w.at),w.t,w.os,w.firma,w.rej,w.p]),[],['ZDARZENIA'],['Godzina','Zdarzenie','Kto'],...logs.map(l=>[hm(l.at),l.text,l.byName])];download(`SK_nexilis_${ROLE}_${d}.csv`,csv(rows))}
- else printHTML(`<div class="doc"><div class="dh"><div><h1>ZAPIS DNIA – ${plDate(d)}</h1><div>Moduł dla Firmy · ${roleName(ROLE)}</div></div></div><h2>Wejścia / wyjścia</h2><table>${we.map(w=>`<tr><td>${hm(w.at)} – ${w.t}</td><td>${esc(w.os)} ${esc(w.rej||'')} ${esc(w.firma||'')}</td></tr>`).join('')||'<tr><td colspan=2>brak</td></tr>'}</table><h2>Zdarzenia</h2><table>${logs.map(l=>`<tr><td>${hm(l.at)} · ${esc(l.byName)}</td><td>${esc(l.text)}</td></tr>`).join('')||'<tr><td colspan=2>brak</td></tr>'}</table></div>`)}
+ if(kind==='csv'){const rows=[['Zapis dnia – Rozszerzony Moduł dla Firmy',plDate(d),roleName(ROLE)],[],['WEJŚCIA / WYJŚCIA'],['Godzina','Ruch','Osoba','Firma','Nr rej.','Przepustka'],...we.map(w=>[hm(w.at),w.t,w.os,w.firma,w.rej,w.p]),[],['ZDARZENIA'],['Godzina','Zdarzenie','Kto'],...logs.map(l=>[hm(l.at),l.text,l.byName])];download(`SK_nexilis_${ROLE}_${d}.csv`,csv(rows))}
+ else printHTML(`<div class="doc"><div class="dh"><div><h1>ZAPIS DNIA – ${plDate(d)}</h1><div>Rozszerzony Moduł dla Firmy · ${roleName(ROLE)}</div></div></div><h2>Wejścia / wyjścia</h2><table>${we.map(w=>`<tr><td>${hm(w.at)} – ${w.t}</td><td>${esc(w.os)} ${esc(w.rej||'')} ${esc(w.firma||'')}</td></tr>`).join('')||'<tr><td colspan=2>brak</td></tr>'}</table><h2>Zdarzenia</h2><table>${logs.map(l=>`<tr><td>${hm(l.at)} · ${esc(l.byName)}</td><td>${esc(l.text)}</td></tr>`).join('')||'<tr><td colspan=2>brak</td></tr>'}</table></div>`)}
 
 /* ====== patrol NFC ====== */
 async function nfcStart(onTag){if(!('NDEFReader'in window)){toast('NFC działa w Chrome na telefonie z Androidem (strona otwarta przez https). Możesz odbić punkt ręcznie.',1);return null}
@@ -934,8 +934,8 @@ function wagaView(){const u=me();const c=$('#content');const K=all('kwit');const
   $('#kmf').onsubmit=e=>{e.preventDefault();put('mail',{to:e.target.to.value.trim(),subject:'Kwit wagowy '+k.nr,body:kwitTxt(k),by:u.id,byName:u.name});logEv('📧 Wysłano kwit '+k.nr+' na '+e.target.to.value.trim());closeModal();toast('📧 Kwit wysłany'+(CFG.url?'':' – po podłączeniu serwera'))}});
  $('#kday').onchange=e=>{DAYSEL=e.target.value;wagaView()};
  $('#kcsv').onclick=()=>download('Kwity_wagowe_'+d+'.csv',csv([['Nr','Data','Rodzaj','Nr rej.','Kierowca','Kontrahent','Towar','Dokument','1. ważenie','godz.','2. ważenie','godz.','Brutto','Tara','Netto','Ważący'],...closed.map(k=>[k.nr,plDate(ymd(k.t2)),k.rodzaj,k.rej,k.kierowca,k.kontrahent,k.towar,k.dok,k.w1,hm(k.t1),k.w2,hm(k.t2),k.brutto,k.tara,k.netto,k.by2||k.byName])]))}
-function kwitTxt(k){return['KWIT WAGOWY '+k.nr,(SET().firma||'Moduł dla Firmy'),'','Rodzaj: '+(k.rodzaj==='wydanie'?'Wydanie':'Przyjęcie'),'Pojazd: '+k.rej+(k.kierowca?' – '+k.kierowca:''),'Kontrahent: '+(k.kontrahent||'-'),'Towar: '+(k.towar||'-'),'Dokument: '+(k.dok||'-'),'','1. ważenie: '+kg(k.w1)+' ('+dt(k.t1)+')','2. ważenie: '+kg(k.w2)+' ('+dt(k.t2)+')','','BRUTTO: '+kg(k.brutto),'TARA: '+kg(k.tara),'NETTO: '+kg(k.netto),'','Ważący: '+(k.by2||k.byName)].join('\n')}
-function kwitDoc(k){return`<div class="doc"><div class="dh"><div><h1>KWIT WAGOWY nr ${esc(k.nr)}</h1><div>${esc(SET().firma||'Moduł dla Firmy')} · ${dt(k.t2||k.t1)}</div></div></div>
+function kwitTxt(k){return['KWIT WAGOWY '+k.nr,(SET().firma||'Rozszerzony Moduł dla Firmy'),'','Rodzaj: '+(k.rodzaj==='wydanie'?'Wydanie':'Przyjęcie'),'Pojazd: '+k.rej+(k.kierowca?' – '+k.kierowca:''),'Kontrahent: '+(k.kontrahent||'-'),'Towar: '+(k.towar||'-'),'Dokument: '+(k.dok||'-'),'','1. ważenie: '+kg(k.w1)+' ('+dt(k.t1)+')','2. ważenie: '+kg(k.w2)+' ('+dt(k.t2)+')','','BRUTTO: '+kg(k.brutto),'TARA: '+kg(k.tara),'NETTO: '+kg(k.netto),'','Ważący: '+(k.by2||k.byName)].join('\n')}
+function kwitDoc(k){return`<div class="doc"><div class="dh"><div><h1>KWIT WAGOWY nr ${esc(k.nr)}</h1><div>${esc(SET().firma||'Rozszerzony Moduł dla Firmy')} · ${dt(k.t2||k.t1)}</div></div></div>
  <h2>Pojazd i kontrahent</h2><table>${tr('Rodzaj',k.rodzaj==='wydanie'?'Wydanie':'Przyjęcie')}${tr('Nr rejestracyjny',k.rej)}${tr('Kierowca',k.kierowca)}${tr('Kontrahent',k.kontrahent)}${tr('Towar',k.towar)}${tr('Nr dokumentu',k.dok)}</table>
  <h2>Ważenia</h2><table>${tr('1. ważenie',kg(k.w1)+' – '+dt(k.t1))}${tr('2. ważenie',k.w2?kg(k.w2)+' – '+dt(k.t2):'—')}${tr('Brutto',kg(k.brutto))}${tr('Tara',kg(k.tara))}${tr('NETTO',`<b style="font-size:20px">${kg(k.netto)}</b>`,1)}${tr('Uwagi',k.uwagi)}</table>
  <div class="sig"><div>Ważący: ${esc(k.by2||k.byName)}</div><div>Kierowca</div></div></div>`}
