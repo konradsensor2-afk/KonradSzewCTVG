@@ -102,7 +102,7 @@ class Window(QMainWindow):
         self.profile.downloadRequested.connect(self.download)
         self.worker=None
         self.setWindowTitle(APP); self.resize(1600,950); self.setMinimumSize(1180,720); self.setStyleSheet(STYLE)
-        self.build(); self.showMaximized()
+        self.build(); self.showFullScreen()
     def heading(self,title,desc):
         w=QWidget(); l=QVBoxLayout(w); l.setContentsMargins(24,22,24,12)
         a=QLabel(title); a.setObjectName("title"); b=QLabel(desc); b.setObjectName("muted"); l.addWidget(a); l.addWidget(b); return w
@@ -112,19 +112,19 @@ class Window(QMainWindow):
         t.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch); return t
     def build(self):
         root=QWidget(); outer=QVBoxLayout(root); outer.setContentsMargins(0,0,0,0); outer.setSpacing(0)
-        top=QFrame(objectName="top"); tl=QHBoxLayout(top); tl.setContentsMargins(20,10,20,10)
+        top=QFrame(); top.setObjectName("top"); tl=QHBoxLayout(top); tl.setContentsMargins(20,10,20,10)
         brand=QLabel("✦  KONRAD CCTVG PRO"); brand.setObjectName("brand"); tl.addWidget(brand); tl.addStretch()
         tl.addWidget(QLabel("AI WORKSPACE  •  PROJECTS  •  LICENSES"))
         full=QPushButton("⛶ Pełny ekran"); full.setObjectName("secondary"); full.clicked.connect(self.toggle_full); tl.addWidget(full)
         outer.addWidget(top)
         body=QHBoxLayout(); body.setSpacing(0)
-        side=QFrame(objectName="side"); side.setFixedWidth(220); sl=QVBoxLayout(side); sl.setContentsMargins(12,18,12,14)
+        side=QFrame(); side.setObjectName("side"); side.setFixedWidth(220); sl=QVBoxLayout(side); sl.setContentsMargins(12,18,12,14)
         cap=QLabel("MENU GŁÓWNE"); cap.setStyleSheet("color:#6e967b;font-size:10px;font-weight:700;letter-spacing:2px"); sl.addWidget(cap)
         self.stack=QStackedWidget(); self.nav=[]
         builders=[("Pulpit",self.home),("Pole robocze AI",self.ai_page),("Moje projekty",self.projects_page),("Pobrane pliki",self.downloads_page),("Licencje i CD KEY",self.licenses_page),("Moje subskrypcje",self.subs_page),("Connectory",self.connectors_page),("Ustawienia",self.settings_page)]
         for i,(name,fn) in enumerate(builders):
             self.stack.addWidget(fn()); b=QPushButton(name); b.setObjectName("nav"); b.setCheckable(True); b.clicked.connect(lambda checked=False,n=i:self.show_page(n)); sl.addWidget(b); self.nav.append(b)
-        sl.addStretch(); sl.addWidget(QLabel("● WINDOWS DESKTOP\nJeden folder pobierania\nTrwałe sesje przeglądarki",objectName="muted"))
+        sl.addStretch(); side_note=QLabel("● WINDOWS DESKTOP\nJeden folder pobierania\nTrwałe sesje przeglądarki"); side_note.setObjectName("muted"); sl.addWidget(side_note)
         body.addWidget(side); body.addWidget(self.stack,1); outer.addLayout(body,1); self.setCentralWidget(root)
         act=QAction(self); act.setShortcut(QKeySequence("F11")); act.triggered.connect(self.toggle_full); self.addAction(act)
         esc=QAction(self); esc.setShortcut(QKeySequence("Escape")); esc.triggered.connect(lambda:self.showMaximized() if self.isFullScreen() else None); self.addAction(esc)
