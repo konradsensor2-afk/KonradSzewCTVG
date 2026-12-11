@@ -34,8 +34,8 @@ export default async function handler(req,res){
   if(body?.type==='blob.generate-client-token'&&!await isAdmin(req))return res.status(403).json({error:'Brak uprawnień administratora'});
   const data=await handleUpload({body,request:req,
    onBeforeGenerateToken:async(pathname)=>{
-    if(!/^installers\/[a-z0-9][a-z0-9-]{0,63}\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}\.exe$/i.test(pathname)||pathname.includes('..'))throw new Error('Nieprawidłowa ścieżka EXE');
-    return {allowedContentTypes:['application/octet-stream','application/x-msdownload','application/vnd.microsoft.portable-executable'],maximumSizeInBytes:maxBytes,addRandomSuffix:true,allowOverwrite:false};
+    if(!/^installers\/[a-z0-9][a-z0-9-]{0,63}\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,119}\.(exe|apk)$/i.test(pathname)||pathname.includes('..'))throw new Error('Nieprawidłowa ścieżka EXE/APK');
+    return {allowedContentTypes:['application/octet-stream','application/x-msdownload','application/vnd.microsoft.portable-executable','application/vnd.android.package-archive'],maximumSizeInBytes:maxBytes,addRandomSuffix:true,allowOverwrite:false};
    },
    onUploadCompleted:async()=>{}
   });
