@@ -12,6 +12,9 @@ async function isAdmin(req){
  if(!u.ok)return false;
  const user=await u.json();
  if(typeof user.id!=='string'||!user.id)return false;
+ let aal;try{aal=JSON.parse(Buffer.from(auth.slice(7).split('.')[1],'base64url').toString('utf8')).aal}catch{return false;}
+ // The access token was validated by Supabase Auth above.
+ if(aal!=='aal2'&&Array.isArray(user.factors)&&user.factors.some(f=>f.status==='verified'))return false;
  const a=await fetch(BASE+'/rest/v1/cctvg_cms_admins?select=user_id&user_id=eq.'+encodeURIComponent(user.id),{headers});
  if(!a.ok)return false;
  const rows=await a.json();
