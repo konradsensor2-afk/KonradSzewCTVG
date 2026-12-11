@@ -21,19 +21,24 @@ async function refresh(append=false){
 }
 el('installer-refresh').onclick=()=>refresh().catch(e=>status.textContent=e.message);
 more.onclick=()=>refresh(true).catch(e=>status.textContent=e.message);
+el('installer-file').addEventListener('change',()=>{const f=el('installer-file').files?.[0];el('installer-selected').textContent=f?f.name+' · '+(f.size/1048576).toFixed(2)+' MB':'Nie wybrano pliku';status.textContent='';});
 form.onsubmit=async e=>{
  e.preventDefault();if(busy)return;
- const file=el('installer-file').files[0];
- const product=el('installer-product').value.trim(),version=el('installer-version').value.trim();
- if(!file||!file.name.toLowerCase().endsWith('.exe')||file.size<2||file.size>2*1024**3){status.textContent='Wybierz EXE o rozmiarze do 2 GiB.';return;}
- const magic=new Uint8Array(await file.slice(0,2).arrayBuffer());
- if(magic[0]!==77||magic[1]!==90){status.textContent='Plik nie ma nagłówka MZ instalatora Windows.';return;}
- const name=file.name.replace(/[^a-zA-Z0-9._-]/g,'-').replace(/^[^a-zA-Z0-9]+/,'').slice(0,100).replace(/\.exe$/i,'')+'.exe';
- busy=true;submit.disabled=true;bar.hidden=false;bar.value=0;status.textContent='Przesyłanie do prywatnego magazynu…';
+ const file=el('installer-file').files?.[0];
+ const product=el('installer-product').value.trim().toLowerCase(),version=el('installer-version').value.trim();
+ if(!file){status.textContent='Najpierw wybierz plik z telefonu lub komputera.';el('installer-file').focus();return;}
+ if(!file.name.toLowerCase().endsWith('.exe')||file.size<2||file.size>2*1024**3){status.textContent='Wybierz prawidłowy plik EXE o rozmiarze do 2 GiB.';return;}
+ if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(product)||! /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}$/.test(version)||version.includes('..')){status.textContent='Sprawdź produkt i wersję. Przykład: cctvg-budowlanka, 1.0.0.';return;}
+ const name='setup-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'-').replace(/\.{2,}/g,'.').slice(0,100).replace(/\.exe$/i,'')+'.exe';
+ busy=true;submit.disabled=true;bar.hidden=false;bar.value=0;status.textContent='Sprawdzanie pliku…';
  try{
+  auth();
+  const magic=new Uint8Array(await file.slice(0,2).arrayBuffer());
+  if(magic[0]!==77||magic[1]!==90)throw Error('Plik nie ma nagłówka MZ instalatora Windows.');
+  status.textContent='Łączenie z prywatnym magazynem…';
   await upload('installers/'+product+'/'+version+'/'+name,file,{access:'private',handleUploadUrl:'/api/installers',headers:auth(),multipart:file.size>5*1024**2,contentType:'application/octet-stream',onUploadProgress:p=>{bar.value=p.percentage;status.textContent='Przesyłanie: '+Math.round(p.percentage)+'%';}});
-  bar.value=100;status.textContent='Instalator wgrany. Sprzedaż nie została zmieniona.';el('installer-file').value='';
-  await refresh();
- }catch(e){status.textContent='Błąd: '+e.message;}finally{submit.disabled=false;busy=false;}
+  bar.value=100;status.textContent='Instalator wgrany. Sprzedaż nie została zmieniona.';el('installer-file').value='';el('installer-selected').textContent='Wybierz kolejny plik EXE.';
+  try{await refresh()}catch(e){status.textContent='Instalator wgrany, ale nie odświeżono listy: '+e.message;}
+ }catch(e){status.textContent='Nie udało się przesłać: '+(e?.message||String(e));}finally{submit.disabled=false;busy=false;}
 };
 new MutationObserver(()=>{if(!el('panel').hidden){refresh().catch(e=>status.textContent=e.message);}else{list.replaceChildren();more.hidden=true;cursor=undefined;status.textContent='';}}).observe(el('panel'),{attributes:true,attributeFilter:['hidden']});
