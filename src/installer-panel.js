@@ -27,14 +27,26 @@ form.onsubmit=async e=>{
  const file=el('installer-file').files?.[0];
  const product=el('installer-product').value.trim().toLowerCase(),version=el('installer-version').value.trim();
  if(!file){status.textContent='Najpierw wybierz plik z telefonu lub komputera.';el('installer-file').focus();return;}
- const ext=file.name.toLowerCase().split('.').pop();if(!['exe','apk'].includes(ext)||file.size<4||file.size>2*1024**3){status.textContent='Wybierz prawidłowy plik EXE lub APK do 2 GiB.';return;}
+ const declaredExt=file.name.toLowerCase().endsWith('.apk')?'apk':file.name.toLowerCase().endsWith('.exe')?'exe':null;if(file.size<4||file.size>2*1024**3){status.textContent='Wybierz prawidłowy plik EXE lub APK do 2 GiB.';return;}
  if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(product)||! /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}$/.test(version)||version.includes('..')){status.textContent='Sprawdź produkt i wersję. Przykład: cctvg-budowlanka, 1.0.0.';return;}
- const name='setup-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'-').replace(/\.{2,}/g,'.').slice(0,100).replace(/\.(exe|apk)$/i,'')+'.'+ext;
+
  busy=true;submit.disabled=true;bar.hidden=false;bar.value=0;status.textContent='Sprawdzanie pliku…';
  try{
   auth();
   const magic=new Uint8Array(await file.slice(0,4).arrayBuffer());
-  if(ext==='exe'&&(magic[0]!==77||magic[1]!==90))throw Error('Brak nagłówka MZ instalatora Windows.');if(ext==='apk'&&(magic[0]!==80||magic[1]!==75||magic[2]!==3||magic[3]!==4))throw Error('Brak nagłówka ZIP pakietu APK.');
+  const mz=magic[0]===77&&magic[1]===90,zip=magic[0]===80&&magic[1]===75&&magic[2]===3&&magic[3]===4;
+  let ext=declaredExt;
+  if(!ext&&mz)ext='exe';
+  if(ext==='exe'){
+   if(!mz||file.size<64)throw Error('Nieprawidłowy nagłówek instalatora Windows.');
+   const dos=new DataView(await file.slice(0,64).arrayBuffer()),off=dos.getUint32(60,true);
+   if(off<64||off>file.size-4)throw Error('Nieprawidłowy nagłówek PE.');
+   const pe=new Uint8Array(await file.slice(off,off+4).arrayBuffer());
+   if(pe[0]!==80||pe[1]!==69||pe[2]!==0||pe[3]!==0)throw Error('Nieprawidłowy nagłówek PE.');
+  }else if(ext==='apk'){if(!zip)throw Error('Brak nagłówka ZIP pakietu APK.');}
+  else throw Error('Wybierz instalator Windows EXE lub plik z rozszerzeniem APK.');
+ const name='setup-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'-').replace(/\.{2,}/g,'.').slice(0,100).replace(/\.(exe|apk)$/i,'')+'.'+ext;
+
   status.textContent='Łączenie z prywatnym magazynem…';
   await upload('installers/'+product+'/'+version+'/'+name,file,{access:'private',handleUploadUrl:'/api/installers',headers:auth(),multipart:file.size>5*1024**2,contentType:'application/octet-stream',onUploadProgress:p=>{bar.value=p.percentage;status.textContent='Przesyłanie: '+Math.round(p.percentage)+'%';}});
   bar.value=100;status.textContent='Instalator wgrany. Sprzedaż nie została zmieniona.';el('installer-file').value='';el('installer-selected').textContent='Wybierz kolejny plik EXE lub APK.';
