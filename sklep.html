@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#061009">
+<meta name="description" content="Sklep CCTVG — programy według branż, specyfikacje, licencje i instalatory.">
+<title>Sklep CCTVG — programy i licencje</title>
+<style>
+:root{color-scheme:dark;--bg:#061009;--panel:#0d1b11;--panel2:#102418;--green:#39f05a;--green2:#a0ffad;--text:#f4fff5;--muted:#b5c6b8;--line:#245b32}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:82px}
+body{margin:0;background:radial-gradient(ellipse at 50% -10%,#153b20 0,transparent 42%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:inherit;text-decoration:none}
+button,a{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--green2);outline-offset:3px}
+.wrap{width:min(1120px,calc(100% - 32px));margin-inline:auto}
+header{position:sticky;top:0;z-index:10;background:#061009ed;border-bottom:1px solid #286d39;backdrop-filter:blur(14px);padding-top:env(safe-area-inset-top)}
+.nav{min-height:68px;display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{display:flex;align-items:center;gap:10px;font-size:clamp(18px,4vw,25px);font-weight:950;letter-spacing:-.7px}
+.brand-mark{width:42px;height:42px;border:2px solid var(--green);border-radius:13px;display:grid;place-items:center;color:var(--green);font-weight:1000;font-style:italic;box-shadow:0 0 18px #39f05a30}
+.brand span:last-child em{color:var(--green);font-style:normal}
+nav{display:flex;gap:8px}
+nav a{padding:10px 13px;border:1px solid transparent;border-radius:22px;color:#d9e8dc;font-size:14px;font-weight:800}
+nav a:hover{border-color:var(--green);color:var(--green2)}
+.hero{padding:clamp(44px,8vw,82px) 0 44px;text-align:center}
+.kicker{color:var(--green);font-size:12px;font-weight:900;letter-spacing:2.5px;text-transform:uppercase}
+h1{font-size:clamp(36px,8vw,68px);line-height:1.02;letter-spacing:-2.5px;margin:15px auto;max-width:850px}
+h1 span,.green{color:var(--green)}
+.hero p{max-width:680px;margin:0 auto;color:var(--muted);font-size:clamp(15px,2.4vw,18px);line-height:1.65}
+.hero-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:24px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:12px 17px;border-radius:12px;background:var(--green);color:#061009;font-weight:950;font-size:14px;border:1px solid var(--green);transition:transform .18s,filter .18s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.08)}
+.btn.secondary{background:transparent;color:var(--green2);border-color:#397e48}
+.section{padding:24px 0 48px}
+.section-head{text-align:center;margin:0 auto 24px}
+.section-head h2{font-size:clamp(27px,5vw,39px);letter-spacing:-1px;margin:8px 0}
+.section-head p{color:var(--muted);line-height:1.55;margin:0 auto;max-width:650px}
+.gallery-caption span{display:block;margin-top:5px;font-size:12px;font-weight:600;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.card{min-width:0;padding:22px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#102317,#09140d);box-shadow:0 14px 35px #0003;display:flex;flex-direction:column;transition:border-color .2s,transform .2s}
+.card:hover{border-color:var(--green);transform:translateY(-3px)}
+.card-top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.icon{width:54px;height:54px;border-radius:15px;display:grid;place-items:center;background:#173d22;border:1px solid #337b43;font-size:27px}
+.tag{font-size:10px;letter-spacing:1px;font-weight:900;color:var(--green2);border:1px solid #347b43;background:#14331d;padding:7px 10px;border-radius:30px}
+.card h3{font-size:22px;line-height:1.2;margin:18px 0 8px}
+.card p{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 20px;flex:1}
+.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:auto}
+.actions a{min-width:0;min-height:44px;padding:10px 7px;border-radius:10px;border:1px solid #347b43;text-align:center;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:var(--green2)}
+.actions a.demo{background:var(--green);border-color:var(--green);color:#061009}
+.actions a:hover{filter:brightness(1.12);border-color:var(--green)}
+.license{padding:24px;border:1px solid var(--line);border-radius:18px;background:#0b190f;text-align:center}
+.license h2{margin:0 0 9px;font-size:25px}
+.license p{max-width:720px;margin:0 auto 16px;color:var(--muted);line-height:1.65;font-size:14px}
+.license .btn{min-height:44px}
+footer{padding:24px 0 calc(24px + env(safe-area-inset-bottom));border-top:1px solid #1e4b2b;color:#93a998;font-size:12px;text-align:center}
+@media(max-width:700px){.wrap{width:calc(100% - 28px);max-width:620px}.nav{min-height:58px;flex-wrap:wrap;padding:9px 0;gap:9px}.brand{font-size:18px}.brand-mark{width:36px;height:36px}nav{width:100%;display:flex;flex-wrap:wrap;gap:7px}nav a{flex:1 1 auto;text-align:center;background:#0b1a10;border-color:#1d4828;padding:9px 8px;font-size:12px}.hero{padding:34px 0 28px}h1{font-size:clamp(29px,7vw,42px);letter-spacing:-1px;line-height:1.12;margin:12px auto}.hero p{font-size:14px;line-height:1.6}.hero-actions{gap:8px;margin-top:17px}.btn{min-height:42px;padding:10px 13px;font-size:12px}.section{padding:18px 0 30px}.section-head{margin-bottom:17px}.section-head h2{font-size:25px}.section-head p{font-size:13px;line-height:1.6}.cards{grid-template-columns:1fr;gap:11px}.card{padding:16px;border-radius:15px;min-height:0}.card-top{margin-bottom:0}.icon{width:42px;height:42px;border-radius:12px;font-size:22px}.card h3{font-size:18px;margin:12px 0 6px}.card p{font-size:13px;line-height:1.55;margin-bottom:13px}.actions{gap:7px}.actions a{font-size:11px;padding:8px 5px;min-height:39px}.license{padding:19px 15px}.license h2{font-size:21px}.license p{font-size:13px;line-height:1.6}}
+@media(max-width:360px){.actions{grid-template-columns:1fr}.actions a{min-height:42px}.tag{font-size:9px;padding:6px 8px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+.renger-preview{min-height:205px;border:1px solid #168d49;border-radius:15px;margin:0 0 17px;padding:18px 12px;text-align:center;background:radial-gradient(circle at 50% 40%,#087d3b 0,#06351f 36%,#020a07 78%);box-shadow:inset 0 0 30px #00ff6a22;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px}.renger-shield{font-size:48px;filter:drop-shadow(0 0 12px #00ff62)}.renger-title{font-size:22px;font-weight:950;letter-spacing:-.5px;color:#eaffef;text-shadow:0 0 12px #00ff6a}.renger-sub{font-size:12px;color:#b7e9c5}.renger-pills{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}.renger-pills span{font-size:10px;font-weight:800;padding:7px 9px;border:1px solid #19a957;border-radius:9px;background:#062516;color:#d9ffe3}
+.renger-preview{padding:0;min-height:0;background:#020a07;overflow:hidden}.renger-preview img{display:block;width:100%;height:auto;object-fit:contain;border-radius:14px}
+
+/* Screenshot-matched KonradSzewCTVG design */
+:root{--bg:#020805;--panel:#07170d;--panel2:#0b2112;--green:#39f36b;--green2:#8bffac;--line:#1c7840;--muted:#b9c9be}
+body{background:#020805;color:#f3fff6}
+header{background:#020805ed;border-bottom:1px solid #39f36b}
+.nav{min-height:56px}
+.brand{font-size:clamp(15px,2.3vw,22px);gap:8px;color:#eaffef;text-decoration:underline;text-decoration-color:#39f36b}
+.brand-mark{border-radius:50%;width:42px;height:42px;box-shadow:0 0 18px #39f36b66}
+nav a{font-size:12px;padding:8px 10px;border:1px solid #214d30;border-radius:14px}
+nav a:first-child,nav a:hover{background:#12db55;color:#001607;border-color:#39f36b}
+.hero{position:relative;isolation:isolate;min-height:330px;padding:42px 20px 35px;text-align:left;display:flex;align-items:center;border-bottom:2px solid #39f36b;overflow:hidden;background:linear-gradient(90deg,#020805 0%,#020805f2 39%,#02080555 100%),radial-gradient(ellipse at 78% 45%,#147acb 0,#092d48 25%,#020805 60%)}
+.hero:after{content:"";position:absolute;z-index:-1;right:4%;top:18%;width:235px;height:235px;border-radius:50%;border:14px solid #253e50;background:radial-gradient(circle at 50% 55%,#02070d 0 19%,#123c5e 20% 30%,#02070d 31% 42%,#172d3e 43% 62%,#02070d 63%);box-shadow:0 0 30px #168bdc99,inset 0 0 30px #000;transform:perspective(180px) rotateX(8deg)}
+.hero:before{content:"CCTV";position:absolute;z-index:-1;right:calc(4% + 70px);top:17%;font-weight:900;font-size:16px;color:#d5efff;text-shadow:0 0 10px #4cbcff}
+.hero-in{max-width:600px;padding:0}
+.hero .eyebrow{display:none}
+.hero h1{font-size:clamp(30px,5vw,54px);letter-spacing:-1.5px;margin:0 0 14px;line-height:1.05}
+.hero h1 span{color:#39f36b}
+.hero p{max-width:530px;font-size:14px;line-height:1.6;color:#d4e2d8}
+.hero p:after{content:"✓  Nowoczesne rozwiązania     ✓  Wsparcie techniczne     ✓  Aktualizacje i rozwój";display:block;margin-top:15px;color:#9bffb3;font-size:12px;line-height:2.2}
+.hero-actions{justify-content:flex-start;margin-top:18px}
+.btn{background:linear-gradient(110deg,#13d95b,#7aff9d)!important;color:#001b09!important;border:1px solid #39f36b!important;border-radius:11px;box-shadow:0 0 14px #25f56b55;font-size:12px;min-height:39px;padding:10px 14px}
+.btn.secondary{background:transparent!important;color:#aaffbe!important}
+.section{padding:24px 0 30px}
+.section-head{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.section-head:before,.section-head:after{content:"";height:2px;background:#39f36b;flex:1;min-width:12px}
+.section-head h2{font-size:clamp(19px,3vw,27px);white-space:nowrap;margin:0}
+.section-head p,.section-head .kicker{display:none}
+.cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{padding:12px;border-radius:14px;background:linear-gradient(145deg,#081a10,#031008);border-color:#1c7840;box-shadow:0 0 12px #00ff4410}
+.card:hover{transform:translateY(-2px)}
+.card-top{gap:6px}
+.icon{width:34px;height:34px;border-radius:10px;font-size:18px}
+.tag{font-size:8px;padding:5px 6px}
+.card h3{font-size:14px;line-height:1.2;margin:10px 0 5px}
+.card p{font-size:11px;line-height:1.45;margin-bottom:12px}
+.actions{grid-template-columns:1fr;gap:6px}
+.actions a,.actions a.demo{background:linear-gradient(110deg,#12d955,#75ff9c)!important;color:#001908!important;border:1px solid #39f36b!important;border-radius:9px;min-height:32px;font-size:10px;padding:7px;box-shadow:0 0 12px #2df46b44}
+.actions a:not(.demo){background:transparent!important;color:#aaffbd!important}
+.license{background:#06170c;border-color:#39f36b}
+#kontakt .cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+.contact-panel{border:1px solid #1c7840;border-radius:15px;background:#07170d;padding:18px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.contact-panel h3{margin:0 0 10px}
+.contact-panel p{margin:7px 0;color:#d5e5da;font-size:14px}
+.contact-panel a{color:#8bffac;text-decoration:none}
+.contact-form{display:grid;gap:9px}
+.contact-form input,.contact-form select,.contact-form textarea{width:100%;padding:10px;border:1px solid #276d3e;border-radius:8px;background:#020a05;color:white;font:inherit}
+.contact-form button{cursor:pointer}
+footer{border-color:#1c7840}
+@media(max-width:700px){
+ .wrap{width:calc(100% - 24px)}
+ .nav{min-height:54px;flex-wrap:nowrap;gap:6px}
+ .brand{font-size:13px;white-space:nowrap}
+ .brand-mark{width:35px;height:35px}
+ nav{width:auto;display:flex;flex-wrap:nowrap;gap:3px}
+ nav a{font-size:9px;padding:7px 5px;white-space:nowrap}
+ .hero{min-height:275px;padding:28px 12px}
+ .hero:after{right:-35px;width:185px;height:185px;opacity:.85}
+ .hero:before{right:34px}
+ .hero-in{max-width:72%}
+ .hero h1{font-size:clamp(27px,5.6vw,38px)}
+ .hero p{font-size:12px}
+ .hero p:after{font-size:9px;line-height:1.9}
+ .section{padding:18px 0 24px}
+ .section-head{gap:8px;margin-bottom:15px}
+ .section-head h2{font-size:19px}
+ .cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+ .card{padding:8px;border-radius:11px}
+ .icon{width:26px;height:26px;font-size:14px}
+ .tag{font-size:6px;padding:4px}
+ .card h3{font-size:11px;margin:8px 0 4px}
+ .card p{font-size:9px;line-height:1.35;margin-bottom:9px}
+ .actions a,.actions a.demo{font-size:8px;min-height:28px;padding:5px 3px}
+ .contact-panel{grid-template-columns:1fr;padding:13px}
+ .contact-panel p{font-size:12px}
+}
+@media(max-width:390px){nav a{font-size:8px;padding:6px 4px}.brand{font-size:11px}.cards{gap:6px}.card{padding:6px}.card h3{font-size:10px}.card p{font-size:8px}}
+
+.shop-intro{text-align:center;color:var(--muted);max-width:680px;margin:0 auto 20px;line-height:1.6}.shop-price{color:var(--green2);font-size:12px;font-weight:800;margin:0 0 12px}.shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.shop-card{padding:18px}.shop-card h3{font-size:18px}.shop-card p{font-size:13px}.shop-card .actions a{font-size:12px;min-height:42px}@media(max-width:700px){.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.shop-card{padding:12px}.shop-card h3{font-size:15px}.shop-card p{font-size:12px}.nav{flex-wrap:wrap}nav{width:100%;flex-wrap:wrap}nav a{font-size:11px;flex:1 1 auto}.shop-price{font-size:11px}}@media(max-width:370px){.shop-grid{grid-template-columns:1fr}}
+.shop-plan{display:grid;gap:9px;margin-top:auto}.shop-plan label{display:grid;gap:5px;font-size:12px;color:var(--muted)}.shop-plan select{width:100%;padding:10px 6px;border:1px solid var(--line);border-radius:8px;background:#020805;color:var(--text);font:inherit}.shop-disabled{padding:10px;border:1px solid #245b32;border-radius:8px;background:#142319;color:#aab8ad;font:inherit;font-weight:700;cursor:not-allowed}.shop-plan .shop-price{margin:0}
+.recovery-ad{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:20px;padding:24px;border:1px solid #39f36b;border-radius:16px;background:radial-gradient(ellipse at 0% 100%,#1b7a24 0,transparent 42%),radial-gradient(ellipse at 100% 0%,#145e24 0,transparent 46%),#030b05;box-shadow:0 0 24px #39f36b35}.recovery-ad:before,.recovery-ad:after{content:"";position:absolute;z-index:-1;bottom:-42px;width:180px;height:180px;background:repeating-conic-gradient(from 25deg at 50% 95%,transparent 0deg 12deg,#43ff37 18deg,transparent 26deg 40deg);filter:blur(8px);opacity:.28;transform:rotate(-18deg);border-radius:50%}.recovery-ad:before{left:-70px}.recovery-ad:after{right:-70px;transform:rotate(18deg)}.recovery-flame{font-size:58px;color:#75ff44;text-shadow:0 0 8px #2aff00,0 0 26px #39f36b;line-height:1}.recovery-copy{flex:1;min-width:0}.recovery-kicker{font-size:11px;letter-spacing:1px;font-weight:900;color:#9bffad}.recovery-copy h2{margin:6px 0;font-size:clamp(22px,3.8vw,34px);line-height:1.1}.recovery-copy h2 span{color:#39f36b;text-shadow:0 0 14px #39f36b55}.recovery-copy p{margin:8px 0;font-weight:700;font-size:13px}.recovery-copy small{color:#b9c9be;font-size:11px}.recovery-cta{display:grid;gap:5px;text-align:center;min-width:135px}.recovery-cta small{font-weight:900;color:#c5ffd2}.recovery-cta strong{font-size:36px;color:#65ff69;line-height:1;text-shadow:0 0 16px #39f36b66}.recovery-cta>a:last-child{font-size:12px;color:#a0ffad}@media(max-width:600px){.recovery-ad{padding:15px;gap:10px;flex-wrap:wrap}.recovery-flame{font-size:35px}.recovery-copy{flex:1 1 70%}.recovery-cta{width:100%;grid-template-columns:1fr 1fr;align-items:center}.recovery-cta strong{font-size:29px}}
+.trial-offer{display:grid;gap:4px;padding:10px 12px;margin:0 0 12px;border:1px solid #39f36b;border-radius:10px;background:#102b19;color:#9bffad}.trial-offer strong{font-size:14px;color:#39f36b}.trial-offer small{font-size:11px;color:var(--muted)}
+.shop-category{margin:0 0 24px}.shop-category-title{font-size:clamp(16px,2.4vw,21px);color:var(--green2);border-bottom:1px solid var(--line);padding-bottom:9px;margin:0 0 12px}.shop-category .shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:500px){.shop-category .shop-grid{grid-template-columns:1fr}}
+.shop-plan .period-label[hidden]{display:none}.shop-plan .shop-price{font-size:19px;font-weight:900;color:#39f36b;line-height:1.35}
+
+/* Compact top advertisement and responsive custom software hero */
+#odzyskiwanie-danych{padding:12px 0 4px}#odzyskiwanie-danych .recovery-ad{padding:12px 16px;gap:12px}#odzyskiwanie-danych .recovery-flame{font-size:30px}#odzyskiwanie-danych h2{font-size:clamp(18px,3vw,25px);margin:3px 0}#odzyskiwanie-danych .recovery-copy p{margin:4px 0;font-size:12px}#odzyskiwanie-danych .recovery-cta strong{font-size:25px}#odzyskiwanie-danych .recovery-cta{min-width:110px}.hero{min-height:0;padding:24px 20px 24px}.hero h1{font-size:clamp(32px,5.5vw,58px);overflow-wrap:break-word}.hero p:after{content:none}.hero p{margin:0}.hero .kicker{margin-bottom:8px}.hero-in{max-width:680px}.section-head h2{white-space:normal;min-width:0;overflow-wrap:break-word}.card-top{flex-wrap:wrap}.tag{max-width:100%;overflow-wrap:anywhere}@media(max-width:700px){.hero{min-height:0;padding:20px 12px}.hero-in{max-width:100%}.hero:after{opacity:.23;right:-65px;top:15%}.hero:before{display:none}.hero h1{font-size:clamp(30px,8vw,42px)}.hero p{font-size:14px;max-width:95%}.hero-actions{margin-top:12px}.hero .kicker{font-size:10px;letter-spacing:1.5px}#odzyskiwanie-danych .recovery-ad{padding:10px;gap:8px}#odzyskiwanie-danych .recovery-flame{display:none}#odzyskiwanie-danych .recovery-copy{flex:1 1 100%}#odzyskiwanie-danych .recovery-kicker{font-size:9px}#odzyskiwanie-danych .recovery-cta{display:flex;width:100%;min-width:0;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:5px}#odzyskiwanie-danych .recovery-cta strong{font-size:22px}#odzyskiwanie-danych .recovery-cta .btn{min-height:32px;padding:6px 10px}#oferta .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#oferta .card{padding:12px}#oferta .card h3{font-size:14px}#oferta .card p{font-size:12px;line-height:1.5}#oferta .tag{font-size:8px}.section-head h2{font-size:21px}}@media(max-width:350px){#oferta .cards{grid-template-columns:1fr}}
+
+#oferta .cards{grid-template-columns:repeat(3,minmax(0,1fr))}#oferta .custom-offer{margin-top:14px;padding:18px;border-color:var(--green)}#oferta .custom-offer h3{font-size:clamp(18px,3vw,24px)}#oferta .custom-offer p{font-size:14px;line-height:1.6}@media(max-width:700px){#oferta .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:350px){#oferta .cards{grid-template-columns:1fr}}
+</style>
+<style>.shop-tools{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--panel);margin:18px 0}.shop-tools label{font-weight:700;font-size:13px}.shop-tools input,.shop-tools select{width:100%;min-width:0;background:#061009;color:var(--text);border:1px solid var(--line);padding:12px;border-radius:9px;font:inherit}.shop-tools label[for="store-search"]{grid-column:1;grid-row:1}.shop-tools label[for="store-category"]{grid-column:2;grid-row:1}.shop-tools p{grid-column:1/-1;margin:4px 0 0;color:var(--muted);font-size:13px}.spec{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:12px 0}.spec dt{font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--green2);font-weight:800}.spec dd{margin:3px 0 0;font-size:13px;color:var(--text);line-height:1.45}.store-intro{padding:30px 0 0}.store-intro h1{font-size:clamp(28px,5vw,48px);margin:0 0 8px}.store-intro p{color:var(--muted)}[hidden]{display:none!important}.store-noresults{padding:20px;text-align:center;color:var(--muted)}@media(max-width:500px){.shop-tools{display:flex;flex-direction:column}.shop-tools label{margin-top:5px}}</style></head><body><header><div class="wrap nav">
+<a class="brand" href="/" aria-label="KonradSzewCTVG — strona główna"><span class="brand-mark">KS</span><span>KonradSzew<em>CTVG</em></span></a>
+<nav aria-label="Menu główne"><a href="/">⌂ Strona główna</a><a href="/sklep.html#sklep">▦ Produkty</a><a href="/sklep.html" aria-current="page">Sklep</a><a href="/#kontakt">✉ Kontakt</a><a href="/cms.html" style="color:var(--green);font-weight:800">🔐 Administrator</a></nav>
+</div></header>
+<main><section class="wrap store-intro"><div class="kicker">KATALOG OPROGRAMOWANIA CCTVG</div><h1>Znajdź program dla swojej <span class="green">branży</span></h1><p>Porównaj funkcje, platformy i dostępne licencje. Programy w przygotowaniu są oznaczone oddzielnie.</p></section><section class="section wrap" id="sklep"><div class="section-head"><h2>Sklep <span class="green">CCTVG</span></h2></div><p class="shop-intro">Wybierz rodzaj dostępu i okres. Cennik informacyjny. Sprzedaż zostanie uruchomiona po przygotowaniu instalatorów i płatności.</p><div class="shop-tools"><label for="store-search">Szukaj programu</label><input id="store-search" type="search" placeholder="Nazwa, funkcja, branża…"><label for="store-category">Kategoria</label><select id="store-category"><option value="">Wszystkie programy</option><option value="ochrona">Ochrona i bezpieczeństwo</option><option value="firma">Zarządzanie firmą</option><option value="hr">Rekrutacja i HR</option><option value="budownictwo">Budownictwo</option><option value="hydraulika">Hydraulika i instalacje</option></select><p id="store-count" role="status">5 programów</p></div><div class="shop-category"><h3 class="shop-category-title">Ochrona i bezpieczeństwo</h3><div class="cards shop-grid"><article class="card shop-card" data-category="ochrona"><div class="card-top"><div class="icon">🛡️</div><span class="tag">CCTVG</span></div><h3>RengerNFCpatrol</h3><dl class="spec"><div><dt>Platforma</dt><dd>Android (wersja mobilna)</dd></div><div><dt>Funkcje</dt><dd>Obchody NFC • zgłoszenia • raporty</dd></div><div><dt>Wymagania / dostęp</dt><dd>Dostęp i wymagania do potwierdzenia</dd></div></dl><p>System patrolu i ochrony: obchody NFC, punkty kontrolne, zgłoszenia zdarzeń, zdjęcia pojazdów, raporty i ustawienia.</p><div class="trial-offer"><strong>7 dni za darmo</strong><small>Okres próbny — w przygotowaniu</small></div><div class="shop-price">Wycena indywidualna</div><div class="actions"><a class="demo" href="mailto:konradsensor2@gmail.com?subject=Zapytanie%20o%20RengerNFCpatrol">Zapytaj</a></div></article></div></div>
+
+<div class="shop-category"><h3 class="shop-category-title">Zarządzanie firmą i HR</h3><div class="cards shop-grid"><article class="card shop-card" data-category="firma"><div class="card-top"><div class="icon">🏢</div><span class="tag">CCTVG</span></div><h3>Moduł dla Firmy</h3><dl class="spec"><div><dt>Platforma</dt><dd>Platforma do potwierdzenia</dd></div><div><dt>Funkcje</dt><dd>Awizacje • przepustki • oddziały</dd></div><div><dt>Wymagania / dostęp</dt><dd>Dostęp po uzgodnieniu</dd></div></dl><p>Rozszerzony moduł do obsługi awizacji, przepustek, wejść i wyjść, oddziałów, floty oraz codziennej pracy firmy.</p><div class="trial-offer"><strong>7 dni za darmo</strong><small>Okres próbny — w przygotowaniu</small></div><div class="shop-plan" data-slug="modul-dla-firmy"><label>Rodzaj dostępu<select class="shop-mode"><option value="license">Licencja jednorazowa</option><option value="subscription">Abonament odnawialny</option><option value="lifetime">Licencja dożywotnia</option></select></label><label class="period-label">Okres<select class="shop-days"><option value="30">30 dni</option><option value="60">60 dni</option><option value="90">90 dni</option><option value="120">120 dni</option><option value="365">365 dni</option></select></label><div class="shop-price" aria-live="polite">Cennik w przygotowaniu</div><button class="shop-disabled" disabled>Zakup niedostępny</button></div></article>
+<article class="card shop-card" data-category="hr"><div class="card-top"><div class="icon">👥</div><span class="tag">CCTVG</span></div><h3>Moduł Rekrutacja</h3><dl class="spec"><div><dt>Platforma</dt><dd>Platforma do potwierdzenia</dd></div><div><dt>Funkcje</dt><dd>CV • kandydaci • rozmowy</dd></div><div><dt>Wymagania / dostęp</dt><dd>Dostęp po uzgodnieniu</dd></div></dl><p>Panel rekrutera: ogłoszenia o pracę, baza CV i kandydatów, harmonogram rozmów, wiadomości oraz raporty.</p><div class="trial-offer"><strong>7 dni za darmo</strong><small>Okres próbny — w przygotowaniu</small></div><div class="shop-plan" data-slug="cctvg1"><label>Rodzaj dostępu<select class="shop-mode"><option value="license">Licencja jednorazowa</option><option value="subscription">Abonament odnawialny</option><option value="lifetime">Licencja dożywotnia</option></select></label><label class="period-label">Okres<select class="shop-days"><option value="30">30 dni</option><option value="60">60 dni</option><option value="90">90 dni</option><option value="120">120 dni</option><option value="365">365 dni</option></select></label><div class="shop-price" aria-live="polite">Cennik w przygotowaniu</div><button class="shop-disabled" disabled>Zakup niedostępny</button></div></article></div></div>
+<div class="shop-category"><h3 class="shop-category-title">Budownictwo</h3><div class="cards shop-grid"><article class="card shop-card" data-category="budownictwo"><div class="card-top"><div class="icon">🧱</div><span class="tag">CCTVG</span></div><h3>CCTVG Budowlanka PRO</h3><dl class="spec"><div><dt>Platforma</dt><dd>Windows • EXE</dd></div><div><dt>Funkcje</dt><dd>Kosztorysy • materiały • rozliczenia</dd></div><div><dt>Wymagania / dostęp</dt><dd>1 urządzenie • CD KEY • internet do aktywacji</dd></div></dl><p>Kosztorysy budowlane, pomiary na zdjęciach, automatyczne obliczanie materiałów, zlecenia i rozliczenia pracowników.</p><div class="trial-offer"><strong>7 dni za darmo</strong><small>Bez karty płatniczej</small><a class="btn secondary" href="#trial-budowlanka">Odbierz klucz próbny</a></div><div class="shop-plan" data-slug="cctvg-budowlanka"><label>Rodzaj dostępu<select class="shop-mode"><option value="license">Licencja jednorazowa</option><option value="subscription">Abonament odnawialny</option><option value="lifetime">Licencja dożywotnia</option></select></label><label class="period-label">Okres<select class="shop-days"><option value="30">30 dni</option><option value="60">60 dni</option><option value="90">90 dni</option><option value="120">120 dni</option><option value="365">365 dni</option></select></label><div class="shop-price" aria-live="polite">Cennik w przygotowaniu</div><button class="btn" type="button" id="budowlanka-buy" disabled>Sprzedaż w przygotowaniu</button><small id="budowlanka-sale-status" aria-live="polite">Zakup online zostanie udostępniony po przygotowaniu instalatora.</small><a class="btn" style="margin-top:8px" href="#pobierz-budowlanka">Mam CD KEY — pobierz EXE</a></div></article></div></div><div class="shop-category"><h3 class="shop-category-title">Hydraulika i instalacje</h3><div class="cards shop-grid"><article class="card shop-card" data-category="hydraulika"><div class="card-top"><div class="icon">🛠</div><span class="tag">W PRZYGOTOWANIU</span></div><h3>CCTVG Hydraulik PRO</h3><p>Kosztorysy instalacji, materiały, robocizna, klienci i projekty.</p><dl class="spec"><div><dt>Platformy</dt><dd>Windows EXE + Android APK</dd></div><div><dt>Funkcje</dt><dd>Oferty • kosztorysy • dokumentacja prac</dd></div><div><dt>Licencja</dt><dd>Planowany pakiet z osobnymi kluczami na komputer i telefon</dd></div></dl><div class="trial-offer"><strong>7 dni za darmo</strong><small>Okres próbny — w przygotowaniu</small></div><div class="shop-price">Cennik w przygotowaniu</div><button class="shop-disabled" disabled>Zakup niedostępny</button></article></div></div></section>
+
+<section class="section wrap" id="trial-budowlanka"><div class="section-head"><h2>Budowlanka PRO — 7 dni za darmo</h2></div><div class="contact-panel"><div><h3>Bezpłatna licencja próbna</h3><p>7 dni od wydania klucza, 1 urządzenie, bez karty płatniczej i bez automatycznych opłat. Jeden okres próbny na adres e-mail.</p><p>Po otrzymaniu CD KEY pobierz instalator w sekcji poniżej i aktywuj program.</p></div><form class="contact-form" id="trial-form"><label>Adres e-mail<input id="trial-email" type="email" autocomplete="email" required maxlength="254" placeholder="twoj@email.pl"></label><label style="display:flex;gap:8px;align-items:center"><input style="width:auto" id="trial-confirm" type="checkbox" required> Zamawiam bezpłatny okres próbny i zgadzam się na wysłanie klucza na podany adres.</label><button class="btn" id="trial-submit" type="submit" disabled>Odbierz klucz na 7 dni</button><p id="trial-status" role="status">Sprawdzanie gotowości…</p></form></div></section><script>(()=>{const f=document.getElementById('trial-form'),b=document.getElementById('trial-submit'),s=document.getElementById('trial-status');let ready=false;fetch('/api/trial',{cache:'no-store'}).then(async r=>{const d=await r.json();ready=r.ok&&d.ready===true;b.disabled=!ready;s.textContent=ready?'Wpisz adres e-mail, aby otrzymać klucz.':'Okres próbny chwilowo niedostępny.'}).catch(()=>{s.textContent='Okres próbny chwilowo niedostępny.'});f.addEventListener('submit',async e=>{e.preventDefault();if(!ready||b.disabled)return;b.disabled=true;s.textContent='Zamawianie klucza…';try{const r=await fetch('/api/trial',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:'cctvg-budowlanka',email:document.getElementById('trial-email').value,confirm:document.getElementById('trial-confirm').checked})});const d=await r.json();s.textContent=d.message||d.error||'Usługa chwilowo niedostępna.';if(r.ok&&d.ok){f.reset();ready=false}}catch{s.textContent='Nie udało się połączyć. Spróbuj ponownie później.'}finally{b.disabled=!ready}})})();</script><section class="section wrap" id="pobierz-budowlanka"><div class="section-head"><h2>Pobierz CCTVG Budowlanka PRO</h2></div><div class="contact-panel"><div><h3>Instalator Windows EXE</h3><p>Po zakupie i potwierdzeniu płatności klucz aktywacyjny zostanie przesłany na adres e-mail. Wprowadź swój CD KEY, aby uzyskać prywatny link do pobrania. Link jest ważny 15 minut.</p><p>Licencja i klucz są sprawdzane na serwerze. Nie udostępniaj klucza innym osobom.</p></div><form class="contact-form" id="budowlanka-download-form" autocomplete="off"><label for="budowlanka-key">CD KEY</label><input id="budowlanka-key" type="password" maxlength="160" minlength="8" required placeholder="Wprowadź klucz aktywacyjny" autocomplete="off" spellcheck="false"><button class="btn" type="submit">Pobierz instalator EXE</button><p id="budowlanka-download-status" role="status" aria-live="polite"></p></form></div></section>
+</main><footer><div class="wrap">© 2026 KonradSzewCTVG • Oprogramowanie dla firm</div></footer><script>
+(async()=>{
+ const plans=[...document.querySelectorAll('.shop-plan')];let catalog=[];
+ function render(p){const mode=p.querySelector('.shop-mode').value,days=Number(p.querySelector('.shop-days').value);p.querySelector('.period-label').hidden=mode==='lifetime';const price=p.querySelector('.shop-price');const o=catalog.find(x=>x.slug===p.dataset.slug)?.offers?.find(x=>x.kind===mode&&x.days===(mode==='lifetime'?0:days));price.textContent=o&&Number.isSafeInteger(o.amount_minor)?new Intl.NumberFormat('pl-PL',{style:'currency',currency:'PLN'}).format(o.amount_minor/100)+(mode==='subscription'?' / '+days+' dni':' · jednorazowo'):'Cennik chwilowo niedostępny';}
+ plans.forEach(p=>{p.addEventListener('change',()=>render(p));render(p);});
+ try{const response=await fetch('https://kssagkxicloqifejauvf.supabase.co/functions/v1/shop-catalog',{cache:'no-store'});if(!response.ok)throw Error();const data=await response.json();if(!Array.isArray(data.products))throw Error();catalog=data.products;plans.forEach(render);}catch{plans.forEach(render);}
+})();
+</script><script>
+(()=>{
+ const base="https://kssagkxicloqifejauvf.supabase.co/functions/v1/";
+ const btn=document.getElementById("budowlanka-buy"),status=document.getElementById("budowlanka-sale-status"),form=document.getElementById("budowlanka-download-form"),downloadStatus=document.getElementById("budowlanka-download-status");
+ const plan=btn.closest(".shop-plan");
+ let ready=false,busy=false;
+ const update=()=>{btn.disabled=!ready||busy;btn.textContent=busy?"Przekierowanie do Stripe…":ready?"Kup bezpiecznie przez Stripe":"Sprzedaż w przygotowaniu";};
+ async function check(){try{const r=await fetch(base+"cctvg-checkout-live-v1",{cache:"no-store"});const d=await r.json();ready=r.ok&&d.ready===true;}catch{ready=false;}status.textContent=ready?"Klucz CD otrzymasz e-mailem po potwierdzeniu płatności.":"Płatności online pozostają wyłączone do czasu zakończenia konfiguracji.";update();}
+ let requestId=crypto.randomUUID();
+ plan.addEventListener("change",()=>{requestId=crypto.randomUUID();});
+ btn.addEventListener("click",async()=>{if(!ready||busy)return;busy=true;update();const kind=plan.querySelector(".shop-mode").value,days=kind==="lifetime"?0:Number(plan.querySelector(".shop-days").value);try{const r=await fetch(base+"cctvg-checkout-live-v1",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:"cctvg-budowlanka",kind,days,request_id:requestId})});const d=await r.json();if(!r.ok||!d.url)throw Error(d.error||"Nie udało się otworzyć płatności.");const u=new URL(d.url);if(u.origin!=="https://checkout.stripe.com")throw Error("Nieprawidłowy adres płatności.");location.assign(u.href);}catch(e){status.textContent=e.message;busy=false;update();}});
+ form.addEventListener("submit",async e=>{e.preventDefault();const input=document.getElementById("budowlanka-key"),button=form.querySelector("button");button.disabled=true;downloadStatus.textContent="Sprawdzanie licencji…";try{const r=await fetch("/api/budowlanka-download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product:"cctvg-budowlanka",key:input.value.trim()})});const d=await r.json();if(!r.ok||!d.ok||!d.url)throw Error(d.error||"Pobranie niedostępne.");const u=new URL(d.url);if(u.protocol!=="https:"||!((u.origin==="https://kssagkxicloqifejauvf.supabase.co"&&u.pathname.startsWith("/storage/v1/object/sign/license-installers/"))||(/^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/i.test(u.hostname)&&u.pathname.startsWith("/installers/cctvg-budowlanka/")&&u.searchParams.has("vercel-blob-signature"))))throw Error("Nieprawidłowy link pobierania.");input.value="";downloadStatus.textContent="Licencja poprawna. Rozpoczynam pobieranie.";location.assign(u.href);}catch(e){downloadStatus.textContent=e.message;}finally{button.disabled=false;}});
+ if(new URLSearchParams(location.search).get("checkout")==="success")downloadStatus.textContent="Płatność jest weryfikowana. Sprawdź pocztę i wpisz klucz otrzymany po potwierdzeniu zamówienia.";
+ check();
+})();
+</script><script>(()=>{const search=document.getElementById('store-search'),cat=document.getElementById('store-category'),cards=[...document.querySelectorAll('[data-category]')],count=document.getElementById('store-count');const normalize=v=>v.toLocaleLowerCase('pl').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l');function update(){const q=normalize(search.value.trim());let n=0;cards.forEach(c=>{const show=(!cat.value||c.dataset.category===cat.value)&&(!q||normalize(c.textContent).includes(q));c.hidden=!show;if(show)n++});document.querySelectorAll('.shop-category').forEach(g=>g.hidden=![...g.querySelectorAll('[data-category]')].some(c=>!c.hidden));count.textContent=n?'Znaleziono programów: '+n:'Nie znaleziono programów. Zmień filtr.';}search.addEventListener('input',update);cat.addEventListener('change',update);update()})();</script></body></html>
