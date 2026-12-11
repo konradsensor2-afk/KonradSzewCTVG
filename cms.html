@@ -58,6 +58,8 @@ $('new').onclick=()=>reset();$('editor').onsubmit=async e=>{e.preventDefault();c
 
 $('forgot-password').onclick=()=>{$('recovery-email').value=$('email').value;$('recovery-request').hidden=false;$('recovery-email').focus()};
 $('recovery-cancel').onclick=()=>{$('recovery-request').hidden=true};
+if(new URLSearchParams(location.search).get('recovery')==='1'&&!location.hash&&!new URLSearchParams(location.search).has('code')){$('forgot-password').click();}
+
 $('recovery-request').onsubmit=async e=>{
  e.preventDefault();const button=$('recovery-send');if(button.disabled)return;button.disabled=true;
  try{
@@ -70,6 +72,8 @@ $('recovery-request').onsubmit=async e=>{
 };
 (async()=>{
  const hash=new URLSearchParams(location.hash.slice(1));
+ const query=new URLSearchParams(location.search);
+ if(hash.has('error')||hash.has('error_code')||query.has('error')||query.has('error_code')){history.replaceState(null,'',location.pathname);$('forgot-password').click();status('Link jest nieważny lub wygasł. Poproś o nowy link odzyskiwania hasła.');return;}
  if(hash.get('type')!=='recovery'||!hash.get('access_token'))return;
  const recoveryToken=hash.get('access_token');
  history.replaceState(null,'',location.pathname);
