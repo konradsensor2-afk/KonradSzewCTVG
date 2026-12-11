@@ -148,7 +148,7 @@ footer{border-color:#1c7840}
 
 #oferta .cards{grid-template-columns:repeat(3,minmax(0,1fr))}#oferta .custom-offer{margin-top:14px;padding:18px;border-color:var(--green)}#oferta .custom-offer h3{font-size:clamp(18px,3vw,24px)}#oferta .custom-offer p{font-size:14px;line-height:1.6}@media(max-width:700px){#oferta .cards{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:350px){#oferta .cards{grid-template-columns:1fr}}
 </style>
-<script>(()=>{if(['#sklep','#trial-budowlanka','#pobierz-budowlanka'].includes(location.hash)||new URLSearchParams(location.search).has('checkout'))location.replace('/sklep.html'+location.search+(location.hash||'#sklep'));})();</script></head>
+<script>(()=>{const h=new URLSearchParams(location.hash.slice(1));if(h.get('type')==='recovery'||h.has('error_code')){location.replace('/cms.html'+location.search+location.hash);return;}if(['#sklep','#trial-budowlanka','#pobierz-budowlanka'].includes(location.hash)||new URLSearchParams(location.search).has('checkout'))location.replace('/sklep.html'+location.search+(location.hash||'#sklep'));})();</script></head>
 <body>
 <header><div class="wrap nav">
 <a class="brand" href="#start" aria-label="KonradSzewCTVG — strona główna"><span class="brand-mark">KS</span><span>KonradSzew<em>CTVG</em></span></a>
