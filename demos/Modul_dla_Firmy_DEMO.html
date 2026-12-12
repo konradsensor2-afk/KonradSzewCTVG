@@ -1327,7 +1327,7 @@ if(!DEMO_SIM)DEMO_LAST='✋ Symulacja wyłączona – testujesz ręcznie, nic ni
 /* ====== start ====== */
 if(window.SKN_SERVER&&!CFG.url){CFG={url:SKN_SERVER.url,key:CFG.key||'',own:1};jset(LS_CFG,CFG)}
 window.addEventListener('storage',e=>{if(e.key===LS){DB=jget(LS,{items:{},srv:0});if(!DB.items)DB.items={};liveRefresh();notify()}});
-(async()=>{if(DEMO){await demoSeed();demoMagSeed();await demoV3();demoBar();demoSched();setTimeout(demoTick,2500)}
+(async()=>{if(DEMO){await demoSeed();demoMagSeed();try{await demoV3()}catch(e){console.warn(e)}demoBar();demoSched();setTimeout(demoTick,2500)}
 render();notify();
 sync().then(ch=>{if(ch){if(!me())render();liveRefresh();notify()}});
 setInterval(async()=>{const ch=await sync();if(ch)liveRefresh();notify();alarmSound()},15000)})();
