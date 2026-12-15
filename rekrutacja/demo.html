@@ -537,7 +537,7 @@ $('licLogout').onclick=()=>$('logoutBtn').click();
 async function openApp(skipGate){if(!skipGate&&!await licGate())return;
  await load();await folderInit();$('userName').textContent=USER.name;$('avatar').hidden=!USER.avatar;if(USER.avatar)$('avatar').src=USER.avatar;
  $('licView').hidden=true;$('loginView').hidden=true;$('appView').hidden=false;render();schedule();autoSave();if(S.mail.on)mailPoll(false);if(S.cloud.on&&Date.now()-S.cloud.last>S.cloud.every*60000)cloudSave(false);
- clearInterval(window._licT);window._licT=setInterval(()=>licGate(),6*3600e3)}
+ clearInterval(window._licT);window._licT=setInterval(()=>licGate(),30*60e3);if(!window._licV){window._licV=1;document.addEventListener('visibilitychange',()=>{const L=getLic();if(document.visibilityState==='visible'&&L&&Date.now()-(L.ok||0)>15*60e3)licGate()})}}
 function licInfo(){const L=getLic();if(!L)return'';return`<p class="muted">Licencja: klucz ••••${esc(L.key.slice(-4))} · ${L.exp?'ważna do <b>'+new Date(L.exp).toLocaleDateString('pl-PL')+'</b>':'<b>bezterminowa</b>'} · sprawdzono ${new Date(L.ok).toLocaleString('pl-PL')}</p><button class="btn g sm" onclick="localStorage.removeItem(licKey());showLic('Wpisz nowy klucz.')">Zmień klucz</button> <a class="btn o sm" href="/program.html?p=cctvg1">Przedłuż licencję</a>`}
 
 /* ===== Pomocnicze ===== */
