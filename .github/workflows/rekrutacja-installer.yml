@@ -22,15 +22,18 @@ jobs:
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
           & $iscc installer/rekrutacja/rekrutacja.iss
+          & $iscc installer/rekrutacja/rekrutacja-demo.iss
       - uses: actions/upload-artifact@v4
         with:
           name: CCTVG-Rekrutacja-Setup
-          path: installer/rekrutacja/Output/CCTVG-Rekrutacja-Setup.exe
+          path: installer/rekrutacja/Output/*.exe
       - name: Publikacja (GitHub Release – stały link do pobrania)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: rekrutacja-instalator
           name: CCTVG Moduł Rekrutacja – instalator Windows
           body: Instalator CCTVG Moduł Rekrutacja (Windows). Program wymaga klucza CD KEY – kup na https://konradszewcctvg.org/program.html?p=cctvg1 . Wersja demo w menu Start.
-          files: installer/rekrutacja/Output/CCTVG-Rekrutacja-Setup.exe
+          files: |
+            installer/rekrutacja/Output/CCTVG-Rekrutacja-Setup.exe
+            installer/rekrutacja/Output/CCTVG-Rekrutacja-DEMO-Setup.exe
           make_latest: false
