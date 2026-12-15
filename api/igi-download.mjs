@@ -4,8 +4,8 @@ import {list,issueSignedToken,presignUrl} from '@vercel/blob';
 // Wydawany jest najnowszy plik EXE wgrany w CCTVG Studio jako produkt "cctvg" (installers/cctvg/<wersja>/...).
 const licenseUrl='https://kssagkxicloqifejauvf.supabase.co/functions/v1/cctvg-download-v1';
 const product='cctvg';
-const prefix='installers/cctvg/';
-const pathRe=/^installers\/cctvg\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,159}\.exe$/i;
+const prefixes=['installers/cctvg/','installers/cctvg-igi/'];
+const pathRe=/^installers\/cctvg(-igi)?\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,159}\.exe$/i;
 const hostRe=/^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/i;
 // Dokładny rozmiar IGICAD.EXE (wersja 2, SHA-256 73733dbc…57e2) — znajdzie plik także, gdy w Studio wybrano inny produkt.
 const knownSizes=[154455581];
@@ -21,7 +21,7 @@ async function listAll(pfx){
 }
 const byNewest=(a,b)=>new Date(b.uploadedAt)-new Date(a.uploadedAt);
 async function newest(){
- const own=(await listAll(prefix)).filter(x=>pathRe.test(x.pathname)&&x.size>1024).sort(byNewest);
+ const own=(await Promise.all(prefixes.map(listAll))).flat().filter(x=>pathRe.test(x.pathname)&&x.size>1024).sort(byNewest);
  if(own[0])return own[0];
  const other=(await listAll('installers/')).filter(x=>anyRe.test(x.pathname)&&knownSizes.includes(x.size)).sort(byNewest);
  return other[0]||null;
