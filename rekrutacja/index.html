@@ -276,8 +276,8 @@ $('importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';i
 
 
 /* ===== Google: Gmail (CV z poczty) i Dysk Google (kopia) – tokeny tylko w tej karcie ===== */
-const GCID_DEFAULT='543933192776-fh4as7u1omsnk9es8f3mbqmtm19tbr4a.apps.googleusercontent.com';
-const gcid=()=>localStorage.getItem('rek_gcid')||GCID_DEFAULT;
+const GCID_DEFAULT='433207016598-gecn37vkjrc2mo3mekv87g8qune4d6bo.apps.googleusercontent.com';
+const gcid=()=>{const v=localStorage.getItem('rek_gcid');return v&&!v.startsWith('543933192776-')?v:GCID_DEFAULT};
 const SCOPES={gmail:'https://www.googleapis.com/auth/gmail.readonly',drive:'https://www.googleapis.com/auth/drive.file'};
 let gTok={};try{gTok=JSON.parse(sessionStorage.getItem('rek_gtok')||'{}')}catch{}
 function loadGIS(){return new Promise((ok,err)=>{if(window.google?.accounts?.oauth2)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>err(Error('Nie można połączyć z Google'));document.head.append(s)})}
