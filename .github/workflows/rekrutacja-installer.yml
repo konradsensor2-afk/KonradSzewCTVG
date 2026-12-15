@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
     paths: ['installer/rekrutacja/**', 'rekrutacja/index.html', 'scripts/make-rekrutacja-demo.py', '.github/workflows/rekrutacja-installer.yml']
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -24,3 +26,11 @@ jobs:
         with:
           name: CCTVG-Rekrutacja-Setup
           path: installer/rekrutacja/Output/CCTVG-Rekrutacja-Setup.exe
+      - name: Publikacja (GitHub Release – stały link do pobrania)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: rekrutacja-instalator
+          name: CCTVG Moduł Rekrutacja – instalator Windows
+          body: Instalator CCTVG Moduł Rekrutacja (Windows). Program wymaga klucza CD KEY – kup na https://konradszewcctvg.org/program.html?p=cctvg1 . Wersja demo w menu Start.
+          files: installer/rekrutacja/Output/CCTVG-Rekrutacja-Setup.exe
+          make_latest: false
