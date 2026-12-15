@@ -5,7 +5,7 @@ import {list,issueSignedToken,presignUrl} from '@vercel/blob';
 // POST /api/download {product, key}        → po weryfikacji CD KEY w Supabase: podpisany link na 15 minut
 const licenseUrl='https://kssagkxicloqifejauvf.supabase.co/functions/v1/cctvg-download-v1';
 // Dodatkowe foldery, w których mógł zostać wgrany instalator danego programu.
-const aliases={'cctvg':['cctvg','cctvg-igi'],'cctvg-budowlanka':['cctvg-budowlanka','budowlanka']};
+const aliases={'cctvg':['cctvg','cctvg-igi'],'cctvg-budowlanka':['cctvg-budowlanka','budowlanka'],'cctvg-hydraulik-windows':['cctvg-hydraulik-windows','cctvg-hydraulik-pro']};
 const slugRe=/^[a-z0-9][a-z0-9-]{0,63}$/;
 const hostRe=/^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/i;
 const folders=slug=>aliases[slug]??[slug];
