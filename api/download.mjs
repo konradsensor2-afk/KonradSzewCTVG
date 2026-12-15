@@ -1,4 +1,4 @@
-import {list,issueSignedToken,presignUrl} from '@vercel/blob';
+import {list,head,issueSignedToken,presignUrl} from '@vercel/blob';
 // Uniwersalne pobieranie instalatora dowolnego programu CCTVG z prywatnego magazynu Vercel Blob.
 // Instalatory wgrywa się w CCTVG Studio → Instalatory jako installers/<produkt>/<wersja>/plik.exe|apk.
 // GET  /api/download?product=<slug>        → {ready, version, size_mb, uploaded_at}
@@ -29,6 +29,8 @@ export default async function handler(req,res){
    const slug=String(req.query.product||'');
    if(!slugRe.test(slug))return res.status(400).json({ready:false,error:'Nieprawidłowy program'});
    const item=await newest(slug);
+   // Magazyn zawieszony (np. limit planu) = pobieranie niemożliwe → sprzedaż wstrzymana.
+   if(item){try{await head(item.pathname);}catch(e){console.error('Blob store unavailable',e?.name);return res.status(200).json({ready:false,store_unavailable:true});}}
    return res.status(200).json({ready:!!item,...(item?{version:item.pathname.split('/')[2],size_mb:+(item.size/1048576).toFixed(2),uploaded_at:item.uploadedAt,file:item.pathname.endsWith('.apk')?'apk':'exe'}:{})});
   }
   if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({ok:false,error:'Niedozwolona metoda'});}

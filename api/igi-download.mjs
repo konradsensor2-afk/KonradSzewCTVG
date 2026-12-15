@@ -1,4 +1,4 @@
-import {list,issueSignedToken,presignUrl} from '@vercel/blob';
+import {list,head,issueSignedToken,presignUrl} from '@vercel/blob';
 // Pobieranie instalatora CCTVG I.G.I z prywatnego magazynu Vercel Blob.
 // Klucz CD KEY sprawdza Supabase (cctvg-download-v1, tryb blob-verify), dopiero potem powstaje podpisany link na 15 min.
 // Wydawany jest najnowszy plik EXE wgrany w CCTVG Studio jako produkt "cctvg" (installers/cctvg/<wersja>/...).
@@ -32,6 +32,8 @@ export default async function handler(req,res){
  try{
   if(req.method==='GET'){
    const item=await newest();
+   // Magazyn zawieszony (np. limit planu) = pobieranie niemożliwe → sprzedaż wstrzymana.
+   if(item){try{await head(item.pathname);}catch(e){console.error('Blob store unavailable',e?.name);return res.status(200).json({ready:false,store_unavailable:true});}}
    return res.status(200).json({ready:!!item,...(item?{folder:item.pathname.split('/')[1],version:item.pathname.split('/')[2],size_mb:+(item.size/1048576).toFixed(2),uploaded_at:item.uploadedAt}:{})});
   }
   if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({ok:false,error:'Niedozwolona metoda'});}
