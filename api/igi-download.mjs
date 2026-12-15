@@ -7,16 +7,24 @@ const product='cctvg';
 const prefix='installers/cctvg/';
 const pathRe=/^installers\/cctvg\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,159}\.exe$/i;
 const hostRe=/^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/i;
-async function newest(){
+// Dokładny rozmiar IGICAD.EXE (wersja 2, SHA-256 73733dbc…57e2) — znajdzie plik także, gdy w Studio wybrano inny produkt.
+const knownSizes=[154455581];
+const anyRe=/^installers\/[a-z0-9][a-z0-9-]{0,63}\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,159}\.exe$/i;
+async function listAll(pfx){
  let cursor,all=[];
  for(let i=0;i<10;i++){
-  const page=await list({prefix,limit:1000,...(cursor?{cursor}:{})});
+  const page=await list({prefix:pfx,limit:1000,...(cursor?{cursor}:{})});
   all.push(...page.blobs);
   if(!page.hasMore)break;cursor=page.cursor;
  }
- const ok=all.filter(x=>pathRe.test(x.pathname)&&!x.pathname.includes('..')&&x.size>1024&&hostRe.test(new URL(x.url).hostname));
- ok.sort((a,b)=>new Date(b.uploadedAt)-new Date(a.uploadedAt));
- return ok[0]||null;
+ return all.filter(x=>!x.pathname.includes('..')&&hostRe.test(new URL(x.url).hostname));
+}
+const byNewest=(a,b)=>new Date(b.uploadedAt)-new Date(a.uploadedAt);
+async function newest(){
+ const own=(await listAll(prefix)).filter(x=>pathRe.test(x.pathname)&&x.size>1024).sort(byNewest);
+ if(own[0])return own[0];
+ const other=(await listAll('installers/')).filter(x=>anyRe.test(x.pathname)&&knownSizes.includes(x.size)).sort(byNewest);
+ return other[0]||null;
 }
 export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
@@ -24,7 +32,7 @@ export default async function handler(req,res){
  try{
   if(req.method==='GET'){
    const item=await newest();
-   return res.status(200).json({ready:!!item,...(item?{version:item.pathname.split('/')[2],size_mb:+(item.size/1048576).toFixed(2),uploaded_at:item.uploadedAt}:{})});
+   return res.status(200).json({ready:!!item,...(item?{folder:item.pathname.split('/')[1],version:item.pathname.split('/')[2],size_mb:+(item.size/1048576).toFixed(2),uploaded_at:item.uploadedAt}:{})});
   }
   if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({ok:false,error:'Niedozwolona metoda'});}
   const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
