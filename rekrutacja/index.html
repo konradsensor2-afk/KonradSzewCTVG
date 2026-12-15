@@ -77,12 +77,12 @@ const dbGet=(s,k)=>tx(s,'readonly',st=>st.get(k)),dbPut=(s,k,v)=>tx(s,'readwrite
 function dbKeys(s){return tx(s,'readonly',st=>st.getAllKeys())}
 
 let USER=null,S=null,saveTimer=null,dirHandle=null;
-function blank(){return{firm:'',jobs:[],cands:[],ints:[],sent:[],mail:{on:false,query:'has:attachment {filename:pdf filename:doc filename:docx filename:odt filename:rtf} -in:sent -in:chats -in:spam',every:1,since:0,seen:[],last:0,newCount:0},cloud:{on:false,every:30,fileId:'',last:0},templates:{
+function blank(){return{firm:'',jobs:[],cands:[],ints:[],sent:[],mail:{on:false,query:'in:inbox has:attachment {filename:pdf filename:doc filename:docx filename:odt filename:rtf}',every:1,since:0,seen:[],last:0,newCount:0},cloud:{on:false,every:30,fileId:'',last:0},templates:{
  zaproszenie:{t:'Zaproszenie na rozmowę – {stanowisko}',b:'Dzień dobry {imie},\n\ndziękujemy za przesłanie CV na stanowisko {stanowisko}. Zapraszamy na rozmowę {data} o godz. {godzina}{miejsce}.\n\nProsimy o potwierdzenie obecności.\n\nPozdrawiamy\n{firma}'},
  odmowa:{t:'Rekrutacja – {stanowisko}',b:'Dzień dobry {imie},\n\ndziękujemy za udział w rekrutacji na stanowisko {stanowisko}. Tym razem zdecydowaliśmy się na innego kandydata. Zachowamy Pana/Pani CV i odezwiemy się przy kolejnych naborach.\n\nPozdrawiamy\n{firma}'},
  oferta:{t:'Propozycja zatrudnienia – {stanowisko}',b:'Dzień dobry {imie},\n\nz przyjemnością przedstawiamy propozycję zatrudnienia na stanowisku {stanowisko}. Prosimy o kontakt w celu ustalenia szczegółów i daty rozpoczęcia pracy.\n\nPozdrawiamy\n{firma}'},
  potwierdzenie:{t:'Otrzymaliśmy Pana/Pani CV – {stanowisko}',b:'Dzień dobry {imie},\n\npotwierdzamy otrzymanie CV na stanowisko {stanowisko}. Skontaktujemy się po analizie zgłoszeń.\n\nPozdrawiamy\n{firma}'}}}}
-async function load(){const b=blank();S=Object.assign(b,await dbGet('state','u:'+USER.id)||{});S.mail=Object.assign(b.mail,S.mail);S.cloud=Object.assign(b.cloud,S.cloud);}
+async function load(){const b=blank();S=Object.assign(b,await dbGet('state','u:'+USER.id)||{});S.mail=Object.assign(b.mail,S.mail);if(/-in:sent -in:chats -in:spam$/.test(S.mail.query))S.mail.query=b.mail.query;S.cloud=Object.assign(b.cloud,S.cloud);}
 function save(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{await dbPut('state','u:'+USER.id,S);lastAuto=Date.now();await folderSync();statusBar()},250)}
 
 /* ===== Zapis do wybranego folderu na dysku (Chrome / Edge) ===== */
