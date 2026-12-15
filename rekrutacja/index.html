@@ -30,6 +30,7 @@ dialog{border:0;border-radius:16px;padding:0;width:min(720px,94vw);box-shadow:0 
 .login{max-width:460px;margin:8vh auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;text-align:center}.login .logo{margin:0 auto 12px;width:64px;height:64px;font-size:32px;background:linear-gradient(110deg,#b91c1c,#ea580c);color:#fff}
 .gbtn{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;padding:13px;border:1px solid #d6d9e2;border-radius:11px;background:#fff;font-weight:800;font-size:16px;margin-top:18px}
 .badge{background:#fff;color:var(--red);border-radius:99px;padding:0 7px;margin-left:6px;font-size:12px}#tabs button.on .badge{background:#fff}
+.chk{display:inline-flex!important;gap:7px;align-items:center;margin:0 14px 6px 0!important;font-weight:600;width:auto}.chk input{flex:none!important;min-width:0!important;width:auto!important;margin:0!important;padding:0!important;display:inline-block!important}label input[type=color]{height:40px;padding:3px;cursor:pointer}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#202534;color:#fff;padding:11px 18px;border-radius:10px;z-index:50}
 .bars div{display:flex;align-items:center;gap:8px;margin:7px 0}.bars span{width:130px;font-size:13px}.bars i{display:block;height:14px;background:linear-gradient(90deg,#b91c1c,#f97316);border-radius:6px}
 @media print{header,nav,.bar,.btn,.noprint{display:none!important}body{background:#fff}.card{border:0}}
@@ -243,13 +244,13 @@ function ustawienia(){const fs='showDirectoryPicker' in window;
  <div class="bar"><button class="btn o" id="expBtn">⬇ Pobierz pełną kopię (z plikami CV)</button><button class="btn g" id="impBtn">⬆ Wczytaj kopię</button></div>
  <hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><button class="btn d" id="wipe">Usuń wszystkie dane z tego komputera</button></div></div>
  <div class="card"><div class="hd">✉ Poczta z CV (Gmail) – automatyczne pobieranie</div><div class="bd">
- <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mOn" style="width:auto;display:inline" ${S.mail.on?'checked':''}> Pobieraj CV z mojej skrzynki Gmail (${esc(USER.email)})</label>
+ <label class="chk"><input type="checkbox" id="mOn" ${S.mail.on?'checked':''}> Pobieraj CV z mojej skrzynki Gmail (${esc(USER.email)})</label>
  <label>Które wiadomości (wyszukiwanie Gmail)<input id="mQ" value="${esc(S.mail.query)}"></label>
  <div class="row"><label>Sprawdzaj co (minut)<input id="mEvery" type="number" min="1" max="60" value="${S.mail.every}"></label><label>Pobierz także starsze z ostatnich (dni)<input id="mDays" type="number" min="0" max="90" value="7"></label></div>
  <div class="bar"><button class="btn" id="mConnect">Połącz z Gmail i sprawdź teraz</button><button class="btn g" id="nPerm">Włącz powiadomienia na pulpicie</button></div>
  <p class="muted">Ostatnie sprawdzenie: ${S.mail.last?new Date(S.mail.last).toLocaleString('pl-PL'):'—'} · pobrane wiadomości: ${S.mail.seen.length}. Moduł tylko <b>czyta</b> pocztę (nie wysyła i nie usuwa). Każde CV z załącznikiem trafia do Kandydatów ze statusem „Nowe”, a Ty dostajesz alert z dźwiękiem. Poczta jest sprawdzana, gdy moduł jest otwarty (może być zminimalizowany).</p></div></div>
  <div class="card"><div class="hd or">☁ Kopia w chmurze (Google Drive klienta)</div><div class="bd">
- <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cOn" style="width:auto;display:inline" ${S.cloud.on?'checked':''}> Zapisuj kopię na moim Dysku Google</label>
+ <label class="chk"><input type="checkbox" id="cOn" ${S.cloud.on?'checked':''}> Zapisuj kopię na moim Dysku Google</label>
  <label>Co ile minut<input id="cEvery" type="number" min="5" max="1440" value="${S.cloud.every}"></label>
  <div class="bar"><button class="btn o" id="cNow">Połącz i zapisz teraz</button><button class="btn g" id="cRestore">Przywróć z Dysku Google</button></div>
  <p class="muted">Ostatnia kopia w chmurze: ${S.cloud.last?new Date(S.cloud.last).toLocaleString('pl-PL'):'—'}. Plik <code>CCTVG-Rekrutacja-kopia.json</code> trafia na Dysk Google klienta – moduł widzi tylko pliki, które sam utworzył.</p>
@@ -380,9 +381,9 @@ const lines=t=>String(t||'').split(/\n|;|•/).map(x=>x.replace(/^[-–*\s]+/,''
 const THEMES={czerwony:['#991b1b','#ea580c','#fff7ed'],granat:['#0f2a5c','#2563eb','#eff6ff'],zielony:['#065f46','#16a34a','#f0fdf4'],grafit:['#111827','#4b5563','#f3f4f6'],fiolet:['#4c1d95','#9333ea','#faf5ff']};
 function contact(){return{mail:S.firmEmail||USER.email,phone:S.firmPhone||'',firm:S.firm||'',city:S.firmCity||''}}
 function jobFacts(j){return[['📍','Miejsce',j.place||contact().city],['📄','Umowa',[j.contract,j.size].filter(Boolean).join(', ')],['💰','Wynagrodzenie',j.salary||'do uzgodnienia'],['⭐','Doświadczenie',j.exp],['👥','Liczba osób',j.count&&j.count!='1'?j.count:''],['📅','Aplikuj do',fmtDate(j.until)]].filter(f=>f[2])}
-function postingHTML(j,th,full){const [c1,c2,bg]=THEMES[th]||THEMES.czerwony;const C=contact();const L=(h,arr)=>arr.length?`<h3 style="color:${c1};margin:18px 0 8px">${h}</h3><ul style="margin:0;padding-left:20px;line-height:1.6">${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
- const body=`<div style="font-family:Segoe UI,system-ui,Arial;max-width:820px;margin:auto;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 10px 40px #0002">
- <div style="background:linear-gradient(120deg,${c1},${c2});color:#fff;padding:34px 34px 28px"><div style="opacity:.9;font-weight:700;letter-spacing:.5px">${esc(C.firm||'OFERTA PRACY')}</div><div style="font-size:13px;opacity:.85;margin-top:2px">Szukamy osoby na stanowisko</div><h1 style="margin:8px 0 0;font-size:38px;line-height:1.1">${esc(j.title)}</h1></div>
+function postingHTML(j,th,full){const d=typeof th==='object'?th:{c1:(THEMES[th]||THEMES.czerwony)[0],c2:(THEMES[th]||THEMES.czerwony)[1],bg:(THEMES[th]||THEMES.czerwony)[2],font:'Segoe UI, Arial, sans-serif',head:'Szukamy osoby na stanowisko'};const c1=d.c1,c2=d.c2,bg=d.bg;const C=contact();const L=(h,arr)=>arr.length?`<h3 style="color:${c1};margin:18px 0 8px">${h}</h3><ul style="margin:0;padding-left:20px;line-height:1.6">${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+ const body=`<div style="font-family:${d.font};max-width:820px;margin:auto;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 10px 40px #0002">
+ <div style="background:linear-gradient(120deg,${c1},${c2});color:#fff;padding:34px 34px 28px"><div style="opacity:.9;font-weight:700;letter-spacing:.5px">${esc(C.firm||'OFERTA PRACY')}</div><div style="font-size:13px;opacity:.85;margin-top:2px">${esc(d.head||"Szukamy osoby na stanowisko")}</div><h1 style="margin:8px 0 0;font-size:38px;line-height:1.1">${esc(j.title)}</h1></div>
  <div style="display:flex;flex-wrap:wrap;gap:10px;padding:20px 34px;background:${bg}">${jobFacts(j).map(f=>`<div style="background:#fff;border-radius:12px;padding:10px 14px;min-width:150px"><div style="font-size:12px;color:#6b7280">${f[0]} ${f[1]}</div><b>${esc(f[2])}</b></div>`).join('')}</div>
  <div style="padding:6px 34px 10px;color:#1f2937">${L('Twoje zadania',lines(j.desc))}${L('Czego oczekujemy',lines(j.skills))}${L('Oferujemy',lines(j.offer))}</div>
  <div style="margin:18px 34px 30px;padding:18px 20px;border-radius:14px;background:${bg};border-left:6px solid ${c2}"><b style="font-size:18px;color:${c1}">Aplikuj już dziś!</b><br>Wyślij CV na <b>${esc(C.mail)}</b> z tematem <b>„CV – ${esc(j.title)}”</b>${C.phone?`<br>lub zadzwoń: <b>${esc(C.phone)}</b>`:''}
@@ -392,43 +393,119 @@ function postingText(j,style){const C=contact();const f=jobFacts(j);
  if(style==='social')return`📢 ${C.firm?C.firm+' ':''}ZATRUDNI: ${j.title.toUpperCase()}\n\n${f.map(x=>x[0]+' '+x[1]+': '+x[2]).join('\n')}\n\n🛠 Twoje zadania:\n${lines(j.desc).map(x=>'✔ '+x).join('\n')}\n\n🎯 Czego oczekujemy:\n${lines(j.skills).map(x=>'✔ '+x).join('\n')}\n\n🎁 Oferujemy:\n${lines(j.offer).map(x=>'✔ '+x).join('\n')}\n\n📩 CV wyślij na: ${C.mail} (temat: „CV – ${j.title}”)${C.phone?'\n📞 Tel: '+C.phone:''}\n\n#praca #pracaodzaraz${j.place?' #praca'+j.place.replace(/\s+/g,''):''}`;
  return`${j.title}${C.firm?' – '+C.firm:''}\n\n${f.map(x=>x[1]+': '+x[2]).join('\n')}\n\nZakres obowiązków:\n${lines(j.desc).map(x=>'- '+x).join('\n')}\n\nWymagania:\n${lines(j.skills).map(x=>'- '+x).join('\n')}\n\nOferujemy:\n${lines(j.offer).map(x=>'- '+x).join('\n')}\n\nAplikuj: wyślij CV na adres ${C.mail} z tematem „CV – ${j.title}”.${C.phone?' Telefon: '+C.phone+'.':''}\n\nProsimy o dopisanie w CV klauzuli zgody na przetwarzanie danych osobowych w celu rekrutacji (RODO).`}
 const PORTALS=[['Facebook (grupy z pracą)','https://www.facebook.com/groups/feed/','social','Bezpłatnie · wklej tekst i dołącz grafikę PNG'],['OLX Praca','https://www.olx.pl/d/nowe-ogloszenie/','social','Wybierz kategorię „Praca”'],['Pracuj.pl','https://www.pracuj.pl/','formal','Płatne – zakładka dla pracodawców'],['Indeed','https://pl.indeed.com/','formal','Opublikuj ofertę pracy – pracodawcy'],['LinkedIn','https://www.linkedin.com/talent/post-a-job','formal','Bezpłatna lub promowana oferta'],['Praca.pl','https://www.praca.pl/','formal','Sekcja dla pracodawców'],['Powiatowy Urząd Pracy','https://psz.praca.gov.pl/','formal','Bezpłatna oferta w urzędzie pracy (PSZ)'],['Jooble / Aplikuj.pl','https://aplikuj.pl/','formal','Dodatkowy zasięg']];
-let stTheme='czerwony',stJob='';
-function jobStudio(id){stJob=id;const j=S.jobs.find(x=>x.id===id);if(!j)return;$('stTitle').textContent='Ogłoszenie: '+j.title;
- $('stBody').innerHTML=`<div class="grid" style="grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);align-items:start">
- <div><div class="bar">${Object.keys(THEMES).map(k=>`<button class="btn sm ${k===stTheme?'':'g'}" style="${k===stTheme?'background:'+THEMES[k][0]:''}" onclick="stTheme='${k}';jobStudio(stJob)">● ${k}</button>`).join('')}</div>
- <div style="background:${THEMES[stTheme][2]};padding:16px;border-radius:14px">${postingHTML(j,stTheme)}</div></div>
- <div><div class="card"><div class="hd">1. Pobierz gotowe ogłoszenie</div><div class="bd">
-  <button class="btn" style="width:100%;margin-bottom:8px" onclick="jobPNG()">🖼 Grafika PNG (Facebook / Instagram)</button>
-  <button class="btn o" style="width:100%;margin-bottom:8px" onclick="jobPage()">🌐 Strona ogłoszenia (HTML)</button>
-  <button class="btn g" style="width:100%;margin-bottom:8px" onclick="jobPrint()">🖨 Drukuj / zapisz PDF (na tablicę)</button>
-  <div class="bar"><button class="btn g sm" onclick="copyTxt('social')">📋 Tekst z emoji</button><button class="btn g sm" onclick="copyTxt('formal')">📋 Tekst formalny</button></div>
-  ${!S.firm||!S.firmPhone?'<p class="muted">Uzupełnij nazwę firmy i telefon w „Ustawienia i kopia” – pojawią się w ogłoszeniu.</p>':''}</div></div>
- <div class="card" style="margin-top:14px"><div class="hd or">2. Opublikuj na portalach</div><div class="bd"><p class="muted">Kliknięcie kopiuje treść ogłoszenia i otwiera portal – wklej (Ctrl+V) w formularzu.</p>
-  ${PORTALS.map((p,i)=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)"><div><b>${p[0]}</b><br><small class="muted">${p[3]}</small></div><button class="btn sm" onclick="toPortal(${i})">Kopiuj i otwórz</button></div>`).join('')}
-  <p class="muted" style="margin-top:10px">CV z ogłoszeń przyjdą na <b>${esc(contact().mail)}</b> – moduł sam je wyłapie (temat „CV – ${esc(j.title)}”).</p></div></div></div></div>`;
- if(!studio.open)studio.showModal()}
+
+/* ===== KREATOR GRAFIK I TEKSTÓW ===== */
+const FORMATS={post:['Post Facebook / Instagram 4:5',1080,1350],kwadrat:['Kwadrat 1:1',1080,1080],story:['Story / Reels 9:16',1080,1920],baner:['Baner / link FB 1.91:1',1200,628],a4:['Plakat A4 (druk)',1240,1754]};
+const LAYOUTS={nowoczesny:'Nowoczesny – karta',plakat:'Plakat – duży napis',minimal:'Minimalistyczny',podzielony:'Podzielony z ikoną',ramka:'Ramka / elegancki'};
+const FONTS={'Segoe UI, Arial, sans-serif':'Nowoczesna','"Arial Black", Arial, sans-serif':'Mocna','Georgia, "Times New Roman", serif':'Elegancka','"Trebuchet MS", Arial, sans-serif':'Przyjazna','Impact, "Arial Narrow", sans-serif':'Plakatowa','"Courier New", monospace':'Techniczna'};
+const HEADS=['ZATRUDNIMY','PRACA OD ZARAZ!','SZUKAMY CIEBIE!','DOŁĄCZ DO NAS','OFERTA PRACY','REKRUTUJEMY','MAMY DLA CIEBIE PRACĘ'];
+const ICONS=['🛡️','👮','🚚','📦','🏭','💼','💻','🛒','🔧','🏗️','🧹','🍳','🚗','📞','⭐','🔥'];
+const PATTERNS={kola:'Koła',paski:'Paski',kropki:'Kropki',fale:'Fale',brak:'Brak'};
+function defDesign(j){const t=(j.dept+' '+j.title).toLowerCase();const ic=/ochr|cctv|monit|dozor/.test(t)?'🛡️':/kierow|transp/.test(t)?'🚚':/magaz|logist/.test(t)?'📦':/produk/.test(t)?'🏭':/sprzed|sklep/.test(t)?'🛒':/it\b|informat|program/.test(t)?'💻':'💼';
+ return{layout:'nowoczesny',format:'post',c1:'#991b1b',c2:'#ea580c',bg:'#fff7ed',txt:'#111827',font:'Segoe UI, Arial, sans-serif',head:'ZATRUDNIMY',sub:'',icon:ic,pattern:'kola',show:{facts:true,offer:true,req:true,tasks:false,logo:true},cta:'Wyślij CV:'}}
+let stJob='',D=null,txtStyle='energia',txtSeed=0,logoImg=null;
 function curJob(){return S.jobs.find(x=>x.id===stJob)}
+async function getLogo(){if(!S.logo){logoImg=null;return}if(logoImg&&logoImg._src===S.logo)return;logoImg=await new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=S.logo});if(logoImg)logoImg._src=S.logo}
+function jobStudio(id){stJob=id;const j=curJob();if(!j)return;D=j.design=Object.assign(defDesign(j),j.design||{});D.show=Object.assign(defDesign(j).show,D.show||{});
+ $('stTitle').textContent='Kreator ogłoszenia: '+j.title;
+ const opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(Array.isArray(l)?l[0]:l)}</option>`).join('');
+ $('stBody').innerHTML=`<div class="grid" style="grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);align-items:start">
+ <div style="position:sticky;top:0"><div style="background:#e5e7eb;border-radius:14px;padding:14px;text-align:center"><canvas id="pv" style="max-width:100%;max-height:68vh;border-radius:10px;box-shadow:0 8px 30px #0003"></canvas></div>
+  <div class="bar" style="margin-top:10px;justify-content:center"><button class="btn" onclick="jobPNG()">⬇ Pobierz grafikę PNG</button><button class="btn o" onclick="jobPage()">🌐 Strona HTML</button><button class="btn g" onclick="jobPrint()">🖨 Druk / PDF</button><button class="btn g" onclick="allFormats()">⬇ Wszystkie formaty</button></div></div>
+ <div>
+ <div class="card"><div class="hd">🎨 Wygląd</div><div class="bd">
+  <div class="row"><label>Format<select id="dFormat">${opt(FORMATS,D.format)}</select></label><label>Układ<select id="dLayout">${opt(LAYOUTS,D.layout)}</select></label></div>
+  <p class="muted" style="margin:0 0 6px">Gotowe kolory:</p><div class="bar">${Object.entries(THEMES).map(([k,t])=>`<button class="btn sm" title="${k}" style="background:linear-gradient(120deg,${t[0]},${t[1]});width:42px;height:30px" onclick="setTheme('${k}')"></button>`).join('')}<button class="btn g sm" onclick="randomTheme()">🎲 Losuj</button></div>
+  <div class="row" style="grid-template-columns:repeat(4,1fr)"><label>Główny<input type="color" id="dC1" value="${D.c1}"></label><label>Akcent<input type="color" id="dC2" value="${D.c2}"></label><label>Tło karty<input type="color" id="dBg" value="${D.bg}"></label><label>Tekst<input type="color" id="dTxt" value="${D.txt}"></label></div>
+  <div class="row"><label>Czcionka<select id="dFont">${opt(FONTS,D.font)}</select></label><label>Wzór tła<select id="dPattern">${opt(PATTERNS,D.pattern)}</select></label></div>
+  <label>Nagłówek<input id="dHead" value="${esc(D.head)}" list="heads"></label><datalist id="heads">${HEADS.map(h=>`<option>${h}`).join('')}</datalist>
+  <label>Dopisek pod stanowiskiem (opcjonalnie)<input id="dSub" value="${esc(D.sub)}" placeholder="np. Praca od zaraz · Stalowa Wola"></label>
+  <p class="muted" style="margin:0 0 6px">Ikona:</p><div class="bar">${ICONS.map(ic=>`<button class="btn g sm" style="font-size:20px;${ic===D.icon?'outline:2px solid var(--red)':''}" onclick="D.icon='${ic}';redraw(true)">${ic}</button>`).join('')}<button class="btn g sm" onclick="D.icon='';redraw(true)">bez</button></div>
+  <p class="muted" style="margin:8px 0 6px">Pokaż na grafice:</p><div class="bar">${[['facts','Informacje'],['offer','Oferujemy'],['req','Wymagania'],['tasks','Zadania'],['logo','Logo']].map(([k,l])=>`<label class="chk"><input type="checkbox" data-show="${k}" ${D.show[k]?'checked':''}> ${l}</label>`).join('')}</div>
+  <label style="margin-top:10px">Logo firmy (PNG/JPG, zapisze się na stałe)<input type="file" id="dLogo" accept="image/*"></label>${S.logo?'<button class="btn d sm" onclick="S.logo=\'\';save();redraw(true)">Usuń logo</button>':''}
+ </div></div>
+ <div class="card" style="margin-top:14px"><div class="hd or">😀 Tekst na Facebooka (automatycznie z emoji)</div><div class="bd">
+  <div class="bar">${Object.entries(TXT_STYLES).map(([k,l])=>`<button class="btn sm ${k===txtStyle?'':'g'}" onclick="txtStyle='${k}';txtSeed=0;fbText()">${l}</button>`).join('')}</div>
+  <textarea id="fbTxt" style="width:100%;min-height:260px;padding:10px;border:1px solid #d6d9e2;border-radius:9px;font:14px/1.45 Segoe UI,system-ui"></textarea>
+  <div class="bar" style="margin-top:8px"><button class="btn" onclick="navigator.clipboard.writeText($('fbTxt').value).then(()=>toast('Skopiowano tekst'))">📋 Kopiuj</button><button class="btn g" onclick="txtSeed++;fbText()">🎲 Inna wersja</button><span class="muted" id="fbCnt"></span></div>
+ </div></div>
+ <div class="card" style="margin-top:14px"><div class="hd">📤 Opublikuj na portalach</div><div class="bd"><p class="muted">„Kopiuj i otwórz” kopiuje tekst (na Facebook/OLX – ten z emoji powyżej) i otwiera portal – wklej Ctrl+V i dołącz grafikę.</p>
+  ${PORTALS.map((p,i)=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)"><div><b>${p[0]}</b><br><small class="muted">${p[3]}</small></div><button class="btn sm" onclick="toPortal(${i})">Kopiuj i otwórz</button></div>`).join('')}
+  ${(j.posted||[]).length?`<p class="muted">Publikowano: ${[...new Set(j.posted.map(x=>x.p+' ('+fmtDate(x.d)+')'))].slice(-6).join(', ')}</p>`:''}
+ </div></div></div></div>`;
+ const bind=(id,k,ev='input')=>$(id).addEventListener(ev,e=>{D[k]=e.target.value;redraw()});
+ bind('dFormat','format','change');bind('dLayout','layout','change');bind('dC1','c1');bind('dC2','c2');bind('dBg','bg');bind('dTxt','txt');bind('dFont','font','change');bind('dPattern','pattern','change');bind('dHead','head');bind('dSub','sub');
+ document.querySelectorAll('[data-show]').forEach(c=>c.onchange=()=>{D.show[c.dataset.show]=c.checked;redraw()});
+ $('dLogo').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>2e6)return toast('Logo do 2 MB');const r=new FileReader();r.onload=()=>{S.logo=r.result;D.show.logo=true;save();redraw(true)};r.readAsDataURL(f)};
+ $('fbTxt').oninput=()=>$('fbCnt').textContent=$('fbTxt').value.length+' znaków';
+ fbText();redraw();if(!studio.open)studio.showModal()}
+function setTheme(k){const t=THEMES[k];D.c1=t[0];D.c2=t[1];D.bg=t[2];D.txt='#111827';redraw(true)}
+function randomTheme(){const h=Math.floor(Math.random()*360),h2=(h+25+Math.random()*40)%360;const hsl=(h,s,l)=>{l/=100;const a=s*Math.min(l,1-l)/100;const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};D.c1=hsl(h,70,28);D.c2=hsl(h2,80,48);D.bg=hsl(h,60,96);redraw(true)}
+let rdT=null;function redraw(rebuild){save();if(rebuild)return jobStudio(stJob);clearTimeout(rdT);rdT=setTimeout(async()=>{const cv=$('pv');if(!cv)return;await getLogo();const [,W,H]=FORMATS[D.format];cv.width=W;cv.height=H;drawPoster(cv.getContext('2d'),W,H,curJob(),D)},60)}
+
+function drawPoster(x,W,H,j,d){const C=contact();const k=W>H?H/700:(H/W>1.6?W/1080*1.18:Math.min(W,H*0.8)/1080);const many=H/W>1.6?6:4;const P=Math.round(60*k*(W>H?0.9:1));const font=d.font;const F=(sz,w)=>x.font=`${w||800} ${Math.round(sz*k)}px ${font}`;
+ const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect(X,Y,w,h,r*k)};
+ function wrap(t,X,Y,maxW,lh,maxL){t=String(t||'');const ws=t.split(' ');let l='',n=1;for(let i=0;i<ws.length;i++){const tt=l?l+' '+ws[i]:ws[i];if(x.measureText(tt).width>maxW&&l){if(n>=maxL){while(l&&x.measureText(l+'…').width>maxW)l=l.slice(0,-1);x.fillText(l+'…',X,Y);return Y+lh}x.fillText(l,X,Y);Y+=lh;n++;l=ws[i]}else l=tt}x.fillText(l,X,Y);return Y+lh}
+ function bg(){const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,d.c1);g.addColorStop(1,d.c2);x.fillStyle=g;x.fillRect(0,0,W,H);x.save();x.globalAlpha=.1;x.fillStyle='#fff';x.strokeStyle='#fff';
+  if(d.pattern==='kola'){x.beginPath();x.arc(W*.92,H*.08,300*k,0,7);x.fill();x.beginPath();x.arc(W*.05,H*.95,240*k,0,7);x.fill();x.beginPath();x.arc(W*.8,H*.75,120*k,0,7);x.fill()}
+  if(d.pattern==='paski'){x.lineWidth=40*k;for(let i=-H;i<W;i+=140*k){x.beginPath();x.moveTo(i,0);x.lineTo(i+H,H);x.stroke()}}
+  if(d.pattern==='kropki'){for(let yy=20*k;yy<H;yy+=46*k)for(let xx=20*k;xx<W;xx+=46*k){x.beginPath();x.arc(xx,yy,5*k,0,7);x.fill()}}
+  if(d.pattern==='fale'){x.lineWidth=14*k;for(let yy=H*.1;yy<H;yy+=120*k){x.beginPath();for(let xx=0;xx<=W;xx+=20)x.lineTo(xx,yy+Math.sin(xx/(90*k))*26*k);x.stroke()}}
+  x.restore()}
+ function logo(X,Y,mh){if(!(d.show.logo&&logoImg))return;const h=mh*k,w=Math.min(logoImg.width*h/logoImg.height,320*k);x.drawImage(logoImg,X-w,Y,w,w*logoImg.height/logoImg.width)}
+ const facts=jobFacts(j).slice(0,W>H?3:5),offer=lines(j.offer),req=lines(j.skills),tasks=lines(j.desc);
+ const sections=[];if(d.show.offer&&offer.length)sections.push(['Oferujemy',offer]);if(d.show.req&&req.length)sections.push(['Czego oczekujemy',req]);if(d.show.tasks&&tasks.length)sections.push(['Twoje zadania',tasks]);
+ function body(X,Y,maxW,bottom,col,acc,txt){x.textBaseline='alphabetic';
+  if(d.show.facts){for(const f of facts){if(Y>bottom-40*k)break;F(30,800);x.fillStyle=acc;const lab=f[1]+': ';x.fillText(lab,X,Y);x.fillStyle=txt;F(31,800);wrap(f[2],X+x.measureText(lab).width+8*k,Y,maxW-x.measureText(lab).width-8*k,40*k,1);Y+=50*k}Y+=14*k}
+  for(const [h,arr] of sections){if(Y>bottom-90*k)break;F(36,900);x.fillStyle=col;x.fillText(h+':',X,Y);Y+=50*k;F(29,500);
+   for(const o of arr.slice(0,many)){if(Y>bottom-30*k)break;x.fillStyle=acc;x.fillText('✔',X,Y);x.fillStyle=txt;F(29,500);Y=wrap(o,X+44*k,Y,maxW-44*k,38*k,2)+6*k}Y+=16*k}return Y}
+ function cta(X,Y,w,h,fill,col,txt){x.fillStyle=fill;rr(X,Y,w,h,24);x.fill();F(34,900);x.fillStyle=col;const l=d.cta||'Wyślij CV:';x.fillText(l,X+30*k,Y+h*.45);const lw=x.measureText(l).width+18*k;x.fillStyle=txt;F(32,800);wrap(C.mail,X+30*k+lw,Y+h*.45,w-60*k-lw,36*k,1);if(C.phone){F(28,500);x.fillStyle=txt;x.fillText('lub zadzwoń: '+C.phone,X+30*k,Y+h*.8)}}
+ x.textBaseline='alphabetic';const L=d.layout;
+ if(L==='nowoczesny'||L==='podzielony'){bg();let y=P+40*k;x.fillStyle='#fff';F(30,800);x.fillText((C.firm||'').toUpperCase(),P,y);logo(W-P,P-10*k,90);y+=70*k;
+  if(L==='podzielony'&&d.icon){F(150,400);x.fillText(d.icon,W>H?W*.5-P-150*k:W-P-170*k,W>H?H-P-40*k:y+130*k)}
+  F(48,900);x.fillText(d.head,P,y);y+=20*k;F(W>H?62:86,900);y=wrap(j.title,P,y+80*k,(W>H?W*.5-P*1.4:W-2*P)-(L==='podzielony'&&d.icon&&W<=H?190*k:0),(W>H?70:92)*k,W>H?2:3);
+  if(d.sub){F(32,600);x.globalAlpha=.92;y=wrap(d.sub,P,y,W-2*P,40*k,1);x.globalAlpha=1}
+  if(W>H){const cardX=W*.5;x.fillStyle='#fff';rr(cardX,P,W-cardX-P*.6,H-2*P,30);x.fill();body(cardX+36*k,P+70*k,W-cardX-P*.6-72*k,H-P-40*k,d.c1,d.c2,d.txt);F(26,800);x.fillStyle='#fff';x.fillText('CV: '+C.mail,P,H-P);if(C.phone)x.fillText('tel. '+C.phone,P,H-P-40*k);return}
+  const cy=y+10*k,ctaH=150*k;x.fillStyle='#fff';rr(P-10*k,cy,W-2*P+20*k,H-cy-P+10*k,36);x.fill();body(P+40*k,cy+70*k,W-2*P-80*k,H-P-ctaH-60*k,d.c1,d.c2,d.txt);cta(P+20*k,H-P-ctaH-20*k,W-2*P-40*k,ctaH,d.bg,d.c1,d.txt);return}
+ if(L==='plakat'){bg();let y=P+50*k;x.fillStyle='#fff';F(32,800);x.fillText((C.firm||'').toUpperCase(),P,y);logo(W-P,P-10*k,90);if(d.icon){F(110,400);x.fillText(d.icon,P,y+150*k);y+=150*k}
+  F(W>H?80:110,900);x.fillStyle='#fff';y=wrap(d.head,P,y+(W>H?100:140)*k,W-2*P,(W>H?88:118)*k,2);x.fillStyle=d.bg;F(W>H?56:72,900);y=wrap(j.title,P,y+10*k,W-2*P,80*k,2);
+  if(d.sub){F(34,600);x.fillStyle='#fff';y=wrap(d.sub,P,y,W-2*P,42*k,1)}y+=20*k;
+  let px=P;F(28,800);for(const f of facts.slice(0,3)){const t=f[0]+' '+f[2];const w=x.measureText(t).width+40*k;if(px+w>W-P){px=P;y+=70*k}if(y>H-260*k)break;x.fillStyle='rgba(255,255,255,.18)';rr(px,y,w,54*k,27);x.fill();x.fillStyle='#fff';x.fillText(t,px+20*k,y+37*k);px+=w+14*k}y+=100*k;
+  if(H>W*1.1&&d.show.offer&&offer.length){x.fillStyle='#fff';F(30,600);for(const o of offer.slice(0,H>1500?6:4)){if(y>H-280*k)break;x.fillText('✔  '+o,P,y);y+=50*k}}
+  x.fillStyle='#fff';rr(0,H-200*k,W,200*k,0);x.fill();F(40,900);x.fillStyle=d.c1;x.fillText(d.cta||'Wyślij CV:',P,H-118*k);x.fillStyle=d.txt;F(36,800);x.fillText(C.mail,P,H-66*k);if(C.phone){F(30,600);x.textAlign='right';x.fillText('☎ '+C.phone,W-P,H-118*k);x.textAlign='left'}return}
+ if(L==='minimal'){x.fillStyle=d.bg;x.fillRect(0,0,W,H);x.fillStyle=d.c1;x.fillRect(0,0,24*k,H);x.fillStyle=d.c2;x.fillRect(24*k,0,10*k,H);let X=P+40*k,y=P+40*k;
+  F(28,700);x.fillStyle=d.c2;x.fillText((C.firm||'OFERTA PRACY').toUpperCase(),X,y);logo(W-P,P-10*k,80);y+=80*k;F(44,900);x.fillStyle=d.c1;x.fillText(d.head+(d.icon?'  '+d.icon:''),X,y);
+  F(W>H?66:84,900);x.fillStyle=d.txt;y=wrap(j.title,X,y+90*k,W-X-P,92*k,2);if(d.sub){F(30,500);x.fillStyle=d.c2;y=wrap(d.sub,X,y,W-X-P,40*k,1)}
+  x.fillStyle=d.c2;x.fillRect(X,y,160*k,8*k);y+=70*k;body(X,y,W-X-P,H-P-170*k,d.c1,d.c2,d.txt);cta(X,H-P-150*k,W-X-P,140*k,'#fff',d.c1,d.txt);return}
+ if(L==='ramka'){x.fillStyle=d.bg;x.fillRect(0,0,W,H);x.strokeStyle=d.c1;x.lineWidth=18*k;x.strokeRect(30*k,30*k,W-60*k,H-60*k);x.strokeStyle=d.c2;x.lineWidth=4*k;x.strokeRect(62*k,62*k,W-124*k,H-124*k);
+  x.textAlign='center';let y=P+110*k;x.fillStyle=d.c2;F(28,700);x.fillText((C.firm||'').toUpperCase(),W/2,y);if(d.icon){F(90,400);x.fillText(d.icon,W/2,y+110*k);y+=110*k}
+  F(46,900);x.fillStyle=d.c1;x.fillText(d.head,W/2,y+80*k);F(W>H?64:82,900);x.fillStyle=d.txt;y=wrap(j.title,W/2,y+170*k,W-2*P-120*k,90*k,2);if(d.sub){F(30,500);x.fillStyle=d.c2;y=wrap(d.sub,W/2,y,W-2*P,40*k,1)}
+  if(W<=H){x.fillStyle=d.c2;x.fillRect(W/2-90*k,y,180*k,6*k)}y+=70*k;F(30,700);x.fillStyle=d.txt;if(d.show.facts&&W<=H)for(const f of facts){if(y>H-330*k)break;x.fillText(f[0]+' '+f[2],W/2,y);y+=50*k}
+  if(d.show.offer&&W<=H){y+=20*k;F(28,500);for(const o of offer.slice(0,many)){if(y>H-280*k)break;x.fillText('✔ '+o,W/2,y);y+=44*k}}
+  F(36,900);x.fillStyle=d.c1;x.fillText((d.cta||'Wyślij CV:')+' '+C.mail,W/2,H-P-120*k);if(C.phone){F(30,700);x.fillStyle=d.txt;x.fillText('☎ '+C.phone,W/2,H-P-70*k)}x.textAlign='left';return}}
+
+const TXT_STYLES={energia:'🔥 Energiczny',pro:'💼 Profesjonalny',krotki:'⚡ Krótki',lista:'📋 OLX / lista',luz:'😎 Na luzie'};
+function fbText(){const j=curJob(),C=contact();const r=a=>a[(txtSeed+a.length*7+txtStyle.length)%a.length];const f=jobFacts(j);const city=j.place||C.city;
+ const tag=t=>'#'+String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/gi,'l').replace(/[^A-Za-z0-9]/g,'');
+ const tags=['#praca','#pracaodzaraz',city&&tag('praca'+city),city&&tag(city),j.dept&&tag(j.dept),tag(j.title),'#rekrutacja','#ofertapracy','#zatrudnimy'].filter(Boolean).join(' ');
+ const B=r(['✅','✔️','👉','🔹','⭐','➡️']);const bl=arr=>arr.map(x=>B+' '+x).join('\n');const of=lines(j.offer),rq=lines(j.skills),ts=lines(j.desc);
+ const ic=(D&&D.icon)||'💼';const apply=`📩 Wyślij CV na: ${C.mail}\n✉️ W temacie wpisz: „CV – ${j.title}”${C.phone?`\n📞 Zadzwoń: ${C.phone}`:''}`;
+ const head=r([`🔥 PRACA OD ZARAZ! 🔥`,`📢 SZUKAMY CIEBIE! 📢`,`🚀 ZMIEŃ PRACĘ NA LEPSZĄ! 🚀`,`👋 DOŁĄCZ DO NASZEGO ZESPOŁU!`,`💥 MAMY DLA CIEBIE PRACĘ! 💥`]);
+ let t='';
+ if(txtStyle==='energia')t=`${head}\n\n${ic} ${C.firm?C.firm+' zatrudni':'Zatrudnimy'}: ${j.title.toUpperCase()}${city?'\n📍 '+city:''}\n\n${f.filter(x=>x[1]!=='Miejsce').map(x=>x[0]+' '+x[1]+': '+x[2]).join('\n')}\n\n🎁 CO OFERUJEMY?\n${bl(of)}\n\n🎯 KOGO SZUKAMY?\n${bl(rq)}\n\n${r(['⏰ Nie czekaj – liczba miejsc ograniczona!','💪 Nie musisz mieć doświadczenia – wszystkiego nauczymy!','🙌 Czekamy właśnie na Ciebie!'])}\n${apply}\n\n${r(['Udostępnij znajomym, którzy szukają pracy! 🙏','Oznacz kogoś, komu ta praca się przyda! 👇','Podaj dalej – może ktoś z Twoich znajomych szuka pracy! 🔁'])}\n\n${tags}`;
+ if(txtStyle==='pro')t=`${ic} Oferta pracy: ${j.title}${C.firm?' – '+C.firm:''}\n\n${f.map(x=>x[0]+' '+x[1]+': '+x[2]).join('\n')}\n\n📌 Zakres obowiązków:\n${ts.map(x=>'• '+x).join('\n')}\n\n📌 Wymagania:\n${rq.map(x=>'• '+x).join('\n')}\n\n📌 Oferujemy:\n${of.map(x=>'• '+x).join('\n')}\n\n${apply}\n\nℹ️ Prosimy o dopisanie w CV zgody na przetwarzanie danych osobowych w celu rekrutacji (RODO).\n\n${tags}`;
+ if(txtStyle==='krotki')t=`${head}\n${ic} ${j.title}${city?' – '+city:''}\n💰 ${j.salary||'atrakcyjne wynagrodzenie'} | 📄 ${j.contract||''}\n${of.slice(0,2).map(x=>B+' '+x).join('\n')}\n📩 CV: ${C.mail}${C.phone?' | 📞 '+C.phone:''}\n${tags.split(' ').slice(0,5).join(' ')}`;
+ if(txtStyle==='lista')t=`${j.title.toUpperCase()}${city?' – '+city.toUpperCase():''}\n\n${f.map(x=>x[1]+': '+x[2]).join('\n')}\n\n✅ OFERUJEMY:\n${of.map(x=>'- '+x).join('\n')}\n\n✅ OCZEKUJEMY:\n${rq.map(x=>'- '+x).join('\n')}\n\n✅ OBOWIĄZKI:\n${ts.map(x=>'- '+x).join('\n')}\n\nAPLIKUJ: CV na ${C.mail} (temat: „CV – ${j.title}”)${C.phone?'\nTelefon: '+C.phone:''}`;
+ if(txtStyle==='luz')t=`${r(['Hej! 👋','Siema! 😎','Cześć! ✌️'])} Szukasz roboty${city?' – '+city:''}? 🤔\n\nMamy wolne miejsce na stanowisku ${ic} ${j.title}!\n\n${of.slice(0,4).map((x,i)=>['😉','👌','🤝','💸','☕'][(i+txtSeed)%5]+' '+x).join('\n')}\n${j.salary?'\n💰 Kasa: '+j.salary:''}\n\nBrzmi dobrze? 😄 Napisz do nas!\n${apply}\n\n${tags}`;
+ $('fbTxt').value=t;$('fbCnt').textContent=t.length+' znaków'}
 function copyTxt(st){navigator.clipboard.writeText(postingText(curJob(),st)).then(()=>toast('Skopiowano treść ogłoszenia'))}
-function toPortal(i){const p=PORTALS[i];navigator.clipboard.writeText(postingText(curJob(),p[2])).catch(()=>{});open(p[1],'_blank','noopener');toast('Skopiowano – wklej w '+p[0]);const j=curJob();(j.posted=j.posted||[]).push({p:p[0],d:today()});save()}
+function toPortal(i){const p=PORTALS[i];const t=p[2]==='social'&&$('fbTxt')?$('fbTxt').value:postingText(curJob(),p[2]);navigator.clipboard.writeText(t).catch(()=>{});open(p[1],'_blank','noopener');toast('Skopiowano – wklej w '+p[0]);const j=curJob();(j.posted=j.posted||[]).push({p:p[0],d:today()});save()}
 const slug=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'ogloszenie';
-function jobPage(){const j=curJob();download(postingHTML(j,stTheme,true),'praca-'+slug(j.title)+'.html','text/html')}
-function jobPrint(){const j=curJob();const w=open('','_blank');if(!w)return toast('Zezwól na wyskakujące okna');w.document.write(postingHTML(j,stTheme,true).replace('</body>','<script>setTimeout(()=>print(),400)<\/script></body>'));w.document.close()}
-function jobPNG(){const j=curJob(),C=contact();const [c1,c2,bg]=THEMES[stTheme];const W=1080,H=1350,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
- const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,c1);g.addColorStop(1,c2);x.fillStyle=g;x.fillRect(0,0,W,H);
- x.fillStyle='rgba(255,255,255,.08)';x.beginPath();x.arc(W-80,120,260,0,7);x.fill();x.beginPath();x.arc(60,H-60,200,0,7);x.fill();
- const F=(sz,b)=>x.font=`${b?'800':'500'} ${sz}px Segoe UI, Arial, sans-serif`;
- function wrap(t,X,Y,maxW,lh,maxL=3){const words=String(t).split(' ');let l='',n=0;for(const w of words){const tt=l?l+' '+w:w;if(x.measureText(tt).width>maxW&&l){x.fillText(l,X,Y);Y+=lh;l=w;if(++n>=maxL-1){l=words.slice(words.indexOf(w)).join(' ');if(x.measureText(l).width>maxW){while(x.measureText(l+'…').width>maxW)l=l.slice(0,-1);l+='…'}break}}else l=tt}x.fillText(l,X,Y);return Y+lh}
- x.fillStyle='#fff';F(34,1);x.fillText((C.firm||'OFERTA PRACY').toUpperCase(),70,110);F(46,1);x.fillText('ZATRUDNIMY',70,190);
- F(84,1);let y=wrap(j.title,70,290,W-140,92,3);
- x.fillStyle='#fff';x.beginPath();x.roundRect(50,y-20,W-100,H-y-30,36);x.fill();y+=50;
- x.fillStyle='#111827';F(32,0);
- for(const f of jobFacts(j).slice(0,5)){x.fillStyle=c2;F(30,1);x.fillText(f[1]+':',100,y);x.fillStyle='#111827';F(32,1);wrap(f[2],100+x.measureText(f[1]+':  ').width+10,y,W-320,40,1);y+=54}
- y+=10;x.fillStyle=c1;F(36,1);x.fillText('Oferujemy:',100,y);y+=52;x.fillStyle='#374151';F(30,0);
- for(const o of lines(j.offer).slice(0,4)){x.fillStyle=c2;x.fillText('✔',100,y);x.fillStyle='#374151';y=wrap(o,145,y,W-260,40,2)+6;if(y>H-260)break}
- if(y<H-420&&lines(j.skills).length){y+=14;x.fillStyle=c1;F(36,1);x.fillText('Czego oczekujemy:',100,y);y+=52;F(30,0);for(const o of lines(j.skills).slice(0,3)){x.fillStyle=c2;x.fillText('•',104,y);x.fillStyle='#374151';y=wrap(o,145,y,W-260,40,2)+6;if(y>H-290)break}}
- x.fillStyle=bg;x.beginPath();x.roundRect(80,H-230,W-160,150,26);x.fill();x.fillStyle=c1;F(36,1);x.fillText('Wyślij CV:',115,H-170);F(36,1);x.fillStyle='#111827';wrap(C.mail,320,H-170,W-440,40,1);
- if(C.phone){F(32,0);x.fillStyle='#374151';x.fillText('lub zadzwoń: '+C.phone,115,H-115)}
- cv.toBlob(b=>download(b,'praca-'+slug(j.title)+'.png'),'image/png')}
+function jobPage(){const j=curJob();download(postingHTML(j,D,true),'praca-'+slug(j.title)+'.html','text/html')}
+function jobPrint(){const j=curJob();const w=open('','_blank');if(!w)return toast('Zezwól na wyskakujące okna');w.document.write(postingHTML(j,D,true).replace('</body>','<script>setTimeout(()=>print(),400)<\/script></body>'));w.document.close()}
+async function renderFormat(fmt){await getLogo();const [,W,H]=FORMATS[fmt];const cv=document.createElement('canvas');cv.width=W;cv.height=H;drawPoster(cv.getContext('2d'),W,H,curJob(),D);return new Promise(ok=>cv.toBlob(ok,'image/png'))}
+async function jobPNG(){const b=await renderFormat(D.format);download(b,'praca-'+slug(curJob().title)+'-'+D.format+'.png')}
+async function allFormats(){for(const f of Object.keys(FORMATS)){const b=await renderFormat(f);download(b,'praca-'+slug(curJob().title)+'-'+f+'.png');await new Promise(r=>setTimeout(r,350))}toast('Pobrano wszystkie formaty')}
 
 /* ===== Pomocnicze ===== */
 function download(content,name,type){const u=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}
