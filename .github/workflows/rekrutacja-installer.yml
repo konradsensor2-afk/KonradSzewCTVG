@@ -16,6 +16,13 @@ jobs:
         run: |
           python scripts/make-rekrutacja-demo.py
           Copy-Item rekrutacja/demo.html installer/rekrutacja/demo.html
+      - name: Program EXE (C#)
+        shell: pwsh
+        working-directory: installer/rekrutacja
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:winexe /optimize+ /codepage:65001 /win32icon:CCTVG-Rekrutacja.ico /reference:System.Windows.Forms.dll "/out:CCTVG Rekrutacja.exe" Launcher.cs
+          if (-not (Test-Path "CCTVG Rekrutacja.exe")) { throw "Brak EXE" }
       - name: Inno Setup
         shell: pwsh
         run: |
@@ -36,4 +43,5 @@ jobs:
           files: |
             installer/rekrutacja/Output/CCTVG-Rekrutacja-Setup.exe
             installer/rekrutacja/Output/CCTVG-Rekrutacja-DEMO-Setup.exe
+            installer/rekrutacja/CCTVG Rekrutacja.exe
           make_latest: false

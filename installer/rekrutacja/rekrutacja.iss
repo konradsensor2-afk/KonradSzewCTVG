@@ -21,7 +21,7 @@ PrivilegesRequired=lowest
 OutputDir=Output
 OutputBaseFilename=CCTVG-Rekrutacja-Setup
 SetupIconFile=CCTVG-Rekrutacja.ico
-UninstallDisplayIcon={app}\CCTVG-Rekrutacja.ico
+UninstallDisplayIcon={app}\CCTVG Rekrutacja.exe
 UninstallDisplayName={#AppName}
 WizardStyle=modern
 WizardImageFile=wizard-big.bmp,wizard-big-2x.bmp
@@ -46,16 +46,19 @@ Name: "desktopicon"; Description: "Utwórz skrót na pulpicie"; GroupDescription
 Name: "demoicon"; Description: "Dodaj skrót do wersji DEMO na pulpicie"; GroupDescription: "Skróty:"; Flags: unchecked
 
 [Files]
-Source: "Uruchom.vbs"; DestDir: "{app}"; Flags: ignoreversion
+Source: "CCTVG Rekrutacja.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "CCTVG-Rekrutacja.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "demo.html"; DestDir: "{app}"; Flags: ignoreversion
 
+[InstallDelete]
+Type: files; Name: "{app}\Uruchom.vbs"
+
 [Icons]
-Name: "{autoprograms}\CCTVG\{#AppName}"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\Uruchom.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\CCTVG-Rekrutacja.ico"; Comment: "Panel rekrutera CCTVG"
-Name: "{autoprograms}\CCTVG\Moduł Rekrutacja – DEMO"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\Uruchom.vbs"" demo"; WorkingDir: "{app}"; IconFilename: "{app}\CCTVG-Rekrutacja.ico"; Comment: "Wersja demonstracyjna – tylko podgląd"
+Name: "{autoprograms}\CCTVG\{#AppName}"; Filename: "{app}\CCTVG Rekrutacja.exe"; WorkingDir: "{app}"; IconFilename: "{app}\CCTVG-Rekrutacja.ico"; Comment: "Panel rekrutera CCTVG"
+Name: "{autoprograms}\CCTVG\Moduł Rekrutacja – DEMO"; Filename: "{app}\CCTVG Rekrutacja.exe"; Parameters: "demo"; WorkingDir: "{app}"; IconFilename: "{app}\CCTVG-Rekrutacja.ico"; Comment: "Wersja demonstracyjna – tylko podgląd"
 Name: "{autoprograms}\CCTVG\Kup licencję – Moduł Rekrutacja"; Filename: "https://konradszewcctvg.org/program.html?p=cctvg1"
-Name: "{autodesktop}\{#AppName}"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\Uruchom.vbs"""; WorkingDir: "{app}"; IconFilename: "{app}\CCTVG-Rekrutacja.ico"; Tasks: desktopicon
-Name: "{autodesktop}\Moduł Rekrutacja – DEMO"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\Uruchom.vbs"" demo"; WorkingDir: "{app}"; IconFilename: "{app}\CCTVG-Rekrutacja.ico"; Tasks: demoicon
+Name: "{autodesktop}\{#AppName}"; Filename: "{app}\CCTVG Rekrutacja.exe"; WorkingDir: "{app}"; IconFilename: "{app}\CCTVG-Rekrutacja.ico"; Tasks: desktopicon
+Name: "{autodesktop}\Moduł Rekrutacja – DEMO"; Filename: "{app}\CCTVG Rekrutacja.exe"; Parameters: "demo"; WorkingDir: "{app}"; IconFilename: "{app}\CCTVG-Rekrutacja.ico"; Tasks: demoicon
 
 [Run]
-Filename: "{sys}\wscript.exe"; Parameters: """{app}\Uruchom.vbs"""; Description: "Uruchom {#AppName}"; Flags: postinstall nowait skipifsilent
+Filename: "{app}\CCTVG Rekrutacja.exe"; Description: "Uruchom {#AppName}"; Flags: postinstall nowait skipifsilent
