@@ -32,7 +32,7 @@ const api="https://kssagkxicloqifejauvf.supabase.co/functions/v1/cctvg-shop-chec
 const slug=new URLSearchParams(location.search).get("p")||"";
 const $=id=>document.getElementById(id),status=$("status");
 if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug)){status.textContent="Nie wybrano programu. Wróć do sklepu.";return;}
-if(slug==="cctvg"){location.replace("/igi.html"+location.hash);return;}
+if(slug==="cctvg"){location.replace("/igi.html"+location.search+location.hash);return;}
 const pln=v=>Number(v).toLocaleString("pl-PL",{style:"currency",currency:"PLN"});
 let ready=false;const buttons=[];
 const enable=s=>{ready=s;buttons.forEach(b=>b.disabled=!s);};
