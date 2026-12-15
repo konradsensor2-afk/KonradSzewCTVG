@@ -1,0 +1,26 @@
+name: Instalator Modul Rekrutacja
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['installer/rekrutacja/**', 'rekrutacja/index.html', 'scripts/make-rekrutacja-demo.py', '.github/workflows/rekrutacja-installer.yml']
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Demo do instalatora
+        shell: pwsh
+        run: |
+          python scripts/make-rekrutacja-demo.py
+          Copy-Item rekrutacja/demo.html installer/rekrutacja/demo.html
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc installer/rekrutacja/rekrutacja.iss
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CCTVG-Rekrutacja-Setup
+          path: installer/rekrutacja/Output/CCTVG-Rekrutacja-Setup.exe
