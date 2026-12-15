@@ -1,0 +1,48 @@
+import {list,issueSignedToken,presignUrl} from '@vercel/blob';
+// Pobieranie instalatora CCTVG I.G.I z prywatnego magazynu Vercel Blob.
+// Klucz CD KEY sprawdza Supabase (cctvg-download-v1, tryb blob-verify), dopiero potem powstaje podpisany link na 15 min.
+// Wydawany jest najnowszy plik EXE wgrany w CCTVG Studio jako produkt "cctvg" (installers/cctvg/<wersja>/...).
+const licenseUrl='https://kssagkxicloqifejauvf.supabase.co/functions/v1/cctvg-download-v1';
+const product='cctvg';
+const prefix='installers/cctvg/';
+const pathRe=/^installers\/cctvg\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}\/[a-zA-Z0-9][a-zA-Z0-9._-]{0,159}\.exe$/i;
+const hostRe=/^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/i;
+async function newest(){
+ let cursor,all=[];
+ for(let i=0;i<10;i++){
+  const page=await list({prefix,limit:1000,...(cursor?{cursor}:{})});
+  all.push(...page.blobs);
+  if(!page.hasMore)break;cursor=page.cursor;
+ }
+ const ok=all.filter(x=>pathRe.test(x.pathname)&&!x.pathname.includes('..')&&x.size>1024&&hostRe.test(new URL(x.url).hostname));
+ ok.sort((a,b)=>new Date(b.uploadedAt)-new Date(a.uploadedAt));
+ return ok[0]||null;
+}
+export default async function handler(req,res){
+ res.setHeader('Cache-Control','no-store');
+ let stage='request';
+ try{
+  if(req.method==='GET'){
+   const item=await newest();
+   return res.status(200).json({ready:!!item,...(item?{version:item.pathname.split('/')[2],size_mb:+(item.size/1048576).toFixed(2),uploaded_at:item.uploadedAt}:{})});
+  }
+  if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({ok:false,error:'Niedozwolona metoda'});}
+  const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
+  if(typeof body?.key!=='string'||body.key.length<8||body.key.length>160)return res.status(400).json({ok:false,error:'Wpisz poprawny CD KEY'});
+  stage='find-installer';
+  const item=await newest();
+  if(!item)return res.status(503).json({ok:false,error:'Instalator I.G.I nie został jeszcze wgrany. Skontaktuj się z CCTVG: 731 263 588.'});
+  stage='license-verification';
+  const response=await fetch(licenseUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product,key:body.key,mode:'blob-verify'}),signal:AbortSignal.timeout(10000)});
+  const data=await response.json();
+  if(!response.ok||data.ok!==true||data.blob_verified!==true)return res.status(response.ok?403:response.status).json({ok:false,error:data.error||'Brak aktywnej licencji'});
+  const validUntil=Date.now()+900000;
+  stage='issue-token';
+  const token=await issueSignedToken({pathname:item.pathname,operations:['get'],validUntil:validUntil+60000});
+  stage='sign-url';
+  const {presignedUrl}=await presignUrl(token,{pathname:item.pathname,operation:'get',access:'private',validUntil});
+  const u=new URL(presignedUrl);
+  if(u.protocol!=='https:'||!hostRe.test(u.hostname)||!u.searchParams.has('vercel-blob-signature'))throw Error('Unexpected signed URL');
+  return res.status(200).json({ok:true,url:u.href,expires_in:900});
+ }catch(e){console.error('IGI download failure',stage,e?.name);return res.status(503).json({ok:false,error:'Instalator chwilowo niedostępny'});}
+}
