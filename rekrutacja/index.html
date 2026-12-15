@@ -45,6 +45,14 @@ dialog{border:0;border-radius:16px;padding:0;width:min(720px,94vw);box-shadow:0 
  <p id="loginMsg" class="muted" role="status"></p>
 </section>
 
+<section id="licView" class="login" hidden>
+ <div class="logo">R</div><h1 style="margin:0">Aktywacja licencji</h1><p class="muted" id="licWho"></p>
+ <p>Wpisz klucz <b>CD KEY</b>, który przyszedł e-mailem po zakupie.</p>
+ <form id="licForm"><input id="licKey" required minlength="8" maxlength="160" autocomplete="off" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" style="width:100%;padding:13px;border:1px solid #d6d9e2;border-radius:10px;font:16px monospace;text-align:center;text-transform:uppercase"><button class="btn" style="width:100%;margin-top:10px;padding:13px">Aktywuj</button></form>
+ <p id="licMsg" role="status" style="font-weight:700;color:#b91c1c"></p>
+ <div class="bar" style="justify-content:center"><a class="btn o" href="/program.html?p=cctvg1">Kup licencję – BLIK / karta</a><button class="btn g" type="button" id="licLogout">Wyloguj</button></div>
+ <p class="muted">Dane z poprzedniej pracy zostają na tym komputerze i wrócą po aktywacji.</p>
+</section>
 <div id="appView" hidden>
 <header><div class="brand"><div class="logo">R</div><div><b>Moduł Rekrutacja</b><small id="firmName">Panel rekrutera</small></div></div>
 <div class="who"><button id="installBtn" hidden>⬇ Zainstaluj na komputerze</button><img id="avatar" alt="" hidden><span id="userName"></span><button id="logoutBtn">Wyloguj</button></div></header>
@@ -109,8 +117,7 @@ async function googleLogin(){$('loginMsg').textContent='Otwieram logowanie Googl
   error_callback:e=>err(Error(e.type==='popup_closed'?'Okno logowania zamknięte':'Google: '+(e.message||e.type)))});c.requestAccessToken({prompt:'select_account'})});
  const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+tok}});if(!r.ok)throw Error('Nie udało się pobrać danych konta Google');
  const u=await r.json();USER={id:'g:'+u.sub,email:u.email,name:u.name||u.email,avatar:u.picture||''};localStorage.setItem('rek_user',JSON.stringify(USER));
- await load();await folderInit();$('userName').textContent=USER.name;$('avatar').hidden=!USER.avatar;if(USER.avatar)$('avatar').src=USER.avatar;
- $('loginView').hidden=true;$('appView').hidden=false;render();schedule();autoSave();if(S.mail.on)mailPoll(false)}
+ await openApp()}
 async function finishLogin(){return false}
 
 /* ===== Widoki ===== */
@@ -236,7 +243,7 @@ function ustawienia(){const fs='showDirectoryPicker' in window;
  $('v-ustawienia').innerHTML=`<div class="grid g2"><div class="card"><div class="hd">Firma</div><div class="bd"><label>Nazwa firmy (w e-mailach i ogłoszeniach)<input id="firm" value="${esc(S.firm)}"></label>
  <div class="row"><label>E-mail na CV (do ogłoszeń)<input id="firmEmail" type="email" value="${esc(S.firmEmail||USER.email)}"></label><label>Telefon<input id="firmPhone" value="${esc(S.firmPhone)}"></label></div>
  <label>Miasto / adres firmy<input id="firmCity" value="${esc(S.firmCity)}"></label><button class="btn" id="firmSave">Zapisz</button>
- <p class="muted" style="margin-top:16px">Zalogowano jako <b>${esc(USER.email)}</b>. Każde konto Google ma na tym komputerze osobne dane.</p></div></div>
+ ${licInfo()}<p class="muted" style="margin-top:16px">Zalogowano jako <b>${esc(USER.email)}</b>. Każde konto Google ma na tym komputerze osobne dane.</p></div></div>
  <div class="card"><div class="hd or">Gdzie są zapisane dane?</div><div class="bd"><div class="note ok">Wszystko jest zapisane <b>tylko na tym komputerze</b> (w bazie przeglądarki/aplikacji). Nic nie trafia na serwer.</div>
  ${fs?`<p><b>Automatyczny zapis do folderu na dysku:</b> ${dirHandle?'włączony – folder „'+esc(dirHandle.name)+'” (plik <code>rekrutacja-dane.json</code> + folder <code>CV</code>)':'wyłączony'}</p>
  <div class="bar"><button class="btn" id="pickDir">${dirHandle?'Zmień folder':'Wybierz folder na dysku'}</button>${dirHandle?'<button class="btn g" id="syncDir">Zapisz teraz</button><button class="btn d" id="offDir">Wyłącz</button>':''}</div>
@@ -507,6 +514,30 @@ async function renderFormat(fmt){await getLogo();const [,W,H]=FORMATS[fmt];const
 async function jobPNG(){const b=await renderFormat(D.format);download(b,'praca-'+slug(curJob().title)+'-'+D.format+'.png')}
 async function allFormats(){for(const f of Object.keys(FORMATS)){const b=await renderFormat(f);download(b,'praca-'+slug(curJob().title)+'-'+f+'.png');await new Promise(r=>setTimeout(r,350))}toast('Pobrano wszystkie formaty')}
 
+
+/* ===== Licencja (CD KEY) ===== */
+const LIC_API='https://kssagkxicloqifejauvf.supabase.co/functions/v1/validate-license',PRODUCT='cctvg1',GRACE=72*3600e3;
+function devId(){let d=localStorage.getItem('rek_dev');if(!d||d.length<32){d=Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('rek_dev',d)}return d}
+const licKey=()=>'rek_lic:'+USER.id;
+function getLic(){try{return JSON.parse(localStorage.getItem(licKey())||'null')}catch{return null}}
+async function checkLic(key){const r=await fetch(LIC_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({license_key:key.trim().toUpperCase(),product_code:PRODUCT,device_id:devId(),device_name:('Rekrutacja · '+USER.email).slice(0,120)})});
+ let d={};try{d=await r.json()}catch{}if(r.status>=500)throw Error('server');return d}
+async function licGate(){const L=getLic();
+ if(L&&L.key){try{const d=await checkLic(L.key);if(d.valid){localStorage.setItem(licKey(),JSON.stringify({key:L.key,exp:d.expires_at||null,ok:Date.now()}));return true}
+   localStorage.removeItem(licKey());showLic(d.message||'Licencja wygasła lub została wyłączona.');return false}
+  catch{if(Date.now()-(L.ok||0)<GRACE)return true;showLic('Brak połączenia z serwerem licencji od ponad 72 godzin. Połącz się z internetem.');return false}}
+ showLic('');return false}
+function showLic(msg){$('appView').hidden=true;$('loginView').hidden=true;$('licView').hidden=false;$('licWho').textContent=USER.name+' · '+USER.email;$('licMsg').textContent=msg;timers.forEach(clearInterval)}
+$('licForm').onsubmit=async e=>{e.preventDefault();const k=$('licKey').value.trim().toUpperCase();$('licMsg').textContent='Sprawdzanie klucza…';
+ try{const d=await checkLic(k);if(!d.valid){$('licMsg').textContent=d.message||'Klucz nieprawidłowy.';return}
+  localStorage.setItem(licKey(),JSON.stringify({key:k,exp:d.expires_at||null,ok:Date.now()}));$('licView').hidden=true;await openApp(true)}catch{$('licMsg').textContent='Brak połączenia z serwerem licencji. Spróbuj ponownie.'}};
+$('licLogout').onclick=()=>$('logoutBtn').click();
+async function openApp(skipGate){if(!skipGate&&!await licGate())return;
+ await load();await folderInit();$('userName').textContent=USER.name;$('avatar').hidden=!USER.avatar;if(USER.avatar)$('avatar').src=USER.avatar;
+ $('licView').hidden=true;$('loginView').hidden=true;$('appView').hidden=false;render();schedule();autoSave();if(S.mail.on)mailPoll(false);if(S.cloud.on&&Date.now()-S.cloud.last>S.cloud.every*60000)cloudSave(false);
+ clearInterval(window._licT);window._licT=setInterval(()=>licGate(),6*3600e3)}
+function licInfo(){const L=getLic();if(!L)return'';return`<p class="muted">Licencja: klucz ••••${esc(L.key.slice(-4))} · ${L.exp?'ważna do <b>'+new Date(L.exp).toLocaleDateString('pl-PL')+'</b>':'<b>bezterminowa</b>'} · sprawdzono ${new Date(L.ok).toLocaleString('pl-PL')}</p><button class="btn g sm" onclick="localStorage.removeItem(licKey());showLic('Wpisz nowy klucz.')">Zmień klucz</button> <a class="btn o sm" href="/program.html?p=cctvg1">Przedłuż licencję</a>`}
+
 /* ===== Pomocnicze ===== */
 function download(content,name,type){const u=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}
 function confirmBox(t){return confirm(t)}
@@ -515,7 +546,7 @@ function openDlg(title,html,onSubmit){$('dlgTitle').textContent=title;$('dlgForm
 $('dlgForm').addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(e.target);dlg.close();try{await dlgSubmit(fd)}catch(err){toast(err.message)}});
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
 $('googleBtn').onclick=()=>googleLogin().catch(e=>$('loginMsg').textContent=e.message);
-$('logoutBtn').onclick=()=>{autoSave();timers.forEach(clearInterval);gTok={};sessionStorage.removeItem('rek_gtok');localStorage.removeItem('rek_user');USER=null;S=null;$('appView').hidden=true;$('loginView').hidden=false;$('loginMsg').textContent='Wylogowano. Dane zostały na tym komputerze.'};
+$('logoutBtn').onclick=()=>{autoSave();timers.forEach(clearInterval);gTok={};sessionStorage.removeItem('rek_gtok');localStorage.removeItem('rek_user');USER=null;S=null;$('appView').hidden=true;$('licView').hidden=true;$('loginView').hidden=false;$('loginMsg').textContent='Wylogowano. Dane zostały na tym komputerze.'};
 let installEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;$('installBtn').hidden=false});
 $('installBtn').onclick=async()=>{if(!installEv)return;installEv.prompt();await installEv.userChoice;installEv=null;$('installBtn').hidden=true};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/rekrutacja/sw.js',{scope:'/rekrutacja/'}).catch(()=>{});
@@ -524,6 +555,5 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/rekrutacja/sw
  try{await finishLogin()}catch(e){$('loginMsg').textContent=e.message}
  if(!USER){try{USER=JSON.parse(localStorage.getItem('rek_user')||'null')}catch{}}
  if(!USER){$('loginView').hidden=false;return}
- await load();await folderInit();$('userName').textContent=USER.name;if(USER.avatar){$('avatar').src=USER.avatar;$('avatar').hidden=false}
- $('loginView').hidden=true;$('appView').hidden=false;render();schedule();autoSave();if(S.mail.on)mailPoll(false);if(S.cloud.on&&Date.now()-S.cloud.last>S.cloud.every*60000)cloudSave(false)})();
+ await openApp()})();
 </script></body></html>
