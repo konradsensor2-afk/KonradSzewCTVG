@@ -29,6 +29,7 @@ table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;colo
 dialog{border:0;border-radius:16px;padding:0;width:min(720px,94vw);box-shadow:0 20px 60px #0004}dialog::backdrop{background:#0006}dialog .hd{background:linear-gradient(110deg,#b91c1c,#dc2626);color:#fff;padding:14px 18px;font-weight:800;display:flex;justify-content:space-between}dialog .hd button{background:none;border:0;color:#fff;font-size:20px}dialog form{padding:18px}
 .login{max-width:460px;margin:8vh auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;text-align:center}.login .logo{margin:0 auto 12px;width:64px;height:64px;font-size:32px;background:linear-gradient(110deg,#b91c1c,#ea580c);color:#fff}
 .gbtn{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;padding:13px;border:1px solid #d6d9e2;border-radius:11px;background:#fff;font-weight:800;font-size:16px;margin-top:18px}
+.badge{background:#fff;color:var(--red);border-radius:99px;padding:0 7px;margin-left:6px;font-size:12px}#tabs button.on .badge{background:#fff}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#202534;color:#fff;padding:11px 18px;border-radius:10px;z-index:50}
 .bars div{display:flex;align-items:center;gap:8px;margin:7px 0}.bars span{width:130px;font-size:13px}.bars i{display:block;height:14px;background:linear-gradient(90deg,#b91c1c,#f97316);border-radius:6px}
 @media print{header,nav,.bar,.btn,.noprint{display:none!important}body{background:#fff}.card{border:0}}
@@ -47,7 +48,7 @@ dialog{border:0;border-radius:16px;padding:0;width:min(720px,94vw);box-shadow:0 
 <header><div class="brand"><div class="logo">R</div><div><b>Moduł Rekrutacja</b><small id="firmName">Panel rekrutera</small></div></div>
 <div class="who"><button id="installBtn" hidden>⬇ Zainstaluj na komputerze</button><img id="avatar" alt="" hidden><span id="userName"></span><button id="logoutBtn">Wyloguj</button></div></header>
 <main>
-<div id="folderNote" class="note" hidden></div>
+<div id="statusBar" class="muted" style="margin:-4px 0 12px;display:flex;gap:16px;flex-wrap:wrap"></div><div id="mailNote" class="note" hidden></div><div id="folderNote" class="note" hidden></div>
 <nav class="tabs" id="tabs">
  <button data-t="pulpit" class="on">Pulpit</button><button data-t="ogloszenia">Ogłoszenia</button><button data-t="kandydaci">Kandydaci / CV</button><button data-t="harmonogram">Harmonogram</button><button data-t="emaile">E-maile</button><button data-t="raporty">Raporty</button><button data-t="ustawienia">Ustawienia i kopia</button>
 </nav>
@@ -76,13 +77,13 @@ const dbGet=(s,k)=>tx(s,'readonly',st=>st.get(k)),dbPut=(s,k,v)=>tx(s,'readwrite
 function dbKeys(s){return tx(s,'readonly',st=>st.getAllKeys())}
 
 let USER=null,S=null,saveTimer=null,dirHandle=null;
-function blank(){return{firm:'',jobs:[],cands:[],ints:[],sent:[],templates:{
+function blank(){return{firm:'',jobs:[],cands:[],ints:[],sent:[],mail:{on:false,query:'has:attachment {filename:pdf filename:doc filename:docx filename:odt filename:rtf} -in:sent -in:chats -in:spam',every:1,since:0,seen:[],last:0,newCount:0},cloud:{on:false,every:30,fileId:'',last:0},templates:{
  zaproszenie:{t:'Zaproszenie na rozmowę – {stanowisko}',b:'Dzień dobry {imie},\n\ndziękujemy za przesłanie CV na stanowisko {stanowisko}. Zapraszamy na rozmowę {data} o godz. {godzina}{miejsce}.\n\nProsimy o potwierdzenie obecności.\n\nPozdrawiamy\n{firma}'},
  odmowa:{t:'Rekrutacja – {stanowisko}',b:'Dzień dobry {imie},\n\ndziękujemy za udział w rekrutacji na stanowisko {stanowisko}. Tym razem zdecydowaliśmy się na innego kandydata. Zachowamy Pana/Pani CV i odezwiemy się przy kolejnych naborach.\n\nPozdrawiamy\n{firma}'},
  oferta:{t:'Propozycja zatrudnienia – {stanowisko}',b:'Dzień dobry {imie},\n\nz przyjemnością przedstawiamy propozycję zatrudnienia na stanowisku {stanowisko}. Prosimy o kontakt w celu ustalenia szczegółów i daty rozpoczęcia pracy.\n\nPozdrawiamy\n{firma}'},
  potwierdzenie:{t:'Otrzymaliśmy Pana/Pani CV – {stanowisko}',b:'Dzień dobry {imie},\n\npotwierdzamy otrzymanie CV na stanowisko {stanowisko}. Skontaktujemy się po analizie zgłoszeń.\n\nPozdrawiamy\n{firma}'}}}}
-async function load(){S=Object.assign(blank(),await dbGet('state','u:'+USER.id)||{});}
-function save(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{await dbPut('state','u:'+USER.id,S);await folderSync()},250)}
+async function load(){const b=blank();S=Object.assign(b,await dbGet('state','u:'+USER.id)||{});S.mail=Object.assign(b.mail,S.mail);S.cloud=Object.assign(b.cloud,S.cloud);}
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{await dbPut('state','u:'+USER.id,S);lastAuto=Date.now();await folderSync();statusBar()},250)}
 
 /* ===== Zapis do wybranego folderu na dysku (Chrome / Edge) ===== */
 async function folderInit(){dirHandle=await dbGet('handles','dir:'+USER.id)||null;await folderNote()}
@@ -149,10 +150,10 @@ function jobPreview(id){const j=S.jobs.find(x=>x.id===id);const w=open('','_blan
  w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(j.title)}</title><body style="font:16px system-ui;max-width:760px;margin:30px auto;padding:0 20px"><p style="color:#b91c1c;font-weight:800">${esc(S.firm||'Oferta pracy')}</p><h1>${esc(j.title)}</h1><p><b>Miejsce:</b> ${esc(j.place)} · <b>Dział:</b> ${esc(j.dept)}<br><b>Umowa:</b> ${esc(j.contract)}, ${esc(j.size)} · <b>Wynagrodzenie:</b> ${esc(j.salary||'do uzgodnienia')}<br><b>Doświadczenie:</b> ${esc(j.exp)}${j.until?' · <b>Aplikuj do:</b> '+fmtDate(j.until):''}</p><h3>Zakres obowiązków</h3><p style="white-space:pre-wrap">${esc(j.desc)}</p><h3>Wymagania</h3><p style="white-space:pre-wrap">${esc(j.skills)}</p><h3>Oferujemy</h3><p style="white-space:pre-wrap">${esc(j.offer)}</p><button onclick="print()">Drukuj / zapisz PDF</button></body>`);w.document.close()}
 
 let cq='',cs='',cj='';
-function kandydaci(){const list=S.cands.filter(c=>(!cs||c.status===cs)&&(!cj||c.job===cj)&&(!cq||(c.name+' '+c.email+' '+c.phone+' '+jobName(c.job)+' '+(c.notes||'')).toLowerCase().includes(cq.toLowerCase()))).slice().reverse();
+function kandydaci(){if(S.cands.some(c=>c.unseen)){setTimeout(()=>{S.cands.forEach(c=>{if(c.unseen){c.unseen=false;c.wasNew=true}});S.mail.newCount=0;try{navigator.setAppBadge?.(0)}catch{}save();statusBar()},4000)}const list=S.cands.filter(c=>(!cs||c.status===cs)&&(!cj||c.job===cj)&&(!cq||(c.name+' '+c.email+' '+c.phone+' '+jobName(c.job)+' '+(c.notes||'')).toLowerCase().includes(cq.toLowerCase()))).slice().reverse();
  $('v-kandydaci').innerHTML=`<div class="bar"><input id="cq" placeholder="Szukaj kandydata, e-maila, stanowiska…" value="${esc(cq)}"><select id="cs"><option value="">Wszystkie statusy</option>${STATUSES.map(s=>`<option ${s===cs?'selected':''}>${s}</option>`)}</select><select id="cj"><option value="">Wszystkie stanowiska</option>${S.jobs.map(j=>`<option value="${j.id}" ${j.id===cj?'selected':''}>${esc(j.title)}</option>`)}</select><button class="btn" onclick="candDlg()">+ Dodaj kandydata / CV</button></div>
  <div class="card"><div class="hd">Kandydaci (${list.length})</div>${list.length?`<table><tr><th>Kandydat</th><th>Stanowisko</th><th>Data CV</th><th>Ocena</th><th>CV</th><th>Status</th><th></th></tr>
- ${list.map(c=>`<tr><td><b>${esc(c.name)}</b><br><small>${esc(c.email)} ${esc(c.phone)}</small></td><td>${esc(jobName(c.job))}<br><small>${esc(c.source)}</small></td><td>${fmtDate(c.date)}</td><td class="stars">${'★'.repeat(+c.rating||0)}${'☆'.repeat(5-(+c.rating||0))}</td>
+ ${list.map(c=>`<tr style="${c.unseen?'background:#fff7ed':''}"><td>${c.unseen?'<span class="pill">NOWE</span> ':''}${c.fromMail?'✉ ':''}<b>${esc(c.name)}</b><br><small>${esc(c.email)} ${esc(c.phone)}</small></td><td>${esc(jobName(c.job))}<br><small>${esc(c.source)}</small></td><td>${fmtDate(c.date)}</td><td class="stars">${'★'.repeat(+c.rating||0)}${'☆'.repeat(5-(+c.rating||0))}</td>
  <td>${(c.files||[]).map(f=>`<button class="btn g sm" onclick="openFile('${f.id}')">📄 ${esc(f.name.slice(0,22))}</button>`).join(' ')||'<small>brak</small>'}</td>
  <td><select onchange="setStatus('${c.id}',this.value)">${STATUSES.map(s=>`<option ${s===c.status?'selected':''}>${s}</option>`)}</select></td>
  <td><button class="btn g sm" onclick="candDlg('${c.id}')">Edytuj</button> <button class="btn g sm" onclick="intDlg(null,'${c.id}')">Rozmowa</button> <button class="btn g sm" onclick="mailFor('${c.id}')">E-mail</button> <button class="btn d sm" onclick="candDel('${c.id}')">Usuń</button></td></tr>`).join('')}</table>`:'<div class="empty">Brak kandydatów</div>'}</div>`;
@@ -238,18 +239,120 @@ function ustawienia(){const fs='showDirectoryPicker' in window;
  <div class="bar"><button class="btn" id="pickDir">${dirHandle?'Zmień folder':'Wybierz folder na dysku'}</button>${dirHandle?'<button class="btn g" id="syncDir">Zapisz teraz</button><button class="btn d" id="offDir">Wyłącz</button>':''}</div>
  <p class="muted">Np. folder w Dokumentach lub na dysku zewnętrznym. Po każdej zmianie dane i pliki CV zapisują się tam same.</p>`:'<p class="muted">Zapis do folderu działa w Chrome i Edge. W tej przeglądarce użyj kopii do pliku.</p>'}
  <div class="bar"><button class="btn o" id="expBtn">⬇ Pobierz pełną kopię (z plikami CV)</button><button class="btn g" id="impBtn">⬆ Wczytaj kopię</button></div>
- <hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><button class="btn d" id="wipe">Usuń wszystkie dane z tego komputera</button></div></div></div>`;
+ <hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><button class="btn d" id="wipe">Usuń wszystkie dane z tego komputera</button></div></div>
+ <div class="card"><div class="hd">✉ Poczta z CV (Gmail) – automatyczne pobieranie</div><div class="bd">
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="mOn" style="width:auto;display:inline" ${S.mail.on?'checked':''}> Pobieraj CV z mojej skrzynki Gmail (${esc(USER.email)})</label>
+ <label>Które wiadomości (wyszukiwanie Gmail)<input id="mQ" value="${esc(S.mail.query)}"></label>
+ <div class="row"><label>Sprawdzaj co (minut)<input id="mEvery" type="number" min="1" max="60" value="${S.mail.every}"></label><label>Pobierz także starsze z ostatnich (dni)<input id="mDays" type="number" min="0" max="90" value="7"></label></div>
+ <div class="bar"><button class="btn" id="mConnect">Połącz z Gmail i sprawdź teraz</button><button class="btn g" id="nPerm">Włącz powiadomienia na pulpicie</button></div>
+ <p class="muted">Ostatnie sprawdzenie: ${S.mail.last?new Date(S.mail.last).toLocaleString('pl-PL'):'—'} · pobrane wiadomości: ${S.mail.seen.length}. Moduł tylko <b>czyta</b> pocztę (nie wysyła i nie usuwa). Każde CV z załącznikiem trafia do Kandydatów ze statusem „Nowe”, a Ty dostajesz alert z dźwiękiem. Poczta jest sprawdzana, gdy moduł jest otwarty (może być zminimalizowany).</p></div></div>
+ <div class="card"><div class="hd or">☁ Kopia w chmurze (Google Drive klienta)</div><div class="bd">
+ <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cOn" style="width:auto;display:inline" ${S.cloud.on?'checked':''}> Zapisuj kopię na moim Dysku Google</label>
+ <label>Co ile minut<input id="cEvery" type="number" min="5" max="1440" value="${S.cloud.every}"></label>
+ <div class="bar"><button class="btn o" id="cNow">Połącz i zapisz teraz</button><button class="btn g" id="cRestore">Przywróć z Dysku Google</button></div>
+ <p class="muted">Ostatnia kopia w chmurze: ${S.cloud.last?new Date(S.cloud.last).toLocaleString('pl-PL'):'—'}. Plik <code>CCTVG-Rekrutacja-kopia.json</code> trafia na Dysk Google klienta – moduł widzi tylko pliki, które sam utworzył.</p>
+ <details><summary class="muted">Zaawansowane</summary><label>Google Client ID<input id="gcid" value="${esc(gcid())}"></label></details></div></div></div>`;
+ $('mOn').onchange=e=>{S.mail.on=e.target.checked;if(S.mail.on&&!S.mail.since)S.mail.since=Date.now()-(+$('mDays').value||0)*864e5;save();schedule();if(S.mail.on)mailPoll(true).catch(err=>toast(err.message))};
+ $('mQ').onchange=e=>{S.mail.query=e.target.value.trim()||blank().mail.query;save()};$('mEvery').onchange=e=>{S.mail.every=Math.max(1,+e.target.value||1);save();schedule()};
+ $('mConnect').onclick=()=>{S.mail.on=true;if(!S.mail.since)S.mail.since=Date.now()-(+$('mDays').value||0)*864e5;save();schedule();mailPoll(true).then(()=>ustawienia()).catch(err=>toast(err.message))};
+ $('nPerm').onclick=async()=>{if(!('Notification' in window))return toast('Brak powiadomień w tej przeglądarce');const r=await Notification.requestPermission();toast(r==='granted'?'Powiadomienia włączone':'Powiadomienia zablokowane');if(r==='granted')notify('Powiadomienia działają','Tak będą wyglądać alerty o nowych CV.')};
+ $('cOn').onchange=e=>{S.cloud.on=e.target.checked;save();schedule();if(S.cloud.on)cloudSave(true).then(()=>ustawienia()).catch(err=>toast(err.message))};
+ $('cEvery').onchange=e=>{S.cloud.every=Math.max(5,+e.target.value||30);save();schedule()};
+ $('cNow').onclick=()=>{S.cloud.on=true;save();schedule();cloudSave(true).then(()=>{ustawienia();toast('Kopia zapisana na Dysku Google')}).catch(err=>toast(err.message))};
+ $('cRestore').onclick=()=>cloudRestore().catch(err=>toast(err.message));
+ $('gcid').onchange=e=>{localStorage.setItem('rek_gcid',e.target.value.trim());gTok={};toast('Zapisano Client ID')};
  $('firmSave').onclick=()=>{S.firm=$('firm').value.trim();save();render();toast('Zapisano')};
  if(fs){$('pickDir').onclick=async()=>{try{dirHandle=await showDirectoryPicker({id:'cctvg-rek',mode:'readwrite',startIn:'documents'});await dbPut('handles','dir:'+USER.id,dirHandle);await folderSync(true);ustawienia();toast('Dane zapisane w folderze '+dirHandle.name)}catch(e){if(e.name!=='AbortError')toast(e.message)}};
   if(dirHandle){$('syncDir').onclick=async()=>{await folderSync(true);toast('Zapisano do folderu')};$('offDir').onclick=async()=>{dirHandle=null;await dbDel('handles','dir:'+USER.id);ustawienia()}}}
  $('expBtn').onclick=exportAll;$('impBtn').onclick=()=>$('importFile').click();
  $('wipe').onclick=async()=>{if(!confirmBox('Na pewno usunąć WSZYSTKIE ogłoszenia, kandydatów i pliki CV z tego komputera? Tego nie da się cofnąć.'))return;for(const c of S.cands)for(const f of c.files||[])await dbDel('files',f.id);S=blank();await dbPut('state','u:'+USER.id,S);render();toast('Dane usunięte')}}
-async function exportAll(){const files={};for(const c of S.cands)for(const f of c.files||[]){const r=await dbGet('files',f.id);if(r)files[f.id]={name:r.name,type:r.type,data:await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(r.blob)})}}
- download(JSON.stringify({app:'CCTVG Rekrutacja',version:1,saved:new Date().toISOString(),user:USER.email,data:S,files}),'rekrutacja-kopia-'+today()+'.json','application/json')}
+async function buildBackup(){const files={};for(const c of S.cands)for(const f of c.files||[]){const r=await dbGet('files',f.id);if(r)files[f.id]={name:r.name,type:r.type,data:await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(r.blob)})}}
+ return{app:'CCTVG Rekrutacja',version:1,saved:new Date().toISOString(),user:USER.email,data:S,files}}
+async function exportAll(){download(JSON.stringify(await buildBackup()),'rekrutacja-kopia-'+today()+'.json','application/json')}
+async function restoreBackup(j){if(j.app!=='CCTVG Rekrutacja'||!j.data)throw Error('To nie jest kopia Modułu Rekrutacja');for(const [id,v] of Object.entries(j.files||{})){const b=await (await fetch(v.data)).blob();await dbPut('files',id,{uid:USER.id,name:v.name,type:v.type,blob:b})}const keep={mail:S.mail,cloud:S.cloud};S=Object.assign(blank(),j.data,keep);await dbPut('state','u:'+USER.id,S);render()}
 $('importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='CCTVG Rekrutacja'||!j.data)throw Error('To nie jest kopia Modułu Rekrutacja');
  if(!confirmBox('Wczytać kopię z '+new Date(j.saved).toLocaleString('pl-PL')+'? Obecne dane zostaną zastąpione.'))return;
- for(const [id,v] of Object.entries(j.files||{})){const b=await (await fetch(v.data)).blob();await dbPut('files',id,{uid:USER.id,name:v.name,type:v.type,blob:b})}
- S=Object.assign(blank(),j.data);save();render();toast('Kopia wczytana')}catch(err){toast(err.message)}};
+ await restoreBackup(j);toast('Kopia wczytana')}catch(err){toast(err.message)}};
+
+
+/* ===== Google: Gmail (CV z poczty) i Dysk Google (kopia) – tokeny tylko w tej karcie ===== */
+const GCID_DEFAULT='543933192776-fh4as7u1omsnk9es8f3mbqmtm19tbr4a.apps.googleusercontent.com';
+const gcid=()=>localStorage.getItem('rek_gcid')||GCID_DEFAULT;
+const SCOPES={gmail:'https://www.googleapis.com/auth/gmail.readonly',drive:'https://www.googleapis.com/auth/drive.file'};
+let gTok={};try{gTok=JSON.parse(sessionStorage.getItem('rek_gtok')||'{}')}catch{}
+function loadGIS(){return new Promise((ok,err)=>{if(window.google?.accounts?.oauth2)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>err(Error('Nie można połączyć z Google'));document.head.append(s)})}
+async function gToken(kind,interactive){const t=gTok[kind];if(t&&t.exp>Date.now()+60000)return t.token;if(!interactive)return null;await loadGIS();
+ return new Promise((ok,err)=>{const c=google.accounts.oauth2.initTokenClient({client_id:gcid(),scope:SCOPES[kind],login_hint:USER.email,
+  callback:r=>{if(r.error)return err(Error('Google: '+(r.error_description||r.error)));gTok[kind]={token:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000};sessionStorage.setItem('rek_gtok',JSON.stringify(gTok));hideNeed(kind);ok(r.access_token)},
+  error_callback:e=>err(Error(e.type==='popup_closed'?'Okno Google zamknięte':'Google: '+(e.message||e.type)))});c.requestAccessToken({prompt:''})})}
+async function gapi(url,tok,opt={}){const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+tok,...(opt.headers||{})}});if(r.status===401){throw Object.assign(Error('Połączenie z Google wygasło'),{auth:true})}if(!r.ok)throw Error('Google '+r.status+': '+(await r.text()).slice(0,200));return opt.raw?r:r.json()}
+const need={gmail:false,drive:false};
+function needAuth(kind){delete gTok[kind];sessionStorage.setItem('rek_gtok',JSON.stringify(gTok));if(need[kind])return;need[kind]=true;
+ const n=$('mailNote');n.hidden=false;n.innerHTML=(need.gmail?'Połączenie z pocztą Gmail wygasło – nowe CV nie są pobierane. ':'')+(need.drive?'Połączenie z Dyskiem Google wygasło – kopia w chmurze wstrzymana. ':'')+'<button class="btn sm" id="reconn">Połącz ponownie</button>';
+ $('reconn').onclick=async()=>{try{if(need.gmail){await gToken('gmail',true);await mailPoll()}if(need.drive){await gToken('drive',true);await cloudSave()}}catch(e){toast(e.message)}};
+ notify('Moduł Rekrutacja','Kliknij „Połącz ponownie”, aby dalej pobierać CV z poczty.')}
+function hideNeed(kind){need[kind]=false;if(!need.gmail&&!need.drive)$('mailNote').hidden=true}
+
+function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');const bin=atob(s);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a}
+function b64text(s){try{return new TextDecoder().decode(b64u(s))}catch{return''}}
+function parts(p,out=[]){if(!p)return out;if(p.filename&&p.body?.attachmentId)out.push(p);(p.parts||[]).forEach(x=>parts(x,out));return out}
+function plain(p){if(!p)return'';if(p.mimeType==='text/plain'&&p.body?.data)return b64text(p.body.data);for(const x of p.parts||[]){const t=plain(x);if(t)return t}return''}
+const CVEXT=/\.(pdf|docx?|odt|rtf|txt|jpe?g|png)$/i;
+let polling=false;
+async function mailPoll(interactive){if(!S.mail.on||polling)return;polling=true;try{
+ const tok=await gToken('gmail',interactive);if(!tok){needAuth('gmail');return}
+ const since=S.mail.since?' after:'+Math.floor(S.mail.since/1000):'';
+ const list=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=30&q='+encodeURIComponent(S.mail.query+since),tok);
+ const fresh=[];
+ for(const m of (list.messages||[]).reverse()){if(S.mail.seen.includes(m.id))continue;
+  const msg=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+m.id+'?format=full',tok);
+  S.mail.seen.push(m.id);if(S.mail.seen.length>2000)S.mail.seen=S.mail.seen.slice(-1500);
+  const H=n=>(msg.payload.headers.find(h=>h.name.toLowerCase()===n)||{}).value||'';
+  const from=H('from'),subj=H('subject');const em=(from.match(/<([^>]+)>/)||[,from])[1].trim().toLowerCase();let nm=from.replace(/<[^>]*>/,'').replace(/"/g,'').trim();if(!nm||nm.includes('@'))nm=em.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  const att=parts(msg.payload).filter(p=>CVEXT.test(p.filename)&&(p.body.size||0)<=25*1048576);if(!att.length)continue;
+  const sl=(subj+' '+(msg.snippet||'')).toLowerCase();const job=S.jobs.find(j=>j.status==='aktywne'&&j.title&&sl.includes(j.title.toLowerCase()))||(S.jobs.filter(j=>j.status==='aktywne').length===1?S.jobs.find(j=>j.status==='aktywne'):null);
+  let c=S.cands.find(x=>x.email&&x.email.toLowerCase()===em);const isNew=!c;
+  if(!c){c={id:uid(),name:nm,email:em,phone:'',job:job?job.id:'',source:'E-mail',date:today(),status:'Nowe',rating:0,files:[],notes:('Temat: '+subj+'\n'+plain(msg.payload).slice(0,1500)).trim(),history:[],fromMail:true,unseen:true};S.cands.push(c)}
+  else{c.status=['Odrzucony','Zatrudniony'].includes(c.status)?c.status:'Nowe';c.unseen=true}
+  (c.history=c.history||[]).push({d:new Date().toISOString(),t:'CV z e-maila: '+subj});
+  for(const p of att){const a=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+m.id+'/attachments/'+p.body.attachmentId,tok);const fid=uid();
+   await dbPut('files',fid,{uid:USER.id,name:p.filename,type:p.mimeType||'application/octet-stream',blob:new Blob([b64u(a.data)],{type:p.mimeType||'application/octet-stream'})});(c.files=c.files||[]).push({id:fid,name:p.filename,size:p.body.size||0})}
+  fresh.push({c,subj,isNew})}
+ S.mail.last=Date.now();
+ if(fresh.length){S.mail.newCount=(S.mail.newCount||0)+fresh.length;await dbPut('state','u:'+USER.id,S);await folderSync();beep();
+  notify(fresh.length===1?'Nowe CV: '+fresh[0].c.name:'Nowe CV: '+fresh.length,fresh.map(f=>f.c.name+' – '+(jobName(f.c.job)!=='—'?jobName(f.c.job):f.subj)).join('\n').slice(0,300));
+  toast((fresh.length===1?'Nowe CV od ':'Nowe CV: ')+fresh.map(f=>f.c.name).join(', '));render()}else save();
+ statusBar();
+ }catch(e){if(e.auth)needAuth('gmail');else{console.warn(e);if(interactive)throw e}}finally{polling=false}}
+
+async function cloudSave(interactive){if(!S.cloud.on)return;try{const tok=await gToken('drive',interactive);if(!tok){needAuth('drive');return}
+ const body=JSON.stringify(await buildBackup());const meta={name:'CCTVG-Rekrutacja-kopia.json',mimeType:'application/json',description:'Kopia Modułu Rekrutacja CCTVG – '+USER.email};
+ const bnd='cctvg'+uid();const mp=`--${bnd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(S.cloud.fileId?{description:meta.description}:meta)}\r\n--${bnd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bnd}--`;
+ const send=id=>gapi('https://www.googleapis.com/upload/drive/v3/files'+(id?'/'+id:'')+'?uploadType=multipart&fields=id',tok,{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+bnd},body:mp});
+ let r;try{r=await send(S.cloud.fileId)}catch(e){if(e.auth)throw e;if(S.cloud.fileId){S.cloud.fileId='';r=await send('')}else throw e}
+ S.cloud.fileId=r.id;S.cloud.last=Date.now();await dbPut('state','u:'+USER.id,S);statusBar()
+ }catch(e){if(e.auth)needAuth('drive');else{console.warn(e);if(interactive)throw e}}}
+async function cloudRestore(){const tok=await gToken('drive',true);let id=S.cloud.fileId;
+ if(!id){const l=await gapi('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("name='CCTVG-Rekrutacja-kopia.json' and trashed=false")+'&orderBy=modifiedTime desc&fields=files(id,modifiedTime)',tok);if(!l.files?.length)throw Error('Brak kopii na Dysku Google');id=l.files[0].id}
+ const j=await gapi('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',tok);
+ if(!confirmBox('Przywrócić kopię z Dysku Google z '+new Date(j.saved).toLocaleString('pl-PL')+'? Obecne dane na tym komputerze zostaną zastąpione.'))return;
+ await restoreBackup(j);S.cloud.fileId=id;save();toast('Przywrócono z Dysku Google')}
+
+/* ===== Alerty ===== */
+function notify(title,body){try{if('Notification' in window&&Notification.permission==='granted'){const n=new Notification(title,{body,icon:'/rekrutacja/icon-192.png',tag:'cctvg-rek-'+Date.now()});n.onclick=()=>{focus();show('kandydaci');n.close()}}}catch{}
+ try{navigator.setAppBadge?.(S?.mail?.newCount||0)}catch{}}
+function beep(){try{const a=new AudioContext();[0,.18].forEach((t,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=i?1046:784;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.18,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.16);o.start(a.currentTime+t);o.stop(a.currentTime+t+.17)})}catch{}}
+
+/* ===== Auto-zapis co 30 s, poczta i chmura wg ustawień ===== */
+let lastAuto=0,timers=[];
+async function autoSave(){if(!USER||!S)return;await dbPut('state','u:'+USER.id,S);await folderSync();lastAuto=Date.now();statusBar()}
+function schedule(){timers.forEach(clearInterval);timers=[setInterval(autoSave,30000)];
+ if(S.mail.on)timers.push(setInterval(()=>mailPoll(false),Math.max(1,S.mail.every)*60000));
+ if(S.cloud.on)timers.push(setInterval(()=>cloudSave(false),Math.max(5,S.cloud.every)*60000));statusBar()}
+function statusBar(){const t=d=>d?new Date(d).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';
+ $('statusBar').innerHTML=`<span>💾 Auto-zapis co 30 s: <b>${t(lastAuto)}</b>${dirHandle?' (+ folder „'+esc(dirHandle.name)+'”)':''}</span><span>✉ Poczta: ${S.mail.on?'sprawdzono <b>'+t(S.mail.last)+'</b>':'wyłączona'}</span><span>☁ Chmura: ${S.cloud.on?'<b>'+t(S.cloud.last)+'</b>':'wyłączona'}</span>`;
+ const kb=document.querySelector('#tabs [data-t=kandydaci]');const n=S.cands.filter(c=>c.unseen).length;kb.innerHTML='Kandydaci / CV'+(n?`<span class="badge">${n} nowe</span>`:'');document.title=(n?'('+n+') ':'')+'CCTVG Moduł Rekrutacja'}
+addEventListener('beforeunload',()=>{if(S&&USER)dbPut('state','u:'+USER.id,S)});
 
 /* ===== Pomocnicze ===== */
 function download(content,name,type){const u=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}
@@ -259,7 +362,7 @@ function openDlg(title,html,onSubmit){$('dlgTitle').textContent=title;$('dlgForm
 $('dlgForm').addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(e.target);dlg.close();try{await dlgSubmit(fd)}catch(err){toast(err.message)}});
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
 $('googleBtn').onclick=()=>googleLogin().catch(e=>$('loginMsg').textContent=e.message);
-$('logoutBtn').onclick=()=>{localStorage.removeItem('rek_user');USER=null;S=null;$('appView').hidden=true;$('loginView').hidden=false;$('loginMsg').textContent='Wylogowano. Dane zostały na tym komputerze.'};
+$('logoutBtn').onclick=()=>{autoSave();timers.forEach(clearInterval);gTok={};sessionStorage.removeItem('rek_gtok');localStorage.removeItem('rek_user');USER=null;S=null;$('appView').hidden=true;$('loginView').hidden=false;$('loginMsg').textContent='Wylogowano. Dane zostały na tym komputerze.'};
 let installEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;$('installBtn').hidden=false});
 $('installBtn').onclick=async()=>{if(!installEv)return;installEv.prompt();await installEv.userChoice;installEv=null;$('installBtn').hidden=true};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/rekrutacja/sw.js',{scope:'/rekrutacja/'}).catch(()=>{});
@@ -269,5 +372,5 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/rekrutacja/sw
  if(!USER){try{USER=JSON.parse(localStorage.getItem('rek_user')||'null')}catch{}}
  if(!USER){$('loginView').hidden=false;return}
  await load();await folderInit();$('userName').textContent=USER.name;if(USER.avatar){$('avatar').src=USER.avatar;$('avatar').hidden=false}
- $('loginView').hidden=true;$('appView').hidden=false;render()})();
+ $('loginView').hidden=true;$('appView').hidden=false;render();schedule();autoSave();if(S.mail.on)mailPoll(false);if(S.cloud.on&&Date.now()-S.cloud.last>S.cloud.every*60000)cloudSave(false)})();
 </script></body></html>
