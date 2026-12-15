@@ -1,7 +1,7 @@
 import { upload } from '@vercel/blob/client';
 const el=id=>document.getElementById(id);
 const form=el('installer-form'),status=el('installer-status'),bar=el('installer-progress'),submit=el('installer-submit'),list=el('installer-list'),more=el('installer-more');
-let cursor, busy=false;
+let cursor, busy=false, storage='blob';
 function auth(){if(typeof token!=='string'||!token)throw Error('Zaloguj się jako administrator');return {Authorization:'Bearer '+token};}
 async function refresh(append=false){
  const headers=auth();
@@ -9,14 +9,22 @@ async function refresh(append=false){
  const response=await fetch(u,{headers,cache:'no-store'});
  if(!response.ok)throw Error('Nie można odczytać magazynu ('+response.status+')');
  const data=await response.json();
+ storage=data.storage||'blob';
  if(!append)list.replaceChildren();
+ if(!append&&storage==='r2'){const info=document.createElement('p');info.className='hint';info.textContent='Magazyn: Cloudflare R2 · zajęte '+data.total_mb+' MB z 10 240 MB darmowych.';list.append(info);}
  for(const item of data.blobs){
   const row=document.createElement('article');
   const h=document.createElement('strong');h.textContent=item.pathname;
   const p=document.createElement('p');p.textContent=(item.size/1048576).toFixed(2)+' MB · '+new Date(item.uploadedAt).toLocaleString('pl-PL');
-  row.append(h,p);list.append(row);
+  row.append(h,p);
+  if(storage==='r2'){const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Usuń';
+   del.onclick=async()=>{if(!confirm('Usunąć na stałe plik '+item.pathname+'?'))return;del.disabled=true;
+    try{const r=await fetch('/api/installers',{method:'POST',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify({action:'r2-delete',pathname:item.pathname})});if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Błąd '+r.status);await refresh();}
+    catch(e){status.textContent='Nie usunięto: '+e.message;del.disabled=false;}};
+   row.append(del);}
+  list.append(row);
  }
- if(!list.children.length)list.textContent='Brak instalatorów.';
+ if(!data.blobs.length&&!append)list.append(document.createTextNode('Brak instalatorów.'));
  cursor=data.cursor;more.hidden=!data.hasMore;
 }
 el('installer-refresh').onclick=()=>refresh().catch(e=>status.textContent=e.message);
@@ -48,7 +56,18 @@ form.onsubmit=async e=>{
  const name='setup-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'-').replace(/\.{2,}/g,'.').slice(0,100).replace(/\.(exe|apk)$/i,'')+'.'+ext;
 
   status.textContent='Łączenie z prywatnym magazynem…';
-  await upload('installers/'+product+'/'+version+'/'+name,file,{access:'private',handleUploadUrl:'/api/installers',headers:auth(),multipart:file.size>5*1024**2,contentType:'application/octet-stream',onUploadProgress:p=>{bar.value=p.percentage;status.textContent='Przesyłanie: '+Math.round(p.percentage)+'%';}});
+  if(storage==='r2'){
+   const rnd=Array.from(crypto.getRandomValues(new Uint8Array(9)),b=>'abcdefghijklmnopqrstuvwxyz0123456789'[b%36]).join('');
+   const pathname='installers/'+product+'/'+version+'/'+name.replace(/\.(exe|apk)$/i,'')+'-'+rnd+'.'+ext;
+   const r=await fetch('/api/installers',{method:'POST',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify({action:'r2-presign',pathname,size:file.size})});
+   const d=await r.json().catch(()=>({}));if(!r.ok||!d.url)throw Error(d.error||'Brak zgody na wgranie ('+r.status+')');
+   await new Promise((resolve,reject)=>{const x=new XMLHttpRequest();x.open('PUT',d.url);
+    x.upload.onprogress=ev=>{if(ev.lengthComputable){const pc=ev.loaded/ev.total*100;bar.value=pc;status.textContent='Przesyłanie: '+Math.round(pc)+'%';}};
+    x.onload=()=>x.status>=200&&x.status<300?resolve():reject(Error('Magazyn R2 odrzucił plik ('+x.status+'). Sprawdź ustawienia CORS bucketa.'));
+    x.onerror=()=>reject(Error('Brak połączenia z magazynem R2. Sprawdź ustawienia CORS bucketa.'));x.send(file);});
+  }else{
+   await upload('installers/'+product+'/'+version+'/'+name,file,{access:'private',handleUploadUrl:'/api/installers',headers:auth(),multipart:file.size>5*1024**2,contentType:'application/octet-stream',onUploadProgress:p=>{bar.value=p.percentage;status.textContent='Przesyłanie: '+Math.round(p.percentage)+'%';}});
+  }
   bar.value=100;status.textContent='Instalator wgrany. Sprzedaż nie została zmieniona.';el('installer-file').value='';el('installer-selected').textContent='Wybierz kolejny plik EXE lub APK.';
   try{await refresh()}catch(e){status.textContent='Instalator wgrany, ale nie odświeżono listy: '+e.message;}
  }catch(e){status.textContent='Nie udało się przesłać: '+(e?.message||String(e));}finally{submit.disabled=false;busy=false;}

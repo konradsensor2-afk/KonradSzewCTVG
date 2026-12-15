@@ -68,7 +68,7 @@ if(new URLSearchParams(location.search).get("checkout")==="success")$("checkout"
 $("download").addEventListener("submit",async e=>{e.preventDefault();const out=$("result"),button=e.currentTarget.querySelector("button");button.disabled=true;out.textContent="Weryfikacja klucza…";
  try{const r=await fetch("/api/download",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product:slug,key:$("key").value})});const d=await r.json();
   if(!r.ok||d.ok!==true){out.textContent=d.error||"Brak dostępu.";return}
-  const url=new URL(d.url);if(url.protocol!=="https:"||!/^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/i.test(url.hostname))throw Error();
+  const url=new URL(d.url);if(url.protocol!=="https:"||!(/^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/i.test(url.hostname)||/^[a-z0-9]+\.(eu\.)?r2\.cloudflarestorage\.com$/i.test(url.hostname)))throw Error();
   out.textContent="Rozpoczynanie pobierania…";location.assign(url.href)}
  catch{out.textContent="Pobieranie chwilowo niedostępne."}finally{button.disabled=false}});
 check();
