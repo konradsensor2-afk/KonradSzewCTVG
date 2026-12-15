@@ -30,6 +30,13 @@ jobs:
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
           & $iscc installer/rekrutacja/rekrutacja.iss
           & $iscc installer/rekrutacja/rekrutacja-demo.iss
+      - name: Paczka programu (do wlasnego instalatora)
+        shell: pwsh
+        working-directory: installer/rekrutacja
+        run: |
+          New-Item -ItemType Directory -Force pakiet | Out-Null
+          Copy-Item "CCTVG Rekrutacja.exe","demo.html","CCTVG-Rekrutacja.ico" pakiet/
+          Compress-Archive -Path pakiet/* -DestinationPath Output/CCTVG-Rekrutacja-program.zip -Force
       - uses: actions/upload-artifact@v4
         with:
           name: CCTVG-Rekrutacja-Setup
@@ -44,4 +51,5 @@ jobs:
             installer/rekrutacja/Output/CCTVG-Rekrutacja-Setup.exe
             installer/rekrutacja/Output/CCTVG-Rekrutacja-DEMO-Setup.exe
             installer/rekrutacja/CCTVG Rekrutacja.exe
+            installer/rekrutacja/Output/CCTVG-Rekrutacja-program.zip
           make_latest: false
