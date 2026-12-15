@@ -57,7 +57,7 @@ $('auth').onsubmit=async e=>{e.preventDefault();try{const data=await request('/a
 $('logout').onclick=async()=>{try{await request('/auth/v1/logout','POST')}catch{}token='';$('change-password-form').reset();$('change-password-panel').hidden=true;$('panel').hidden=true;$('login').hidden=false;reset();contentRows=[];$('rows').replaceChildren();renderRows();status('Wylogowano')};
 $('new').onclick=()=>reset();$('editor').onsubmit=async e=>{e.preventDefault();const button=e.submitter;if(button)button.disabled=true;try{const url=$('url').value.trim(),image=$('image-url').value.trim(),kind=$('kind').value;if((url&&!secureUrl(url))||(image&&!secureUrl(image)))throw Error('Użyj poprawnego adresu HTTPS');const data={kind,title:$('title').value.trim(),body:$('body').value,link_url:secureUrl(url),link_label:$('label').value,sort_order:Number($('order').value),published:$('published').checked,image_url:secureUrl(image),accent:kind==='home'&&$('accent-enabled').checked?$('accent').value:null};if(!data.title)throw Error('Wpisz tytuł');if(kind==='home'&&data.published&&contentRows.some(r=>r.kind==='home'&&r.published&&r.id!==editing))throw Error('Najpierw ukryj poprzednią opublikowaną wersję strony głównej.');await request('/rest/v1/cctvg_cms_pages'+(editing?'?id=eq.'+encodeURIComponent(editing):''),editing?'PATCH':'POST',data);reset(kind);await list();status('Zapisano '+(data.published?'i opublikowano':'jako szkic'))}catch(e){status(e.message)}finally{if(button)button.disabled=false}};
 
-$('forgot-password').onclick=()=>{$('recovery-email').value=$('email').value;$('recovery-request').hidden=false;$('recovery-email').focus()};
+$('forgot-password').onclick=()=>location.assign('/odzyskaj-haslo.html');
 $('recovery-cancel').onclick=()=>{$('recovery-request').hidden=true};
 if(new URLSearchParams(location.search).get('recovery')==='1'&&!location.hash&&!new URLSearchParams(location.search).has('code')){$('forgot-password').click();}
 
@@ -74,8 +74,8 @@ $('recovery-request').onsubmit=async e=>{
 (async()=>{
  const hash=new URLSearchParams(location.hash.slice(1));
  const query=new URLSearchParams(location.search);
- if(!query.has('code')&&(hash.has('error')||hash.has('error_code')||query.has('error')||query.has('error_code'))){history.replaceState(null,'',location.pathname);$('forgot-password').click();status('Link jest nieważny lub wygasł. Poproś o nowy link odzyskiwania hasła.');return;}
- if(hash.get('type')!=='recovery'||!hash.get('access_token'))return;
+ if(!query.has('code')&&(hash.has('error')||hash.has('error_code')||query.has('error')||query.has('error_code'))){history.replaceState(null,'',location.pathname);location.replace('/link-wygasl.html');return;}
+ if(hash.get('type')!=='recovery')return;if(!hash.get('access_token')){location.replace('/link-wygasl.html');return;}
  const recoveryToken=hash.get('access_token');
  history.replaceState(null,'',location.pathname);
  $('login').hidden=true;
@@ -93,7 +93,7 @@ $('recovery-request').onsubmit=async e=>{
     if(!res.ok){const error=await res.json().catch(()=>({}));if(error.error_code==='insufficient_aal'||error.code==='insufficient_aal')throw Error('Supabase wymaga potwierdzenia MFA. Otwórz nowy link odzyskiwania.');throw Error(res.status===401?'Sesja wygasła. Poproś o nowy link.':'Nie udało się zapisać hasła. Wybierz inne silne hasło lub poproś o nowy link.');}
     $('recovery-update').reset();$('recovery-update').onsubmit=null;
     try{await fetch(BASE+'/auth/v1/logout',{method:'POST',headers})}catch{}
-    $('recovery-panel').hidden=true;$('login').hidden=false;status('Hasło zostało zmienione. Zaloguj się nowym hasłem.');
+    $('recovery-panel').hidden=true;$('login').hidden=false;location.replace('/haslo-zmienione.html');
    }catch(e){status(e.message)}finally{button.disabled=false}
   };
  }catch(e){$('login').hidden=false;status(e.message)}
