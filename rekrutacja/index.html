@@ -77,12 +77,12 @@ const dbGet=(s,k)=>tx(s,'readonly',st=>st.get(k)),dbPut=(s,k,v)=>tx(s,'readwrite
 function dbKeys(s){return tx(s,'readonly',st=>st.getAllKeys())}
 
 let USER=null,S=null,saveTimer=null,dirHandle=null;
-function blank(){return{firm:'',jobs:[],cands:[],ints:[],sent:[],mail:{on:false,query:'in:inbox has:attachment {filename:pdf filename:doc filename:docx filename:odt filename:rtf}',every:1,since:0,seen:[],last:0,newCount:0},cloud:{on:false,every:30,fileId:'',last:0},templates:{
+function blank(){return{firm:'',jobs:[],cands:[],ints:[],sent:[],mail:{on:false,query:'in:inbox has:attachment (cv OR życiorys OR "curriculum vitae" OR resume OR aplikacja OR aplikuję OR rekrutacja OR kandydat OR kandydatura OR "list motywacyjny" OR praca OR pracy OR zatrudnienie OR ogłoszenie OR stanowisko)',every:1,since:0,seen:[],last:0,newCount:0},cloud:{on:false,every:30,fileId:'',last:0},templates:{
  zaproszenie:{t:'Zaproszenie na rozmowę – {stanowisko}',b:'Dzień dobry {imie},\n\ndziękujemy za przesłanie CV na stanowisko {stanowisko}. Zapraszamy na rozmowę {data} o godz. {godzina}{miejsce}.\n\nProsimy o potwierdzenie obecności.\n\nPozdrawiamy\n{firma}'},
  odmowa:{t:'Rekrutacja – {stanowisko}',b:'Dzień dobry {imie},\n\ndziękujemy za udział w rekrutacji na stanowisko {stanowisko}. Tym razem zdecydowaliśmy się na innego kandydata. Zachowamy Pana/Pani CV i odezwiemy się przy kolejnych naborach.\n\nPozdrawiamy\n{firma}'},
  oferta:{t:'Propozycja zatrudnienia – {stanowisko}',b:'Dzień dobry {imie},\n\nz przyjemnością przedstawiamy propozycję zatrudnienia na stanowisku {stanowisko}. Prosimy o kontakt w celu ustalenia szczegółów i daty rozpoczęcia pracy.\n\nPozdrawiamy\n{firma}'},
  potwierdzenie:{t:'Otrzymaliśmy Pana/Pani CV – {stanowisko}',b:'Dzień dobry {imie},\n\npotwierdzamy otrzymanie CV na stanowisko {stanowisko}. Skontaktujemy się po analizie zgłoszeń.\n\nPozdrawiamy\n{firma}'}}}}
-async function load(){const b=blank();S=Object.assign(b,await dbGet('state','u:'+USER.id)||{});S.mail=Object.assign(b.mail,S.mail);if(/-in:sent -in:chats -in:spam$/.test(S.mail.query))S.mail.query=b.mail.query;S.cloud=Object.assign(b.cloud,S.cloud);}
+async function load(){const b=blank();S=Object.assign(b,await dbGet('state','u:'+USER.id)||{});S.mail=Object.assign(b.mail,S.mail);if(/-in:sent -in:chats -in:spam$|^in:inbox has:attachment \{filename/.test(S.mail.query))S.mail.query=b.mail.query;if(!S.mail.v2){S.mail.v2=1;const bad=S.cands.filter(c=>c.fromMail&&c.status==='Nowe'&&!c.rating&&!isCV(c.notes||'',(c.files||[]).map(f=>f.name).join(' '),c.email));bad.forEach(c=>(c.files||[]).forEach(f=>dbDel('files',f.id)));S.cands=S.cands.filter(c=>!bad.includes(c));}S.cloud=Object.assign(b.cloud,S.cloud);}
 function save(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{await dbPut('state','u:'+USER.id,S);lastAuto=Date.now();await folderSync();statusBar()},250)}
 
 /* ===== Zapis do wybranego folderu na dysku (Chrome / Edge) ===== */
@@ -295,6 +295,10 @@ function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');const bin=atob(s);const
 function b64text(s){try{return new TextDecoder().decode(b64u(s))}catch{return''}}
 function parts(p,out=[]){if(!p)return out;if(p.filename&&p.body?.attachmentId)out.push(p);(p.parts||[]).forEach(x=>parts(x,out));return out}
 function plain(p){if(!p)return'';if(p.mimeType==='text/plain'&&p.body?.data)return b64text(p.body.data);for(const x of p.parts||[]){const t=plain(x);if(t)return t}return''}
+const CV_YES=/\b(cv|c\.v\.|życiorys|zyciorys|curriculum|resume|résumé|aplikacj|aplikuj|rekrutac|kandydat|list motywacyjny|motywacyjn|zatrudnien|ogłoszeni|ogloszeni|stanowisk|ofert[aęy] prac|prac[aęy]\b|pracy\b)/i;
+const CV_NO=/(faktur|invoice|receipt|paragon|rachun|bilet|ticket|statement|zamówieni|zamowieni|order|płatnoś|platnos|payment|potwierdzenie rezerwacji|newsletter|no-?reply|noreply|billing|wyciąg|wyciag)/i;
+function isCV(text,files,from){const all=text+' '+files;const strong=/(^|[^a-ząęółśżźćń])(cv|życiorys|zyciorys|curriculum|resume|list[ _-]?motywacyjny)([^a-ząęółśżźćń]|$)/i.test(files)||/\b(cv|życiorys|curriculum vitae|resume)\b/i.test(text);
+ if(CV_NO.test(all+' '+from)&&!strong)return false;return strong||CV_YES.test(all)||S.jobs.some(j=>j.title&&all.toLowerCase().includes(j.title.toLowerCase()))}
 const CVEXT=/\.(pdf|docx?|odt|rtf|txt|jpe?g|png)$/i;
 let polling=false;
 async function mailPoll(interactive){if(!S.mail.on||polling)return;polling=true;try{
@@ -308,6 +312,7 @@ async function mailPoll(interactive){if(!S.mail.on||polling)return;polling=true;
   const H=n=>(msg.payload.headers.find(h=>h.name.toLowerCase()===n)||{}).value||'';
   const from=H('from'),subj=H('subject');const em=(from.match(/<([^>]+)>/)||[,from])[1].trim().toLowerCase();let nm=from.replace(/<[^>]*>/,'').replace(/"/g,'').trim();if(!nm||nm.includes('@'))nm=em.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
   const att=parts(msg.payload).filter(p=>CVEXT.test(p.filename)&&(p.body.size||0)<=25*1048576);if(!att.length)continue;
+  if(!isCV(subj+' '+(msg.snippet||''),att.map(a=>a.filename).join(' '),from))continue;
   const sl=(subj+' '+(msg.snippet||'')).toLowerCase();const job=S.jobs.find(j=>j.status==='aktywne'&&j.title&&sl.includes(j.title.toLowerCase()))||(S.jobs.filter(j=>j.status==='aktywne').length===1?S.jobs.find(j=>j.status==='aktywne'):null);
   let c=S.cands.find(x=>x.email&&x.email.toLowerCase()===em);const isNew=!c;
   if(!c){c={id:uid(),name:nm,email:em,phone:'',job:job?job.id:'',source:'E-mail',date:today(),status:'Nowe',rating:0,files:[],notes:('Temat: '+subj+'\n'+plain(msg.payload).slice(0,1500)).trim(),history:[],fromMail:true,unseen:true};S.cands.push(c)}
