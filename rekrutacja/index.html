@@ -101,17 +101,15 @@ async function folderSync(full){if(!dirHandle)return;try{if(await dirHandle.quer
  }catch(e){console.warn('folder',e)}}
 
 /* ===== Logowanie Google (Supabase, PKCE) – tylko tożsamość ===== */
-async function googleLogin(){const v=Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,'0')).join('');
- const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v));const ch=btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
- sessionStorage.setItem('rek_pkce',v);const u=new URL(SB+'/auth/v1/authorize');u.search=new URLSearchParams({provider:'google',redirect_to:CALLBACK,code_challenge:ch,code_challenge_method:'s256',prompt:'select_account'});location.assign(u.href)}
-async function finishLogin(){const u=new URL(location.href);const code=u.searchParams.get('code');if(!code)return false;history.replaceState(null,'',u.pathname);
- const v=sessionStorage.getItem('rek_pkce');sessionStorage.removeItem('rek_pkce');if(!v){$('loginMsg').textContent='Logowanie nieukończone – spróbuj ponownie.';return false}
- const r=await fetch(SB+'/auth/v1/token?grant_type=pkce',{method:'POST',headers:{apikey:SBKEY,'Content-Type':'application/json'},body:JSON.stringify({auth_code:code,code_verifier:v})});
- const d=await r.json();if(!r.ok){$('loginMsg').textContent='Błąd logowania: '+(d.error_description||d.msg||r.status);return false}
- const m=d.user.user_metadata||{};USER={id:d.user.id,email:d.user.email,name:m.full_name||m.name||d.user.email,avatar:m.avatar_url||m.picture||''};
- localStorage.setItem('rek_user',JSON.stringify(USER));
- fetch(SB+'/auth/v1/logout',{method:'POST',headers:{apikey:SBKEY,Authorization:'Bearer '+d.access_token}}).catch(()=>{});
- return true}
+async function googleLogin(){$('loginMsg').textContent='Otwieram logowanie Google…';await loadGIS();
+ const tok=await new Promise((ok,err)=>{const c=google.accounts.oauth2.initTokenClient({client_id:gcid(),scope:'openid email profile',
+  callback:r=>r.error?err(Error('Google: '+(r.error_description||r.error))):ok(r.access_token),
+  error_callback:e=>err(Error(e.type==='popup_closed'?'Okno logowania zamknięte':'Google: '+(e.message||e.type)))});c.requestAccessToken({prompt:'select_account'})});
+ const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+tok}});if(!r.ok)throw Error('Nie udało się pobrać danych konta Google');
+ const u=await r.json();USER={id:'g:'+u.sub,email:u.email,name:u.name||u.email,avatar:u.picture||''};localStorage.setItem('rek_user',JSON.stringify(USER));
+ await load();await folderInit();$('userName').textContent=USER.name;$('avatar').hidden=!USER.avatar;if(USER.avatar)$('avatar').src=USER.avatar;
+ $('loginView').hidden=true;$('appView').hidden=false;render();schedule();autoSave();if(S.mail.on)mailPoll(false)}
+async function finishLogin(){return false}
 
 /* ===== Widoki ===== */
 let tab='pulpit';
