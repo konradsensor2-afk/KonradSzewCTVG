@@ -10,7 +10,7 @@ s = s.replace('<link rel="manifest" href="/rekrutacja/manifest.webmanifest">', '
 s = s.replace('href="/rekrutacja/icon.svg"', 'href="https://konradszewcctvg.org/rekrutacja/icon.svg"')
 s = re.sub(r"if\('serviceWorker' in navigator\)navigator\.serviceWorker\.register\([^\n]*\n", "", s)
 s = s.replace('<div id="appView" hidden>', '<div id="appView" hidden><div class="demoBar">🎬 <b>WERSJA DEMO</b> – dane przykładowe, możesz tylko oglądać i klikać. <a href="https://konradszewcctvg.org/program.html?p=cctvg1" target="_blank" rel="noopener">Kup pełną wersję →</a></div>')
-s = s.replace('.toast{', '.demoBar{background:#111827;color:#fff;text-align:center;padding:9px 12px;font-size:14px;position:sticky;top:0;z-index:20}.demoBar a{color:#fdba74;font-weight:800;margin-left:8px}\n.demo-ro input:not([type=checkbox]):not([type=color]),.demo-ro textarea{background:#f3f4f6!important;cursor:not-allowed}\n.toast{', 1)
+s = s.replace('.toast{', '.tourBtn{position:fixed;left:18px;bottom:18px;z-index:60;background:linear-gradient(110deg,#111827,#374151);color:#fff;border:0;border-radius:99px;padding:12px 18px;font-weight:800;box-shadow:0 8px 24px #0004;cursor:pointer}.tourBtn.on{background:linear-gradient(110deg,#b91c1c,#ea580c)}.tourBub{position:fixed;z-index:70;max-width:320px;background:#111827;color:#fff;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4;box-shadow:0 12px 34px #0005;transition:top .35s,left .35s,opacity .3s;pointer-events:none}.tourBub b{color:#fdba74}.tourHi{outline:3px solid #f97316!important;outline-offset:3px;border-radius:12px;animation:tp 1.1s ease-in-out infinite}@keyframes tp{50%{outline-color:#fde68a}}.mailPop{position:fixed;right:18px;top:60px;z-index:65;background:#fff;border:1px solid #e5e7eb;border-left:6px solid #16a34a;border-radius:14px;box-shadow:0 14px 40px #0003;padding:12px 16px;width:330px;transform:translateX(420px);transition:transform .45s cubic-bezier(.2,.9,.3,1.2);font-size:14px}.mailPop.in{transform:none}.bars i{transition:width 1.1s ease}.demoBar{background:#111827;color:#fff;text-align:center;padding:9px 12px;font-size:14px;position:sticky;top:0;z-index:20}.demoBar a{color:#fdba74;font-weight:800;margin-left:8px}\n.demo-ro input:not([type=checkbox]):not([type=color]),.demo-ro textarea{background:#f3f4f6!important;cursor:not-allowed}\n.toast{', 1)
 
 start = s.rindex('(async()=>{db=await idb()')
 end = s.index('</script></body></html>', start)
@@ -53,10 +53,61 @@ function demoData(){const d=(n)=>new Date(Date.now()+n*864e5).toISOString().slic
  S0.ints=[{id:'i1',cand:'c1',date:d(1),time:'09:00',place:'Biuro – ul. Przykładowa 1',dur:30,notes:''},{id:'i2',cand:'c8',date:d(2),time:'11:30',place:'Google Meet',dur:30,notes:''},{id:'i3',cand:'c5',date:d(-1),time:'10:00',place:'Biuro',dur:45,notes:'Dobre wrażenie.'},{id:'i4',cand:'c2',date:d(4),time:'13:00',place:'Biuro',dur:30,notes:''}];
  S0.sent=[{d:new Date(Date.now()-864e5).toISOString(),to:'jan.kowalski@example.com',s:'Zaproszenie na rozmowę – Pracownik ochrony',how:'gmail'}];
  S0.mail.on=true;S0.mail.last=Date.now()-60000;S0.cloud.on=true;S0.cloud.last=Date.now()-600000;return S0}
+
+/* ===== POKAZ NA ŻYWO ===== */
+let tourId=0;const tsleep=(ms,id)=>new Promise((ok,no)=>setTimeout(()=>tourId===id?ok():no('stop'),ms));
+const tb=document.createElement('button');tb.className='tourBtn';tb.textContent='▶ Pokaz na żywo';document.body.append(tb);
+const bub=document.createElement('div');bub.className='tourBub';bub.style.opacity=0;document.body.append(bub);
+function hi(el,text){document.querySelectorAll('.tourHi').forEach(x=>x.classList.remove('tourHi'));if(!el){bub.style.opacity=0;return}el.classList.add('tourHi');el.scrollIntoView({block:'center',behavior:'smooth'});
+ setTimeout(()=>{const r=el.getBoundingClientRect();bub.innerHTML=text;bub.style.opacity=1;const bw=Math.min(320,innerWidth-24);let L=r.left+r.width/2-bw/2;L=Math.max(12,Math.min(innerWidth-bw-12,L));let T=r.bottom+12;if(T+120>innerHeight)T=Math.max(12,r.top-bub.offsetHeight-12);bub.style.left=L+'px';bub.style.top=T+'px'},380)}
+function mailPop(name,subj){const m=document.createElement('div');m.className='mailPop';m.innerHTML='<div style="font-size:12px;color:#16a34a;font-weight:800">✉ NOWA WIADOMOŚĆ · Gmail</div><b>'+esc(name)+'</b><div>'+esc(subj)+'</div><div style="font-size:12px;color:#6b7280;margin-top:4px">📎 CV.pdf · pobrano automatycznie</div>';document.body.append(m);requestAnimationFrame(()=>requestAnimationFrame(()=>m.classList.add('in')));setTimeout(()=>{m.classList.remove('in');setTimeout(()=>m.remove(),600)},4200)}
+async function typeInto(el,text,id){el.value='';for(let i=0;i<text.length;i+=3){el.value=text.slice(0,i+3);el.scrollTop=el.scrollHeight;await tsleep(18,id)}}
+const NEWC=[['Łukasz Nowicki','lukasz.nowicki@example.com','CV – Pracownik ochrony','j1'],['Ewa Dąbrowska','ewa.d@example.com','Aplikacja na stanowisko magazyniera','j2'],['Krzysztof Wróbel','k.wrobel@example.com','CV – Pracownik ochrony (weekendy)','j1']];
+let tourN=0;
+async function tour(){const id=++tourId;tb.classList.add('on');tb.textContent='⏸ Zatrzymaj pokaz';try{
+ if(studio.open)studio.close();show('pulpit');await tsleep(500,id);
+ hi(document.querySelector('#v-pulpit .grid'),'<b>Pulpit</b> – najważniejsze liczby rekrutacji w jednym miejscu.');await tsleep(3200,id);
+ hi(document.getElementById('statusBar'),'Moduł <b>sam zapisuje dane co 30 s</b>, sprawdza pocztę co minutę i robi kopię w chmurze.');await tsleep(3300,id);
+ // nowe CV z poczty
+ const n=NEWC[tourN++%NEWC.length];hi(null);mailPop(n[0],n[2]);beep();await tsleep(1300,id);
+ const c={id:'t'+Date.now(),name:n[0],email:n[1],phone:'',job:n[3],source:'E-mail',date:today(),status:'Nowe',rating:0,notes:'Temat: '+n[2],files:[{id:'tf'+Date.now(),name:n[0].replace(/ /g,'_')+'_CV.pdf',size:150000}],history:[{d:new Date().toISOString(),t:'CV z e-maila: '+n[2]}],fromMail:true,unseen:true};
+ S.cands.push(c);S.mail.last=Date.now();toast('Nowe CV od '+n[0]);render();statusBar();
+ hi(document.querySelector('#tabs [data-t=kandydaci]'),'<b>Nowe CV przyszło na Gmaila</b> – moduł sam dodał kandydata, plik CV i dał alert z dźwiękiem 🔔');await tsleep(3600,id);
+ show('kandydaci');await tsleep(600,id);const row=[...document.querySelectorAll('#v-kandydaci tr')].find(r=>r.textContent.includes(n[0]));
+ hi(row,'Kandydat już jest na liście – z e-mailem, stanowiskiem dopasowanym z tematu i plikiem CV.');await tsleep(3600,id);
+ // zmiana statusu
+ c.status='Do rozpatrzenia';c.rating=4;render();const row2=[...document.querySelectorAll('#v-kandydaci tr')].find(r=>r.textContent.includes(n[0]));
+ hi(row2&&row2.querySelector('select'),'Jednym kliknięciem zmieniasz status i oceniasz kandydata ⭐⭐⭐⭐');await tsleep(3200,id);
+ // rozmowa
+ const dd=new Date(Date.now()+2*864e5).toISOString().slice(0,10);S.ints.push({id:'ti'+Date.now(),cand:c.id,date:dd,time:'10:30',place:'Biuro',dur:30,notes:''});c.status='Rozmowa';
+ show('harmonogram');await tsleep(600,id);const ev=[...document.querySelectorAll('#v-harmonogram .ev')].find(e=>e.textContent.includes(n[0]));
+ hi(ev||document.querySelector('#v-harmonogram .cal'),'Rozmowa zaplanowana – widać ją w kalendarzu i można dodać do Google / Outlook.');await tsleep(3400,id);
+ // e-mail
+ mailState={cand:c.id,tpl:'zaproszenie',int:''};show('emaile');await tsleep(500,id);const mb=$('mb');
+ hi(mb,'Gotowy e-mail z zaproszeniem – imię, stanowisko i termin uzupełniają się same ✉');if(mb)await typeInto(mb,mb.value,id);await tsleep(2200,id);
+ // kreator ogłoszeń
+ hi(null);show('ogloszenia');await tsleep(500,id);jobStudio('j1');await tsleep(700,id);
+ hi(document.getElementById('pv'),'<b>Kreator ogłoszeń</b> – gotowe grafiki na Facebooka i Instagram w kilka sekund 🎨');await tsleep(2500,id);
+ const looks=[['plakat','granat','PRACA OD ZARAZ!'],['podzielony','zielony','SZUKAMY CIEBIE!'],['ramka','fiolet','DOŁĄCZ DO NAS'],['minimal','grafit','OFERTA PRACY'],['nowoczesny','czerwony','ZATRUDNIMY']];
+ for(const [l,t,h] of looks){D.layout=l;const th=THEMES[t];D.c1=th[0];D.c2=th[1];D.bg=th[2];D.head=h;$('dLayout').value=l;$('dHead').value=h;$('dC1').value=D.c1;$('dC2').value=D.c2;$('dBg').value=D.bg;redraw();await tsleep(1500,id)}
+ for(const f of ['kwadrat','story','post']){D.format=f;$('dFormat').value=f;redraw();await tsleep(1300,id)}
+ const fb=$('fbTxt');hi(fb,'Tekst na Facebooka <b>z emoji i hashtagami</b> pisze się sam – 5 stylów do wyboru 😀');
+ for(const st of ['energia','luz','krotki']){txtStyle=st;fbText();fb.scrollTop=0;await tsleep(1700,id)}
+ studio.close();hi(null);
+ // raporty
+ show('raporty');await tsleep(100,id);document.querySelectorAll('#v-raporty .bars i').forEach(i=>{const w=i.style.width;i.style.width='0';requestAnimationFrame(()=>requestAnimationFrame(()=>i.style.width=w))});
+ hi(document.querySelector('#v-raporty .grid.g2'),'<b>Raporty</b> – skąd przychodzą CV, ilu kandydatów na stanowisko, skuteczność rekrutacji 📊');await tsleep(3800,id);
+ show('pulpit');await tsleep(400,id);hi(document.querySelector('.demoBar a'),'To wszystko działa w pełnej wersji – na Twoich danych, na Twoim komputerze. <b>Kup licencję</b> 👉');await tsleep(4500,id);
+ hi(null);tb.classList.remove('on');tb.textContent='▶ Pokaz na żywo';tourId++;
+ }catch(e){hi(null)}}
+function stopTour(){tourId++;hi(null);tb.classList.remove('on');tb.textContent='▶ Pokaz na żywo'}
+tb.onclick=()=>tb.classList.contains('on')?stopTour():tour();
+addEventListener('pointerdown',e=>{if(tb.classList.contains('on')&&!e.target.closest('.tourBtn')&&e.isTrusted){stopTour();toast('Pokaz zatrzymany – klikaj samodzielnie. Wznowisz przyciskiem „▶ Pokaz na żywo”.')}},true);
+let tourStarted=0;addEventListener('pointerdown',e=>{if(e.isTrusted&&!e.target.closest('.tourBtn'))tourStarted=1},true);
 (async()=>{USER={id:'demo',email:'demo@firma-przyklad.pl',name:'Użytkownik demo',avatar:''};S=demoData();
  $('userName').textContent=USER.name;$('logoutBtn').textContent='Kup pełną wersję';$('logoutBtn').onclick=()=>open('https://konradszewcctvg.org/program.html?p=cctvg1','_blank','noopener');
  $('loginView').hidden=true;$('licView').hidden=true;$('appView').hidden=false;lastAuto=Date.now();render();statusBar();lockInputs(document.body);
- setTimeout(()=>toast('👋 Witaj w wersji demo – klikaj śmiało po zakładkach!'),600)})();
+ setTimeout(()=>toast('👋 Witaj w wersji demo – za chwilę pokaz na żywo…'),600);setTimeout(()=>{if(!tourStarted){tourStarted=1;tour()}},3500)})();
 """
 s = s[:start] + demo_js + s[end:]
 for name in ['rekrutacja/demo.html', 'demos/Modul_Rekrutacja_DEMO.html']:
