@@ -54,3 +54,12 @@ jobs:
           files: |
             installer/spawacz/Output/CCTVG-Spawacz-CAD-DEMO-Setup.exe
           make_latest: false
+      - name: Usun pelny instalator z publicznego wydania (dostep tylko z CD KEY)
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ids = gh api "repos/${{ github.repository }}/releases/tags/spawacz-instalator" --jq '.assets[] | select(.name | test("DEMO") | not) | .id'
+          foreach ($i in $ids) { if ($i) { gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$i"; Write-Host "usunieto $i" } }
+          gh api "repos/${{ github.repository }}/releases/tags/spawacz-instalator" --jq '.assets[].name'
+          $global:LASTEXITCODE = 0
