@@ -11,7 +11,10 @@ function section(p) {
     case 'pret': s.absarc(0, 0, p.d / 2, 0, Math.PI * 2, false); break;
     case 'zamkniety': { rect(s, p.b, p.h); const h = new THREE.Path(); h.moveTo(-p.b / 2 + p.t, -p.h / 2 + p.t); h.lineTo(-p.b / 2 + p.t, p.h / 2 - p.t); h.lineTo(p.b / 2 - p.t, p.h / 2 - p.t); h.lineTo(p.b / 2 - p.t, -p.h / 2 + p.t); h.closePath(); s.holes.push(h); break; }
     case 'plaskownik': rect(s, p.t, p.b); break;
-    case 'katownik': { const a = p.b, t = p.t; s.moveTo(-a / 2, -a / 2); s.lineTo(a / 2, -a / 2); s.lineTo(a / 2, -a / 2 + t); s.lineTo(-a / 2 + t, -a / 2 + t); s.lineTo(-a / 2 + t, a / 2); s.lineTo(-a / 2, a / 2); s.closePath(); break; }
+    case 'katownik': { const a = p.b, c = p.h, t = p.t; s.moveTo(-a / 2, -c / 2); s.lineTo(a / 2, -c / 2); s.lineTo(a / 2, -c / 2 + t); s.lineTo(-a / 2 + t, -c / 2 + t); s.lineTo(-a / 2 + t, c / 2); s.lineTo(-a / 2, c / 2); s.closePath(); break; }
+    case 'pretkw': rect(s, p.b, p.h); break;
+    case 'teownik': { const { b, h, t } = p; s.moveTo(-b / 2, h / 2); s.lineTo(b / 2, h / 2); s.lineTo(b / 2, h / 2 - t); s.lineTo(t / 2, h / 2 - t); s.lineTo(t / 2, -h / 2); s.lineTo(-t / 2, -h / 2); s.lineTo(-t / 2, h / 2 - t); s.lineTo(-b / 2, h / 2 - t); s.closePath(); break; }
+    case 'zetownik': { const { b, h, t } = p; s.moveTo(-t / 2, -h / 2); s.lineTo(b - t / 2, -h / 2); s.lineTo(b - t / 2, -h / 2 + t); s.lineTo(t / 2, -h / 2 + t); s.lineTo(t / 2, h / 2); s.lineTo(-b + t / 2, h / 2); s.lineTo(-b + t / 2, h / 2 - t); s.lineTo(-t / 2, h / 2 - t); s.closePath(); break; }
     case 'ipe': case 'ceownik': { const { h, b, tw, tf } = p; const c = p.kind === 'ceownik';
       const x0 = c ? -b / 2 : -b / 2, wl = c ? -b / 2 : -tw / 2, wr = c ? -b / 2 + tw : tw / 2;
       s.moveTo(x0, -h / 2); s.lineTo(b / 2, -h / 2); s.lineTo(b / 2, -h / 2 + tf); s.lineTo(wr, -h / 2 + tf); s.lineTo(wr, h / 2 - tf); s.lineTo(b / 2, h / 2 - tf); s.lineTo(b / 2, h / 2); s.lineTo(x0, h / 2);

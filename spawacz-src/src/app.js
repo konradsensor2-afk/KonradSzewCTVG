@@ -1,4 +1,4 @@
-import { PROFILES, byId, groups, kgPerM, width2d } from './profiles.js';
+import { PROFILES, CATEGORIES, byId, groups, kgPerM, width2d } from './profiles.js';
 import { dist, mid, angDeg, distToSeg, segInter, rectPts, bbox, dimGeom, cutList, stockPlan, weldSummary, totals, toDXF, WELD_KINDS, weldLabel } from './geom.js';
 import { createView3D } from './view3d.js';
 import { recognizeSketch } from './sketch.js';
@@ -337,18 +337,80 @@ $('cmd').addEventListener('keydown', e => {
 
 /* ================= PANEL WŁAŚCIWOŚCI ================= */
 function profileOptions(sel) { return groups().map(g => `<optgroup label="${g}">${PROFILES.filter(p => p.group === g).map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${p.name} · ${fmt(kgPerM(p), 2)} kg/m</option>`).join('')}</optgroup>`).join(''); }
+
+/* ================= BIBLIOTEKA PROFILI ================= */
+// Mały rysunek przekroju profilu (SVG)
+function secSvg(p, size = 34) {
+  const m = Math.max(p.b || 0, p.h || 0, p.d || 0) || 1, k = (size - 6) / m, c = size / 2, S = v => +(v * k).toFixed(2);
+  const st2 = 'fill="currentColor" fill-rule="evenodd"';
+  let d = '';
+  const R = (x, y, w, h) => `M${c + S(x)} ${c - S(y)}h${S(w)}v${S(-h) * -1}h${-S(w)}z`;
+  switch (p.kind) {
+    case 'rura': return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><circle cx="${c}" cy="${c}" r="${S(p.d / 2) - Math.max(.8, S(p.t) / 2)}" fill="none" stroke="currentColor" stroke-width="${Math.max(1.6, S(p.t))}"/></svg>`;
+    case 'pret': return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><circle cx="${c}" cy="${c}" r="${S(p.d / 2)}" fill="currentColor"/></svg>`;
+    case 'pretkw': d = R(-p.b / 2, p.h / 2, p.b, p.h); break;
+    case 'plaskownik': { const w = Math.max(p.t, m * 0.06); d = R(-w / 2, p.b / 2, w, p.b); break; }
+    case 'zamkniety': { const t = Math.max(p.t, m * 0.07); d = R(-p.b / 2, p.h / 2, p.b, p.h) + R(-p.b / 2 + t, p.h / 2 - t, p.b - 2 * t, p.h - 2 * t); break; }
+    case 'katownik': { const t = Math.max(p.t, m * 0.08); d = R(-p.b / 2, -p.h / 2 + t, p.b, t) + R(-p.b / 2, p.h / 2, t, p.h - t); break; }
+    case 'teownik': { const t = Math.max(p.t, m * 0.08); d = R(-p.b / 2, p.h / 2, p.b, t) + R(-t / 2, p.h / 2 - t, t, p.h - t); break; }
+    case 'zetownik': { const t = Math.max(p.t, m * 0.07); d = R(-t / 2, p.h / 2, t, p.h) + R(-p.b + t / 2, p.h / 2, p.b - t, t) + R(t / 2, -p.h / 2 + t, p.b - t, t); break; }
+    case 'ipe': case 'ceownik': { const tf = Math.max(p.tf, m * 0.07), tw = Math.max(p.tw, m * 0.06); const x0 = -p.b / 2;
+      d = R(x0, p.h / 2, p.b, tf) + R(x0, -p.h / 2 + tf, p.b, tf) + (p.kind === 'ipe' ? R(-tw / 2, p.h / 2 - tf, tw, p.h - 2 * tf) : R(x0, p.h / 2 - tf, tw, p.h - 2 * tf)); break; }
+  }
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}"><path d="${d}" ${st2}/></svg>`;
+}
+const favs = () => { try { return JSON.parse(localStorage.getItem('sp_favs') || '[]'); } catch { return []; } };
+const recents = () => { try { return JSON.parse(localStorage.getItem('sp_recent') || '[]'); } catch { return []; } };
+function profBtn(id, which) {
+  const p = byId(id);
+  return `<button type="button" class="profBtn" data-pick="${which}">${p ? secSvg(p, 30) : ''}<span><b>${p ? esc(p.name) : '— zwykła linia —'}</b><small>${p ? esc(p.group) + ' · ' + fmt(kgPerM(p), 2) + ' kg/m' : 'kliknij, aby wybrać profil'}</small></span><i>▾</i></button>`;
+}
+function pickProfile(current, onPick, allowNone = false) {
+  let cat = 'Wszystkie', q = '';
+  showDialog(`Biblioteka profili stalowych · ${PROFILES.length} pozycji`, `<div class="pkTop"><input id="pkQ" placeholder="Szukaj: np. 40x40, HEB 200, L50, Ø48, płaskownik 60…" autocomplete="off"></div>
+   <div class="pkCats" id="pkCats">${['★ Ulubione', '⟲ Ostatnie', ...CATEGORIES.map(c => c[0])].map(c => `<button type="button" data-c="${c}" class="${c === cat ? 'on' : ''}">${c}</button>`).join('')}</div>
+   <div class="pkList" id="pkList"></div>${allowNone ? '<div class="row2"><button type="button" class="btn ghost" id="pkNone">Zwykła linia (bez profilu)</button></div>' : ''}`);
+  const list = $('pkList');
+  const norm = t => t.toLowerCase().replace(/[×*]/g, 'x').replace(/ø|fi\s?/g, 'ø').replace(/\s+/g, ' ').replace(',', '.');
+  const render = () => {
+    const f = favs(); let items;
+    if (cat === '★ Ulubione') items = f.map(byId).filter(Boolean);
+    else if (cat === '⟲ Ostatnie') items = recents().map(byId).filter(Boolean);
+    else { const fn = CATEGORIES.find(c => c[0] === cat)[1]; items = PROFILES.filter(fn); }
+    if (q) { const words = norm(q).split(' ').filter(Boolean); items = items.filter(p => { const h = norm(p.name + ' ' + p.group + ' ' + p.kind); return words.every(w => h.includes(w.replace('ø', '')) || h.includes(w)); }); }
+    let html = '', g = '';
+    for (const p of items.slice(0, 400)) {
+      if (p.group !== g) { g = p.group; html += `<div class="pkG">${esc(g)}</div>`; }
+      html += `<div class="pkI ${p.id === current ? 'on' : ''}" data-id="${p.id}">${secSvg(p)}<span class="pkN">${esc(p.name)}</span><span class="pkM">${fmt(kgPerM(p), 2)} kg/m</span><span class="pkF ${f.includes(p.id) ? 'on' : ''}" data-fav="${p.id}" title="Ulubione">★</span></div>`;
+    }
+    list.innerHTML = html || `<p class="muted" style="padding:16px">${cat === '★ Ulubione' ? 'Brak ulubionych – kliknij ★ przy profilu, którego często używasz.' : 'Nic nie znaleziono. Spróbuj np. „40x20”, „HEA”, „kątownik 50”.'}</p>`;
+    list.querySelector('.on')?.scrollIntoView({ block: 'center' });
+  };
+  $('pkQ').addEventListener('input', e => { q = e.target.value.trim(); if (q && cat !== 'Wszystkie') { cat = 'Wszystkie'; $('pkCats').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.c === cat)); } render(); });
+  $('pkQ').addEventListener('keydown', e => { if (e.key === 'Enter') list.querySelector('.pkI')?.click(); });
+  $('pkCats').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; cat = b.dataset.c; $('pkCats').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); render(); });
+  list.addEventListener('click', e => {
+    const fv = e.target.closest('[data-fav]');
+    if (fv) { e.stopPropagation(); const f = favs(), id = fv.dataset.fav, i = f.indexOf(id); i < 0 ? f.push(id) : f.splice(i, 1); localStorage.setItem('sp_favs', JSON.stringify(f)); fv.classList.toggle('on', i < 0); return; }
+    const it = e.target.closest('.pkI'); if (!it) return;
+    const r = recents().filter(x => x !== it.dataset.id); r.unshift(it.dataset.id); localStorage.setItem('sp_recent', JSON.stringify(r.slice(0, 15)));
+    closeDialog(); onPick(it.dataset.id);
+  });
+  if (allowNone) $('pkNone').onclick = () => { closeDialog(); onPick(''); };
+  render(); setTimeout(() => $('pkQ').focus(), 30);
+}
 function setLen(e, n) { if (!(n > 0)) return; snapshot(); const L = dist(e.a, e.b) || 1; e.b = { x: e.a.x + (e.b.x - e.a.x) / L * n, y: e.a.y + (e.b.y - e.a.y) / L * n }; changed(); }
 function panel() {
   const P = $('props'); const ids = [...st.sel];
   let h = '';
-  if (st.tool === 'beam' || (ids.length !== 1 && st.tool === 'select')) h += `<h4>Profil belki</h4><select id="pProfile">${profileOptions(st.profile)}</select><p class="muted">${byId(st.profile) ? fmt(kgPerM(byId(st.profile)), 2) + ' kg/m · stal S235' : ''}</p>`;
+  if (st.tool === 'beam' || (ids.length !== 1 && st.tool === 'select')) h += `<h4>Profil belki</h4>${profBtn(st.profile, 'p')}<p class="muted">${PROFILES.length} profili: rury, profile zamknięte, kątowniki, płaskowniki, pręty, IPE, HEA, HEB, IPN, UPN, UPE, C, Z, T · stal S235</p>`;
   if (st.tool === 'plate') h += `<h4>Blacha</h4><label>Grubość [mm]<input id="pPlate" type="number" min="1" max="100" value="${st.plate}"></label>`;
   if (st.tool === 'weld') h += `<h4>Spoina</h4><label>Rodzaj<select id="wKind">${Object.entries(WELD_KINDS).map(([k, v]) => `<option value="${k}" ${k === st.weld.kind ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label>Grubość a [mm]<input id="wA" type="number" min="2" max="30" value="${st.weld.a}"></label><label class="chk"><input id="wAround" type="checkbox" ${st.weld.around ? 'checked' : ''}> spoina obwodowa ○</label><label class="chk"><input id="wSite" type="checkbox" ${st.weld.site ? 'checked' : ''}> spawana na montażu ⚑</label>`;
   if (ids.length === 1) {
     const e = byEid(ids[0]);
     if (e) {
       h += `<h4>Zaznaczony: ${{ line: e.profile ? 'belka' : 'linia', rect: e.plate ? 'blacha' : 'prostokąt', circle: e.hole ? 'otwór' : 'okrąg', dim: 'wymiar', text: 'tekst', weld: 'spoina' }[e.type]}</h4>`;
-      if (e.type === 'line') { const L = dist(e.a, e.b); h += `<label>Długość [mm]<input id="eLen" type="number" value="${Math.round(L * 10) / 10}"></label><label>Kąt [°]<input id="eAng" type="number" value="${Math.round(((angDeg(e.a, e.b) + 360) % 360) * 10) / 10}"></label><label>Profil<select id="eProf"><option value="">— zwykła linia —</option>${profileOptions(e.profile)}</select></label>`; if (e.profile && byId(e.profile)) h += `<p class="muted">Masa: <b>${fmt(kgPerM(byId(e.profile)) * L / 1000, 2)} kg</b></p>`; }
+      if (e.type === 'line') { const L = dist(e.a, e.b); h += `<label>Długość [mm]<input id="eLen" type="number" value="${Math.round(L * 10) / 10}"></label><label>Kąt [°]<input id="eAng" type="number" value="${Math.round(((angDeg(e.a, e.b) + 360) % 360) * 10) / 10}"></label><label>Profil</label>${profBtn(e.profile, 'e')}`; if (e.profile && byId(e.profile)) h += `<p class="muted">Masa: <b>${fmt(kgPerM(byId(e.profile)) * L / 1000, 2)} kg</b></p>`; }
       if (e.type === 'rect') { h += `<label>Szerokość [mm]<input id="eW" type="number" value="${Math.round(Math.abs(e.b.x - e.a.x))}"></label><label>Wysokość [mm]<input id="eH" type="number" value="${Math.round(Math.abs(e.b.y - e.a.y))}"></label><label>Blacha – grubość [mm] (0 = zwykły prostokąt)<input id="eT" type="number" min="0" value="${e.plate || 0}"></label>`; if (e.plate) h += `<p class="muted">Masa: <b>${fmt(Math.abs(e.b.x - e.a.x) * Math.abs(e.b.y - e.a.y) * e.plate * 7.85e-6, 2)} kg</b></p>`; }
       if (e.type === 'circle') h += `<label>Średnica [mm]<input id="eD" type="number" value="${Math.round(e.r * 20) / 10}"></label><label class="chk"><input id="eHole" type="checkbox" ${e.hole ? 'checked' : ''}> otwór w blasze</label>`;
       if (e.type === 'dim') h += `<label>Tekst wymiaru (puste = automatycznie)<input id="eLab" value="${esc(e.label || '')}" placeholder="${fmt(dist(e.a, e.b))}"></label>`;
@@ -359,7 +421,7 @@ function panel() {
   } else if (ids.length > 1) {
     const beams = ids.map(byEid).filter(e => e?.type === 'line');
     h += `<h4>Zaznaczono: ${ids.length}</h4>`;
-    if (beams.length) h += `<label>Zmień profil wszystkich linii<select id="mProf"><option value="">—</option>${profileOptions('')}</select></label>`;
+    if (beams.length) h += `<label>Zmień profil wszystkich linii</label>${profBtn('', 'm')}`;
     h += `<div class="row2"><button id="eDel" class="btn ghost">Usuń</button><button id="eDup" class="btn ghost">Kopiuj</button></div>`;
   }
   const t = totals(doc), w = weldSummary(doc);
@@ -368,7 +430,12 @@ function panel() {
 }
 function bindPanel() {
   const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
-  on('pProfile', 'change', e => { st.profile = e.target.value; localStorage.setItem('sp_profile', st.profile); if (st.tool !== 'beam') setTool('beam'); else panel(); draw(); });
+  document.querySelectorAll('#props [data-pick]').forEach(b => b.addEventListener('click', () => {
+    const w = b.dataset.pick, en = byEid([...st.sel][0]);
+    if (w === 'p') pickProfile(st.profile, id => { st.profile = id; localStorage.setItem('sp_profile', id); if (st.tool !== 'beam') setTool('beam'); else panel(); draw(); });
+    else if (w === 'e') pickProfile(en?.profile, id => { if (!en) return; snapshot(); en.profile = id || undefined; changed(); }, true);
+    else pickProfile('', id => { snapshot(); for (const sid of st.sel) { const x = byEid(sid); if (x?.type === 'line') x.profile = id || undefined; } changed(); }, true);
+  }));
   on('pPlate', 'change', e => { st.plate = Math.max(1, +e.target.value || 5); });
   on('wKind', 'change', e => { st.weld.kind = e.target.value; draw(); }); on('wA', 'change', e => { st.weld.a = +e.target.value || 4; }); on('wAround', 'change', e => { st.weld.around = e.target.checked; }); on('wSite', 'change', e => { st.weld.site = e.target.checked; });
   const one = () => byEid([...st.sel][0]);
