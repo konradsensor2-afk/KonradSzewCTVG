@@ -46,13 +46,13 @@ dialog{border:1px solid var(--line2);border-radius:14px;padding:0;background:var
 #licView{position:fixed;inset:0;background:rgba(0,0,0,.72);display:grid;place-items:center;z-index:90}#licView[hidden]{display:none}
 .licBox{background:var(--bg);border:1px solid var(--line2);border-radius:16px;padding:28px;width:min(440px,92vw);text-align:center}
 .licBox input{width:100%;padding:12px;border:1px solid var(--line2);border-radius:9px;font:15px Consolas,monospace;text-align:center;text-transform:uppercase;margin:10px 0;background:var(--bg)}
-.logoBig{width:60px;height:60px;border:3px solid var(--ink);border-radius:14px;display:grid;place-items:center;margin:0 auto 10px;font:900 22px "Segoe UI"}
+.logoBig{width:84px;height:84px;display:block;margin:0 auto 10px}
 @media (max-width:900px){#app{grid-template-columns:42px 1fr}#right{display:none}body[data-mode=split] #main{grid-template-columns:1fr;grid-template-rows:1fr 1fr}}
 {{EXTRA_CSS}}
 </style></head><body data-mode="split">
 <div id="app">
 <header id="top">
- <span class="brand"><i>SC</i>Spawacz CAD{{BRAND_SUFFIX}}</span><span id="title">Projekt</span>
+ <span class="brand"><img src="data:image/svg+xml,{{ICON}}" alt="" style="width:28px;height:28px">Spawacz CAD{{BRAND_SUFFIX}}</span><span id="title">Projekt</span>
  <button class="tb" data-act="new" title="Nowy projekt">Nowy</button><button class="tb" data-act="open" title="Otwórz (Ctrl+O)">Otwórz</button><button class="tb" data-act="save" title="Zapisz (Ctrl+S)">Zapisz</button><button class="tb" data-act="info" title="Nazwa, klient">Opis</button>
  <span class="sep"></span><button class="tb" data-act="undo" title="Cofnij (Ctrl+Z)">↶</button><button class="tb" data-act="redo" title="Ponów (Ctrl+Y)">↷</button>
  <span class="sep"></span><span class="grp"><button class="tb" data-mode="2d">2D</button><button class="tb" data-mode="3d">3D</button><button class="tb on" data-mode="split">2D + 3D</button></span>

@@ -27,6 +27,7 @@ WizardStyle=modern
 WizardImageFile=wizard-big.bmp,wizard-big-2x.bmp
 WizardSmallImageFile=wizard-small.bmp,wizard-small-2x.bmp
 WizardImageStretch=yes
+WizardSizePercent=115
 Compression=lzma2/max
 SolidCompression=yes
 VersionInfoCompany={#Publisher}
@@ -38,6 +39,8 @@ VersionInfoProductName={#AppName}
 Name: "pl"; MessagesFile: "compiler:Languages\Polish.isl"
 
 [Messages]
+pl.InstallingLabel=Spawacz właśnie spawa [name] na Twoim komputerze. To potrwa tylko chwilę…
+pl.WizardInstalling=Instalowanie – spawanie w toku
 pl.WelcomeLabel2=Ten kreator zainstaluje [name] na Twoim komputerze.%n%nRysunki techniczne konstrukcji stalowych: belki z profili, blachy, otwory, wymiary i spoiny, widok 2D i 3D, lista cięcia, arkusz A3, eksport DXF oraz rysunek ze zdjęcia odręcznego szkicu.%n%nProgram działa na tym komputerze – internet potrzebny jest tylko do sprawdzenia klucza.
 pl.FinishedLabel=Instalacja zakończona. Uruchom program skrótem na pulpicie i wpisz klucz CD KEY z e-maila.%n%nNie masz jeszcze klucza? Wypróbuj wersję DEMO (skrót w menu Start).
 
@@ -65,3 +68,5 @@ Name: "{autodesktop}\Spawacz CAD – DEMO"; Filename: "{app}\CCTVG Spawacz CAD.e
 
 [Run]
 Filename: "{app}\CCTVG Spawacz CAD.exe"; Description: "Uruchom {#AppName}"; Flags: postinstall nowait skipifsilent
+
+#include "spawacz-anim.iss"

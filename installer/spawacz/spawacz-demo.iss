@@ -22,6 +22,7 @@ WizardStyle=modern
 WizardImageFile=wizard-big.bmp,wizard-big-2x.bmp
 WizardSmallImageFile=wizard-small.bmp,wizard-small-2x.bmp
 WizardImageStretch=yes
+WizardSizePercent=115
 Compression=lzma2/max
 SolidCompression=yes
 VersionInfoCompany={#Publisher}
@@ -32,6 +33,8 @@ VersionInfoVersion={#AppVersion}
 Name: "pl"; MessagesFile: "compiler:Languages\Polish.isl"
 
 [Messages]
+pl.InstallingLabel=Spawacz właśnie spawa [name] na Twoim komputerze. To potrwa tylko chwilę…
+pl.WizardInstalling=Instalowanie – spawanie w toku
 pl.WelcomeLabel2=Ten kreator zainstaluje wersję DEMO programu CCTVG Spawacz CAD.%n%nZobaczysz pokaz na żywo: rysowanie ramy z profili, widok 3D, obracanie rysunku, lista cięcia i rysunek ze zdjęcia szkicu. Możesz też sam porysować – zapis i eksport są w pełnej wersji.
 pl.FinishedLabel=Gotowe! Uruchom demo skrótem na pulpicie – pokaz na żywo startuje sam.%n%nPełną wersję kupisz na konradszewcctvg.org.
 
@@ -50,3 +53,5 @@ Name: "{autodesktop}\Spawacz CAD – DEMO"; Filename: "{app}\CCTVG Spawacz CAD.e
 
 [Run]
 Filename: "{app}\CCTVG Spawacz CAD.exe"; Parameters: "demo"; Description: "Uruchom demo teraz"; Flags: postinstall nowait skipifsilent
+
+#include "spawacz-anim.iss"
