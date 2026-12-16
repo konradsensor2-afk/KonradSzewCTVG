@@ -37,19 +37,20 @@ jobs:
           New-Item -ItemType Directory -Force pakiet | Out-Null
           Copy-Item "CCTVG Spawacz CAD.exe","index.html","demo.html","CCTVG-Spawacz.ico" pakiet/
           Compress-Archive -Path pakiet/* -DestinationPath Output/CCTVG-Spawacz-CAD-program.zip -Force
+      # Pełny instalator NIE trafia do publicznego wydania – tylko jako artefakt (pobierasz po zalogowaniu na GitHub i wgrywasz w CCTVG Studio → Instalatory → Spawacz CAD).
       - uses: actions/upload-artifact@v4
         with:
-          name: CCTVG-Spawacz-CAD-Setup
-          path: installer/spawacz/Output/*.exe
+          name: CCTVG-Spawacz-CAD-Setup-PELNY
+          path: |
+            installer/spawacz/Output/CCTVG-Spawacz-CAD-Setup.exe
+            installer/spawacz/Output/CCTVG-Spawacz-CAD-program.zip
+          retention-days: 7
       - name: Publikacja (GitHub Release – stały link do pobrania)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: spawacz-instalator
           name: CCTVG Spawacz CAD – instalator Windows
-          body: Instalator CCTVG Spawacz CAD (Windows) – rysunki techniczne 2D/3D dla spawaczy. Program wymaga klucza CD KEY – kup na https://konradszewcctvg.org/program.html?p=cctvg-spawacz . Wersja demo w menu Start.
+          body: Instalator CCTVG Spawacz CAD (Windows) – rysunki techniczne 2D/3D dla spawaczy. Pełny instalator pobierzesz po wpisaniu klucza CD KEY na https://konradszewcctvg.org/program.html?p=cctvg-spawacz – kup na https://konradszewcctvg.org/program.html?p=cctvg-spawacz . Wersja demo w menu Start.
           files: |
-            installer/spawacz/Output/CCTVG-Spawacz-CAD-Setup.exe
             installer/spawacz/Output/CCTVG-Spawacz-CAD-DEMO-Setup.exe
-            installer/spawacz/CCTVG Spawacz CAD.exe
-            installer/spawacz/Output/CCTVG-Spawacz-CAD-program.zip
           make_latest: false
