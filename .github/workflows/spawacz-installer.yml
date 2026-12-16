@@ -1,0 +1,55 @@
+name: Instalator Spawacz CAD
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['installer/spawacz/**', 'spawacz/index.html', 'spawacz/demo.html', '.github/workflows/spawacz-installer.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pliki programu do instalatora
+        shell: pwsh
+        run: |
+          Copy-Item spawacz/index.html installer/spawacz/index.html
+          Copy-Item spawacz/demo.html installer/spawacz/demo.html
+      - name: Program EXE (C#)
+        shell: pwsh
+        working-directory: installer/spawacz
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:winexe /optimize+ /codepage:65001 /win32icon:CCTVG-Spawacz.ico /reference:System.Windows.Forms.dll "/out:CCTVG Spawacz CAD.exe" Launcher.cs
+          if (-not (Test-Path "CCTVG Spawacz CAD.exe")) { throw "Brak EXE" }
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc installer/spawacz/spawacz.iss
+          & $iscc installer/spawacz/spawacz-demo.iss
+      - name: Paczka programu (do wlasnego instalatora)
+        shell: pwsh
+        working-directory: installer/spawacz
+        run: |
+          New-Item -ItemType Directory -Force pakiet | Out-Null
+          Copy-Item "CCTVG Spawacz CAD.exe","index.html","demo.html","CCTVG-Spawacz.ico" pakiet/
+          Compress-Archive -Path pakiet/* -DestinationPath Output/CCTVG-Spawacz-CAD-program.zip -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CCTVG-Spawacz-CAD-Setup
+          path: installer/spawacz/Output/*.exe
+      - name: Publikacja (GitHub Release – stały link do pobrania)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: spawacz-instalator
+          name: CCTVG Spawacz CAD – instalator Windows
+          body: Instalator CCTVG Spawacz CAD (Windows) – rysunki techniczne 2D/3D dla spawaczy. Program wymaga klucza CD KEY – kup na https://konradszewcctvg.org/program.html?p=cctvg-spawacz . Wersja demo w menu Start.
+          files: |
+            installer/spawacz/Output/CCTVG-Spawacz-CAD-Setup.exe
+            installer/spawacz/Output/CCTVG-Spawacz-CAD-DEMO-Setup.exe
+            installer/spawacz/CCTVG Spawacz CAD.exe
+            installer/spawacz/Output/CCTVG-Spawacz-CAD-program.zip
+          make_latest: false

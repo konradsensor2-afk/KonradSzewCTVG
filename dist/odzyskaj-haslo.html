@@ -1,0 +1,93 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Centrum dostępu | Konrad SzewCTVG</title><style>*{box-sizing:border-box}body{margin:0;background:#061009;color:#eaffed;font:16px/1.6 system-ui,sans-serif}main{max-width:640px;margin:auto;padding:20px}nav{display:flex;flex-wrap:wrap;gap:14px}a{color:#65f583}section{border:1px solid #245b32;background:#102418;border-radius:16px;padding:24px;margin:20px 0}h1{font-size:clamp(28px,6vw,42px);line-height:1.15}input,button,.btn{font:inherit;border:1px solid #438e53;border-radius:9px;padding:12px}input{width:100%;margin:8px 0 16px;background:#061009;color:white}button,.btn{background:#39f05a;color:#061009;font-weight:800;display:inline-block;text-decoration:none;cursor:pointer}button:disabled{opacity:.5}#status{overflow-wrap:anywhere;min-height:1.6em}.muted{color:#b5c6b8}:focus-visible{outline:2px solid #a0ffad;outline-offset:3px}body{background:radial-gradient(ellipse at top,#123524,transparent 65%),#050c09;min-height:100vh}main{padding-top:8vh}section{background:#0b1913;border-top:3px solid #53ed8e;padding:clamp(20px,5vw,40px);box-shadow:0 24px 80px #0005}section>.muted:first-child{color:#74f6a4;text-transform:uppercase;letter-spacing:2px;font-size:12px;font-weight:800}h1{margin:18px 0}button,.btn{background:#6bf79b;text-align:center;width:100%}nav{font-size:14px;justify-content:space-between}[hidden]{display:none!important}select{font:inherit;background:#061009;color:white;border:1px solid #438e53;border-radius:10px;padding:12px;width:100%;margin:7px 0 18px}nav b{letter-spacing:3px;color:#74f6a4}#status{color:#ffdc95;margin:10px 0}main{padding-top:5vh}label{font-weight:600}small{display:block;color:#b5c6b8;margin-bottom:16px}</style></head><body><main><nav><b>CCTVG</b><a href="/">Strona główna</a></nav><section><p class="muted">Centrum dostępu</p><h1 id="title">Odzyskaj dostęp</h1>
+<label for="app">Wybierz aplikację</label><select id="app"><option value="">Wybierz z listy…</option><option value="renger">Renger Manager / NFC Patrol</option><option value="cms">CCTVG Studio – administrator</option><option value="lic">CCTVG Licencje</option><option value="flota">Kierowca Flota / Spedycja</option><option value="rek">Rekrutacja – Google</option></select>
+<div id="choices"><label for="mode">W czym pomóc?</label><select id="mode"><option value="password">Nie pamiętam hasła</option><option value="login">Nie pamiętam loginu</option><option value="mail">Nie mam dostępu do poczty</option></select></div>
+<p id="info"></p>
+<form id="send" hidden><label>Adres e-mail konta<input type="email" autocomplete="email" required maxlength="254" id="email"></label><small>Wyślemy link, jeśli dla tego adresu istnieje konto. Zmiana hasła obejmuje wszystkie aplikacje korzystające z tego samego konta.</small><button>Wyślij link do zmiany hasła</button></form>
+<form id="mfa" hidden><label>Aplikacja uwierzytelniająca<select id="factor"></select></label><label>Kod z aplikacji<input id="code" inputmode="numeric" pattern="[0-9]{6}" required autocomplete="one-time-code"></label><button>Potwierdź kod</button></form>
+<form id="save" hidden><label>Nowe hasło<input type="password" id="pw" autocomplete="new-password" minlength="12" required></label><small>Użyj co najmniej 12 znaków.</small><label>Powtórz hasło<input type="password" id="repeat" autocomplete="new-password" required></label><button>Zapisz nowe hasło</button></form>
+<div role="status" id="status"></div><a id="back" hidden>Wróć do logowania</a><p><a id="again" hidden href="/odzyskaj-haslo.html">Zacznij od nowa</a></p>
+</section><small>Nikomu nie przekazuj linku, hasła ani kodu. <a href="/#kontakt">Kontakt z CCTVG</a></small></main>
+<script>
+(()=>{
+const configs={renger:['https://asuczudczefjjrubjxzh.supabase.co','sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85'],flota:['https://kssagkxicloqifejauvf.supabase.co','sb_publishable_olZp57eNCOWRu1MyXLu5HQ_An8_eFBH']};
+const routes={cms:['renger','/cms.html'],renger:['renger','https://renger-manager.vercel.app/'],lic:['flota','https://cctvg-manager-web.vercel.app/'],flota:['flota',null],rek:[null,'/rekrutacja/']};
+const $=id=>document.getElementById(id),app=$('app'),mode=$('mode'),q=new URLSearchParams(location.search),h=new URLSearchParams(location.hash.slice(1));
+let token=h.get('type')==='recovery'?h.get('access_token'):null;
+const error=h.has('error')||q.has('error')||h.has('error_code')||q.has('error_code')||q.has('code')||h.get('type')==='recovery'&&!token;
+if(location.hash||error)history.replaceState(null,'',location.pathname);
+app.value=Object.hasOwn(routes,q.get('app'))?q.get('app'):'';
+if(q.get('mode')==='login')mode.value='login';
+const msg=t=>$('status').textContent=t;
+function step(form,title,info=''){
+ for(const id of ['send','mfa','save'])$(id).hidden=id!==form;
+ $('title').textContent=title;$('info').textContent=info;msg('');
+}
+function render(){
+ const route=routes[app.value],url=route?.[1];
+ $('back').hidden=!url;if(url)$('back').href=url;
+ $('again').href='?app='+app.value;
+ let info='',form='';
+ if(mode.value==='mail')info='Najpierw odzyskaj skrzynkę u dostawcy poczty. Jeśli to niemożliwe, skontaktuj się z CCTVG w sprawie weryfikacji konta.';
+ else if(mode.value==='login')info='Login to adres e-mail użyty przy rejestracji. Wyszukaj w swoich skrzynkach wiadomości od CCTVG lub Supabase. Sprawdź też zapisane loginy w menedżerze haseł. Jeśli korzystasz z Google, wybierz to samo konto podczas logowania.';
+ else if(app.value==='rek')info='W Rekrutacji logujesz się kontem Google. Odzyskaj dostęp przez Google i wróć do modułu.';
+ else if(route)form='send';
+ else info='Wybierz aplikację, do której chcesz wrócić.';
+ step(form,'Odzyskaj dostęp',info);
+ if(app.value==='rek'||mode.value!=='password'){let a=document.createElement('a');a.href=mode.value==='login'?'https://accounts.google.com/signin/usernamerecovery':'https://accounts.google.com/signin/recovery';a.textContent='Pomoc z kontem Google';$('info').append(' ',a)}
+}
+app.onchange=mode.onchange=render;render();
+function lock(){app.disabled=true;$('choices').hidden=true;$('again').hidden=false}
+async function api(path,body,method=body?'POST':'GET'){
+ const [base,apikey]=configs[routes[app.value][0]];
+ const headers={apikey,'Content-Type':'application/json'};
+ if(token)headers.Authorization='Bearer '+token;
+ const r=await fetch(base+'/auth/v1/'+path,{method,headers,body:JSON.stringify(body),cache:'no-store',redirect:'error'});
+ if(!r.ok)throw r.status;
+ return r.json().catch(()=>({}))
+}
+function submit(id,run,fail){
+ $(id).onsubmit=async e=>{e.preventDefault();const b=$(id).querySelector('button');if(b.disabled)return;b.disabled=true;msg('Proszę czekać…');
+ try{await run()}catch(n){msg(n===429?'Limit prób. Odczekaj przed ponowną próbą.':n instanceof TypeError?'Sprawdź połączenie z internetem.':fail)}finally{b.disabled=false}}
+}
+submit('send',async()=>{
+ app.disabled=mode.disabled=true;
+ try{await api('recover?redirect_to='+encodeURIComponent('https://konradszewcctvg.org/odzyskaj-haslo.html?app='+app.value),{email:$('email').value.trim()})}
+ finally{app.disabled=mode.disabled=false}
+ lock();step('','Sprawdź pocztę','Jeśli konto istnieje, otrzymasz link do zmiany hasła. Otwórz najnowszą wiadomość. Sprawdź też spam.');
+},'Nie udało się wysłać prośby. Spróbuj później.');
+function ready(){step('save','Ustaw nowe hasło');$('pw').focus()}
+submit('mfa',async()=>{
+ const path='factors/'+encodeURIComponent($('factor').value);
+ const challenge=await api(path+'/challenge',{});
+ const result=await api(path+'/verify',{challenge_id:challenge.id,code:$('code').value});
+ if(!result.access_token)throw 401;
+ token=result.access_token;$('code').value='';ready()
+},'Sprawdź kod lub poproś o nowy link.');
+submit('save',async()=>{
+ const password=$('pw').value;
+ if(password!==$('repeat').value)return msg('Hasła muszą być identyczne.');
+ await api('user',{password},'PUT');$('save').reset();
+ step('','Hasło zmienione',app.value==='flota'?'Otwórz aplikację Kierowca Flota i zaloguj się nowym hasłem.':'Za chwilę wrócisz do logowania.');
+ const url=routes[app.value][1];if(url)setTimeout(()=>location.replace(url),3500);
+ try{await api('logout',{})}catch{}token=null
+},'Nie udało się zapisać hasła. Wybierz inne hasło lub poproś o nowy link.');
+async function init(){
+ if(!token&&!error)return;
+ lock();step('','Sprawdzam link…');
+ try{
+ if(error||!token)throw 400;
+ const part=token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');
+ const iss=JSON.parse(atob(part)).iss;
+ const project=Object.keys(configs).find(k=>configs[k][0]+'/auth/v1'===iss);
+ if(!project||routes[app.value]?.[0]!==project)throw 400;
+ const user=await api('user');if(!user.id)throw 401;
+ const factors=(user.factors||[]).filter(f=>f.status==='verified');
+ if(!factors.length)return ready();
+ for(const f of factors)if(f.factor_type==='totp')$('factor').add(new Option(f.friendly_name||'Aplikacja z kodami',f.id));
+ if(!$('factor').length)return step('','Potrzebna weryfikacja','Skontaktuj się z obsługą w sprawie drugiego składnika.');
+ step('mfa','Potwierdź tożsamość')
+ }catch(n){token=null;step('','Nie można potwierdzić linku',n instanceof TypeError?'Sprawdź połączenie i otwórz link ponownie.':'Link jest niepełny, wygasł lub dotyczy innej aplikacji. Poproś o nowy link.')}
+}
+init()
+})();
+</script></body></html>

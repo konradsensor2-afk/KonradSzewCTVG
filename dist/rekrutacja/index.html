@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#b91c1c"><meta name="referrer" content="no-referrer">
+<title>CCTVG Moduł Rekrutacja</title>
+<link rel="manifest" href="/rekrutacja/manifest.webmanifest"><link rel="icon" href="/rekrutacja/icon.svg" type="image/svg+xml">
+<style>
+:root{--red:#b91c1c;--red2:#dc2626;--orange:#f97316;--bg:#f5f6fa;--ink:#202534;--muted:#697386;--line:#e7e9ef;--card:#fff;--ok:#15803d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px Inter,system-ui,Segoe UI,Arial;color:var(--ink)}
+button,input,select,textarea{font:inherit}button{cursor:pointer}[hidden]{display:none!important}
+header{background:linear-gradient(110deg,#991b1b,#ea580c);color:#fff;padding:14px max(16px,calc((100% - 1240px)/2));display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;gap:12px;align-items:center}.logo{width:42px;height:42px;border-radius:12px;background:#fff;color:var(--red);display:grid;place-items:center;font-weight:900;font-size:22px}
+.brand b{display:block;font-size:20px}.brand small{opacity:.85}
+.who{display:flex;gap:10px;align-items:center}.who img{width:34px;height:34px;border-radius:50%;border:2px solid #fff8}.who button{background:#fff2;border:1px solid #fff6;color:#fff;border-radius:9px;padding:7px 12px}
+main{max-width:1240px;margin:auto;padding:18px 16px 60px}
+nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}nav.tabs button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 15px;font-weight:700;color:#374151}nav.tabs button.on{background:var(--red);border-color:var(--red);color:#fff}
+.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}.g3{grid-template-columns:1fr 2fr}
+@media(max-width:900px){.g3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}.card .hd{background:linear-gradient(110deg,#b91c1c,#dc2626);color:#fff;padding:12px 16px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}.card .hd.or{background:linear-gradient(110deg,#ea580c,#f97316)}.card .bd{padding:16px}
+.stat{padding:16px}.stat b{display:block;font-size:30px;color:var(--red)}.stat span{color:var(--muted);font-size:13px}
+label{display:block;font-size:13px;font-weight:700;color:#374151;margin-bottom:10px}label input,label select,label textarea{display:block;width:100%;margin-top:5px;padding:10px 11px;border:1px solid #d6d9e2;border-radius:9px;background:#fff;font-weight:400}
+textarea{min-height:80px;resize:vertical}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{border:0;border-radius:9px;padding:10px 14px;font-weight:800;background:var(--red);color:#fff}.btn.o{background:var(--orange)}.btn.g{background:#fff;color:#374151;border:1px solid #d6d9e2}.btn.sm{padding:6px 10px;font-size:13px}.btn.d{background:#fff;color:#b91c1c;border:1px solid #fecaca}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.bar input,.bar select{padding:9px 11px;border:1px solid #d6d9e2;border-radius:9px;background:#fff}.bar input{flex:1;min-width:200px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-size:12px;color:var(--muted);background:#f8f9fb;padding:9px 10px;border-bottom:1px solid var(--line)}td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}td small{color:var(--muted)}td select{padding:7px 9px;border:1px solid #d6d9e2;border-radius:8px;background:#fff}
+.pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:800;background:#fff1e6;color:#c2410c}.pill.Nowe{background:#eef2ff;color:#4338ca}.pill.Rozmowa{background:#fef3c7;color:#92400e}.pill.Oferta{background:#e0f2fe;color:#0369a1}.pill.Zatrudniony{background:#dcfce7;color:#15803d}.pill.Odrzucony{background:#f3f4f6;color:#6b7280}.pill.aktywne{background:#dcfce7;color:#15803d}.pill.zamknięte{background:#f3f4f6;color:#6b7280}
+.empty{color:var(--muted);text-align:center;padding:26px}.muted{color:var(--muted);font-size:13px}.note{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:12px;padding:12px 14px;margin-bottom:14px}.note.ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.cal div{background:#f3f4f6;border-radius:9px;min-height:62px;padding:6px;font-size:12px}.cal .h{background:none;min-height:auto;text-align:center;font-weight:800;color:var(--muted)}.cal .t{outline:2px solid var(--red)}.cal .ev{display:block;background:var(--red);color:#fff;border-radius:5px;padding:1px 4px;margin-top:3px;font-size:11px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.cal .x{background:none}
+.stars{color:#f59e0b;letter-spacing:1px}
+dialog{border:0;border-radius:16px;padding:0;width:min(720px,94vw);box-shadow:0 20px 60px #0004}dialog::backdrop{background:#0006}dialog .hd{background:linear-gradient(110deg,#b91c1c,#dc2626);color:#fff;padding:14px 18px;font-weight:800;display:flex;justify-content:space-between}dialog .hd button{background:none;border:0;color:#fff;font-size:20px}dialog form{padding:18px}
+.login{max-width:460px;margin:8vh auto;background:#fff;border:1px solid var(--line);border-radius:18px;padding:30px;text-align:center}.login .logo{margin:0 auto 12px;width:64px;height:64px;font-size:32px;background:linear-gradient(110deg,#b91c1c,#ea580c);color:#fff}
+.gbtn{display:flex;gap:10px;align-items:center;justify-content:center;width:100%;padding:13px;border:1px solid #d6d9e2;border-radius:11px;background:#fff;font-weight:800;font-size:16px;margin-top:18px}
+.badge{background:#fff;color:var(--red);border-radius:99px;padding:0 7px;margin-left:6px;font-size:12px}#tabs button.on .badge{background:#fff}
+.chk{display:inline-flex!important;gap:7px;align-items:center;margin:0 14px 6px 0!important;font-weight:600;width:auto}.chk input{flex:none!important;min-width:0!important;width:auto!important;margin:0!important;padding:0!important;display:inline-block!important}label input[type=color]{height:40px;padding:3px;cursor:pointer}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#202534;color:#fff;padding:11px 18px;border-radius:10px;z-index:50}
+.bars div{display:flex;align-items:center;gap:8px;margin:7px 0}.bars span{width:130px;font-size:13px}.bars i{display:block;height:14px;background:linear-gradient(90deg,#b91c1c,#f97316);border-radius:6px}
+@media print{header,nav,.bar,.btn,.noprint{display:none!important}body{background:#fff}.card{border:0}}
+</style></head><body>
+
+<section id="loginView" class="login" hidden>
+ <div class="logo">R</div>
+ <h1 style="margin:0">Moduł Rekrutacja</h1>
+ <p class="muted">CCTVG · panel rekrutera</p>
+ <button class="gbtn" id="googleBtn" type="button"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Zaloguj przez Google</button>
+ <p class="muted" style="margin-top:18px">Logowanie służy tylko do rozpoznania użytkownika. <b>Wszystkie dane (ogłoszenia, kandydaci, pliki CV) zapisują się wyłącznie na tym komputerze</b> – nic nie jest wysyłane na serwer.</p>
+ <p id="loginMsg" class="muted" role="status"></p>
+</section>
+
+<section id="licView" class="login" hidden>
+ <div class="logo">R</div><h1 style="margin:0">Aktywacja licencji</h1><p class="muted" id="licWho"></p>
+ <p>Wpisz klucz <b>CD KEY</b>, który przyszedł e-mailem po zakupie.</p>
+ <form id="licForm"><input id="licKey" required minlength="8" maxlength="160" autocomplete="off" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" style="width:100%;padding:13px;border:1px solid #d6d9e2;border-radius:10px;font:16px monospace;text-align:center;text-transform:uppercase"><button class="btn" style="width:100%;margin-top:10px;padding:13px">Aktywuj</button></form>
+ <p id="licMsg" role="status" style="font-weight:700;color:#b91c1c"></p>
+ <div class="bar" style="justify-content:center"><a class="btn o" href="/program.html?p=cctvg1">Kup licencję – BLIK / karta</a><button class="btn g" type="button" id="licLogout">Wyloguj</button></div>
+ <p class="muted">Dane z poprzedniej pracy zostają na tym komputerze i wrócą po aktywacji.</p>
+</section>
+<div id="appView" hidden>
+<header><div class="brand"><div class="logo">R</div><div><b>Moduł Rekrutacja</b><small id="firmName">Panel rekrutera</small></div></div>
+<div class="who"><button id="installBtn" hidden>⬇ Zainstaluj na komputerze</button><img id="avatar" alt="" hidden><span id="userName"></span><button id="logoutBtn">Wyloguj</button></div></header>
+<main>
+<div id="statusBar" class="muted" style="margin:-4px 0 12px;display:flex;gap:16px;flex-wrap:wrap"></div><div id="mailNote" class="note" hidden></div><div id="folderNote" class="note" hidden></div>
+<nav class="tabs" id="tabs">
+ <button data-t="pulpit" class="on">Pulpit</button><button data-t="ogloszenia">Ogłoszenia</button><button data-t="kandydaci">Kandydaci / CV</button><button data-t="harmonogram">Harmonogram</button><button data-t="emaile">E-maile</button><button data-t="raporty">Raporty</button><button data-t="ustawienia">Ustawienia i kopia</button>
+</nav>
+<section id="v-pulpit"></section><section id="v-ogloszenia" hidden></section><section id="v-kandydaci" hidden></section><section id="v-harmonogram" hidden></section><section id="v-emaile" hidden></section><section id="v-raporty" hidden></section><section id="v-ustawienia" hidden></section>
+</main></div>
+
+<dialog id="dlg"><div class="hd"><span id="dlgTitle"></span><button type="button" onclick="dlg.close()" aria-label="Zamknij">×</button></div><form id="dlgForm" method="dialog"></form></dialog>
+<dialog id="studio" style="width:min(1180px,96vw)"><div class="hd"><span id="stTitle">Ogłoszenie</span><button type="button" onclick="studio.close()" aria-label="Zamknij">×</button></div><div id="stBody" style="padding:18px;max-height:82vh;overflow:auto"></div></dialog>
+<input type="file" id="importFile" accept=".json" hidden>
+
+<script>
+'use strict';
+const SB='https://asuczudczefjjrubjxzh.supabase.co',SBKEY='sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85',CALLBACK=location.origin+'/rekrutacja/';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const today=()=>new Date().toISOString().slice(0,10);
+const fmtDate=d=>d?new Date(d+'T12:00').toLocaleDateString('pl-PL'):'';
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.append(e);setTimeout(()=>e.remove(),2600)}
+const STATUSES=['Nowe','Do rozpatrzenia','Rozmowa','Oferta','Zatrudniony','Odrzucony'];
+
+/* ===== Lokalna baza (IndexedDB) – wszystko na tym komputerze ===== */
+let db;
+function idb(){return new Promise((ok,err)=>{const r=indexedDB.open('cctvg-rekrutacja',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('state');d.createObjectStore('files');d.createObjectStore('handles')};r.onsuccess=()=>ok(r.result);r.onerror=()=>err(r.error)})}
+function tx(store,mode,fn){return new Promise((ok,err)=>{const t=db.transaction(store,mode);const s=t.objectStore(store);const r=fn(s);t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>err(t.error)})}
+const dbGet=(s,k)=>tx(s,'readonly',st=>st.get(k)),dbPut=(s,k,v)=>tx(s,'readwrite',st=>st.put(v,k)),dbDel=(s,k)=>tx(s,'readwrite',st=>st.delete(k));
+function dbKeys(s){return tx(s,'readonly',st=>st.getAllKeys())}
+
+let USER=null,S=null,saveTimer=null,dirHandle=null;
+function blank(){return{firm:'',jobs:[],cands:[],ints:[],sent:[],mail:{on:false,query:'in:inbox has:attachment (cv OR życiorys OR "curriculum vitae" OR resume OR aplikacja OR aplikuję OR rekrutacja OR kandydat OR kandydatura OR "list motywacyjny" OR praca OR pracy OR zatrudnienie OR ogłoszenie OR stanowisko)',every:1,since:0,seen:[],last:0,newCount:0},cloud:{on:false,every:30,fileId:'',last:0},templates:{
+ zaproszenie:{t:'Zaproszenie na rozmowę – {stanowisko}',b:'Dzień dobry {imie},\n\ndziękujemy za przesłanie CV na stanowisko {stanowisko}. Zapraszamy na rozmowę {data} o godz. {godzina}{miejsce}.\n\nProsimy o potwierdzenie obecności.\n\nPozdrawiamy\n{firma}'},
+ odmowa:{t:'Rekrutacja – {stanowisko}',b:'Dzień dobry {imie},\n\ndziękujemy za udział w rekrutacji na stanowisko {stanowisko}. Tym razem zdecydowaliśmy się na innego kandydata. Zachowamy Pana/Pani CV i odezwiemy się przy kolejnych naborach.\n\nPozdrawiamy\n{firma}'},
+ oferta:{t:'Propozycja zatrudnienia – {stanowisko}',b:'Dzień dobry {imie},\n\nz przyjemnością przedstawiamy propozycję zatrudnienia na stanowisku {stanowisko}. Prosimy o kontakt w celu ustalenia szczegółów i daty rozpoczęcia pracy.\n\nPozdrawiamy\n{firma}'},
+ potwierdzenie:{t:'Otrzymaliśmy Pana/Pani CV – {stanowisko}',b:'Dzień dobry {imie},\n\npotwierdzamy otrzymanie CV na stanowisko {stanowisko}. Skontaktujemy się po analizie zgłoszeń.\n\nPozdrawiamy\n{firma}'}}}}
+async function load(){const b=blank();S=Object.assign(b,await dbGet('state','u:'+USER.id)||{});S.mail=Object.assign(b.mail,S.mail);if(/-in:sent -in:chats -in:spam$|^in:inbox has:attachment \{filename/.test(S.mail.query))S.mail.query=b.mail.query;if(!S.mail.v2){S.mail.v2=1;const bad=S.cands.filter(c=>c.fromMail&&c.status==='Nowe'&&!c.rating&&!isCV(c.notes||'',(c.files||[]).map(f=>f.name).join(' '),c.email));bad.forEach(c=>(c.files||[]).forEach(f=>dbDel('files',f.id)));S.cands=S.cands.filter(c=>!bad.includes(c));}S.cloud=Object.assign(b.cloud,S.cloud);}
+function save(){clearTimeout(saveTimer);saveTimer=setTimeout(async()=>{await dbPut('state','u:'+USER.id,S);lastAuto=Date.now();await folderSync();statusBar()},250)}
+
+/* ===== Zapis do wybranego folderu na dysku (Chrome / Edge) ===== */
+async function folderInit(){dirHandle=await dbGet('handles','dir:'+USER.id)||null;await folderNote()}
+async function folderNote(){const n=$('folderNote');if(!dirHandle){n.hidden=true;return}
+ const p=await dirHandle.queryPermission({mode:'readwrite'});
+ if(p==='granted'){n.hidden=true;return}
+ n.hidden=false;n.innerHTML='Zapis do folderu <b>'+esc(dirHandle.name)+'</b> jest wstrzymany. <button class="btn sm" id="resumeDir">Wznów zapis do folderu</button>';
+ $('resumeDir').onclick=async()=>{if(await dirHandle.requestPermission({mode:'readwrite'})==='granted'){await folderSync(true);await folderNote();toast('Zapis do folderu wznowiony')}}}
+async function folderSync(full){if(!dirHandle)return;try{if(await dirHandle.queryPermission({mode:'readwrite'})!=='granted')return;
+ const f=await dirHandle.getFileHandle('rekrutacja-dane.json',{create:true});const w=await f.createWritable();await w.write(JSON.stringify({app:'CCTVG Rekrutacja',saved:new Date().toISOString(),user:USER.email,data:S},null,1));await w.close();
+ const cv=await dirHandle.getDirectoryHandle('CV',{create:true});
+ for(const c of S.cands)for(const fl of c.files||[]){const name=fl.id+'_'+fl.name.replace(/[\\/:*?"<>|]/g,'_');
+  if(!full){try{await cv.getFileHandle(name);continue}catch{}}
+  const rec=await dbGet('files',fl.id);if(!rec)continue;const h=await cv.getFileHandle(name,{create:true});const ww=await h.createWritable();await ww.write(rec.blob);await ww.close()}
+ }catch(e){console.warn('folder',e)}}
+
+/* ===== Logowanie Google (Supabase, PKCE) – tylko tożsamość ===== */
+async function googleLogin(){$('loginMsg').textContent='Otwieram logowanie Google…';await loadGIS();
+ const tok=await new Promise((ok,err)=>{const c=google.accounts.oauth2.initTokenClient({client_id:gcid(),scope:'openid email profile',
+  callback:r=>r.error?err(Error('Google: '+(r.error_description||r.error))):ok(r.access_token),
+  error_callback:e=>err(Error(e.type==='popup_closed'?'Okno logowania zamknięte':'Google: '+(e.message||e.type)))});c.requestAccessToken({prompt:'select_account'})});
+ const r=await fetch('https://www.googleapis.com/oauth2/v3/userinfo',{headers:{Authorization:'Bearer '+tok}});if(!r.ok)throw Error('Nie udało się pobrać danych konta Google');
+ const u=await r.json();USER={id:'g:'+u.sub,email:u.email,name:u.name||u.email,avatar:u.picture||''};localStorage.setItem('rek_user',JSON.stringify(USER));
+ await openApp()}
+async function finishLogin(){return false}
+
+/* ===== Widoki ===== */
+let tab='pulpit';
+function show(t){tab=t;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+t);render()}
+function render(){$('firmName').textContent=S.firm?S.firm+' · panel rekrutera':'Panel rekrutera';({pulpit,ogloszenia,kandydaci,harmonogram,emaile,raporty,ustawienia})[tab]()}
+const jobName=id=>(S.jobs.find(j=>j.id===id)||{}).title||'—';
+const cand=id=>S.cands.find(c=>c.id===id);
+const upcoming=()=>S.ints.filter(i=>i.date>=today()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+
+function pulpit(){const st=s=>S.cands.filter(c=>c.status===s).length;const up=upcoming();
+ $('v-pulpit').innerHTML=`<div class="grid g4" style="margin-bottom:14px">
+ ${[['Aktywne ogłoszenia',S.jobs.filter(j=>j.status==='aktywne').length],['Wszystkie CV',S.cands.length],['Do rozpatrzenia',st('Nowe')+st('Do rozpatrzenia')],['Zaplanowane rozmowy',up.length],['Zatrudnieni',st('Zatrudniony')]].map(([a,b])=>`<div class="card stat"><b>${b}</b><span>${a}</span></div>`).join('')}</div>
+ <div class="grid g2"><div class="card"><div class="hd">Najbliższe rozmowy</div><div class="bd">${up.length?`<table><tr><th>Data</th><th>Godz.</th><th>Kandydat</th><th>Stanowisko</th></tr>${up.slice(0,8).map(i=>{const c=cand(i.cand)||{};return`<tr><td>${fmtDate(i.date)}</td><td>${esc(i.time)}</td><td>${esc(c.name)}</td><td>${esc(jobName(c.job))}</td></tr>`}).join('')}</table>`:'<div class="empty">Brak zaplanowanych rozmów</div>'}</div></div>
+ <div class="card"><div class="hd or">Szybkie działania</div><div class="bd"><div class="bar"><button class="btn" onclick="jobDlg()">+ Dodaj ogłoszenie</button><button class="btn g" onclick="candDlg()">+ Dodaj kandydata</button><button class="btn g" onclick="intDlg()">Zaplanuj rozmowę</button></div>
+ <p class="muted">Ostatnio dodani kandydaci:</p>${S.cands.slice(-5).reverse().map(c=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>${esc(c.name)}</b> · ${esc(jobName(c.job))} <span class="pill ${esc(c.status.split(' ')[0])}">${esc(c.status)}</span></div>`).join('')||'<div class="empty">Brak kandydatów</div>'}
+ <p class="muted" id="storageInfo"></p></div></div></div>`;
+ navigator.storage?.estimate?.().then(e=>{const el=$('storageInfo');if(el)el.textContent='Dane na tym komputerze: '+(e.usage/1048576).toFixed(1)+' MB'+(dirHandle?' · kopia w folderze „'+dirHandle.name+'”':'')})}
+
+function ogloszenia(){$('v-ogloszenia').innerHTML=`<div class="bar"><button class="btn" onclick="jobDlg()">+ Nowe ogłoszenie</button></div>
+ <div class="card"><div class="hd">Ogłoszenia o pracę (${S.jobs.length})</div>${S.jobs.length?`<table><tr><th>Stanowisko</th><th>Dział / miejsce</th><th>Wynagrodzenie</th><th>Do</th><th>CV</th><th>Status</th><th></th></tr>
+ ${S.jobs.slice().reverse().map(j=>`<tr><td><b>${esc(j.title)}</b><br><small>${esc(j.contract)} · ${esc(j.size)} · etaty: ${esc(j.count)}</small></td><td>${esc(j.dept)}<br><small>${esc(j.place)}</small></td><td>${esc(j.salary)}</td><td>${fmtDate(j.until)}</td><td>${S.cands.filter(c=>c.job===j.id).length}</td><td><span class="pill ${esc(j.status)}">${esc(j.status)}</span></td>
+ <td><button class="btn g sm" onclick="jobDlg('${j.id}')">Edytuj</button> <button class="btn o sm" onclick="jobStudio('${j.id}')">✨ Ogłoszenie i portale</button> <button class="btn d sm" onclick="jobDel('${j.id}')">Usuń</button></td></tr>`).join('')}</table>`:'<div class="empty">Brak ogłoszeń. Dodaj pierwsze.</div>'}</div>`}
+function jobDlg(id){const j=S.jobs.find(x=>x.id===id)||{status:'aktywne',count:1,contract:'Umowa o pracę',size:'1/1',dept:'',exp:'Nie wymagamy'};
+ openDlg(id?'Edytuj ogłoszenie':'Nowe ogłoszenie',`<label>Nazwa stanowiska *<input name="title" required maxlength="120" value="${esc(j.title)}"></label>
+ <div class="row"><label>Dział<input name="dept" value="${esc(j.dept)}" list="depts"></label><label>Liczba etatów<input name="count" type="number" min="1" value="${esc(j.count)}"></label></div>
+ <datalist id="depts"><option>Ochrona<option>Biuro<option>Magazyn<option>Produkcja<option>Logistyka<option>IT<option>Sprzedaż</datalist>
+ <div class="row"><label>Lokalizacja<input name="place" value="${esc(j.place)}"></label><label>Wynagrodzenie brutto<input name="salary" value="${esc(j.salary)}" placeholder="np. 5000–6500 zł"></label></div>
+ <div class="row"><label>Rodzaj umowy<select name="contract">${['Umowa o pracę','Umowa zlecenie','B2B','Umowa o dzieło','Staż'].map(o=>`<option ${o===j.contract?'selected':''}>${o}</option>`)}</select></label><label>Wymiar etatu<select name="size">${['1/1','3/4','1/2','1/4','Elastyczny'].map(o=>`<option ${o===j.size?'selected':''}>${o}</option>`)}</select></label></div>
+ <div class="row"><label>Doświadczenie<select name="exp">${['Nie wymagamy','Do 1 roku','1–3 lata','Powyżej 3 lat'].map(o=>`<option ${o===j.exp?'selected':''}>${o}</option>`)}</select></label><label>Termin zakończenia<input name="until" type="date" value="${esc(j.until)}"></label></div>
+ <label>Wymagania (każdy punkt w nowej linii)<textarea name="skills">${esc(j.skills)}</textarea></label>
+ <button type="button" class="btn o sm" onclick="autoFill(this.form)" style="margin-bottom:10px">✨ Uzupełnij opis, wymagania i ofertę automatycznie</button>
+ <label>Opis stanowiska (każdy punkt w nowej linii)<textarea name="desc">${esc(j.desc)}</textarea></label><label>Co oferujemy?<textarea name="offer">${esc(j.offer)}</textarea></label>
+ <label>Status<select name="status"><option value="aktywne" ${j.status==='aktywne'?'selected':''}>Aktywne</option><option value="zamknięte" ${j.status==='zamknięte'?'selected':''}>Zamknięte</option></select></label>`,
+ f=>{const o=Object.fromEntries(f);let jid=id;if(id)Object.assign(j,o);else{jid=uid();S.jobs.push({...o,id:jid,created:today()})}save();render();toast('Ogłoszenie zapisane');jobStudio(jid)})}
+function jobDel(id){if(!confirmBox('Usunąć ogłoszenie? Kandydaci zostaną, bez przypisanego stanowiska.'))return;S.jobs=S.jobs.filter(j=>j.id!==id);save();render()}
+function jobPreview(id){const j=S.jobs.find(x=>x.id===id);const w=open('','_blank');if(!w)return toast('Zezwól na wyskakujące okna');
+ w.document.write(`<!doctype html><meta charset="utf-8"><title>${esc(j.title)}</title><body style="font:16px system-ui;max-width:760px;margin:30px auto;padding:0 20px"><p style="color:#b91c1c;font-weight:800">${esc(S.firm||'Oferta pracy')}</p><h1>${esc(j.title)}</h1><p><b>Miejsce:</b> ${esc(j.place)} · <b>Dział:</b> ${esc(j.dept)}<br><b>Umowa:</b> ${esc(j.contract)}, ${esc(j.size)} · <b>Wynagrodzenie:</b> ${esc(j.salary||'do uzgodnienia')}<br><b>Doświadczenie:</b> ${esc(j.exp)}${j.until?' · <b>Aplikuj do:</b> '+fmtDate(j.until):''}</p><h3>Zakres obowiązków</h3><p style="white-space:pre-wrap">${esc(j.desc)}</p><h3>Wymagania</h3><p style="white-space:pre-wrap">${esc(j.skills)}</p><h3>Oferujemy</h3><p style="white-space:pre-wrap">${esc(j.offer)}</p><button onclick="print()">Drukuj / zapisz PDF</button></body>`);w.document.close()}
+
+let cq='',cs='',cj='';
+function kandydaci(){if(S.cands.some(c=>c.unseen)){setTimeout(()=>{S.cands.forEach(c=>{if(c.unseen){c.unseen=false;c.wasNew=true}});S.mail.newCount=0;try{navigator.setAppBadge?.(0)}catch{}save();statusBar()},4000)}const list=S.cands.filter(c=>(!cs||c.status===cs)&&(!cj||c.job===cj)&&(!cq||(c.name+' '+c.email+' '+c.phone+' '+jobName(c.job)+' '+(c.notes||'')).toLowerCase().includes(cq.toLowerCase()))).slice().reverse();
+ $('v-kandydaci').innerHTML=`<div class="bar"><input id="cq" placeholder="Szukaj kandydata, e-maila, stanowiska…" value="${esc(cq)}"><select id="cs"><option value="">Wszystkie statusy</option>${STATUSES.map(s=>`<option ${s===cs?'selected':''}>${s}</option>`)}</select><select id="cj"><option value="">Wszystkie stanowiska</option>${S.jobs.map(j=>`<option value="${j.id}" ${j.id===cj?'selected':''}>${esc(j.title)}</option>`)}</select><button class="btn" onclick="candDlg()">+ Dodaj kandydata / CV</button></div>
+ <div class="card"><div class="hd">Kandydaci (${list.length})</div>${list.length?`<table><tr><th>Kandydat</th><th>Stanowisko</th><th>Data CV</th><th>Ocena</th><th>CV</th><th>Status</th><th></th></tr>
+ ${list.map(c=>`<tr style="${c.unseen?'background:#fff7ed':''}"><td>${c.unseen?'<span class="pill">NOWE</span> ':''}${c.fromMail?'✉ ':''}<b>${esc(c.name)}</b><br><small>${esc(c.email)} ${esc(c.phone)}</small></td><td>${esc(jobName(c.job))}<br><small>${esc(c.source)}</small></td><td>${fmtDate(c.date)}</td><td class="stars">${'★'.repeat(+c.rating||0)}${'☆'.repeat(5-(+c.rating||0))}</td>
+ <td>${(c.files||[]).map(f=>`<button class="btn g sm" onclick="openFile('${f.id}')">📄 ${esc(f.name.slice(0,22))}</button>`).join(' ')||'<small>brak</small>'}</td>
+ <td><select onchange="setStatus('${c.id}',this.value)">${STATUSES.map(s=>`<option ${s===c.status?'selected':''}>${s}</option>`)}</select></td>
+ <td><button class="btn g sm" onclick="candDlg('${c.id}')">Edytuj</button> <button class="btn g sm" onclick="intDlg(null,'${c.id}')">Rozmowa</button> <button class="btn g sm" onclick="mailFor('${c.id}')">E-mail</button> <button class="btn d sm" onclick="candDel('${c.id}')">Usuń</button></td></tr>`).join('')}</table>`:'<div class="empty">Brak kandydatów</div>'}</div>`;
+ $('cq').oninput=e=>{cq=e.target.value;const p=e.target.selectionStart;kandydaci();const n=$('cq');n.focus();n.setSelectionRange(p,p)};$('cs').onchange=e=>{cs=e.target.value;kandydaci()};$('cj').onchange=e=>{cj=e.target.value;kandydaci()}}
+function setStatus(id,s){const c=cand(id);c.status=s;(c.history=c.history||[]).push({d:new Date().toISOString(),t:'Status: '+s});save();toast('Status: '+s)}
+function candDlg(id){const c=cand(id)||{status:'Nowe',date:today(),rating:0,source:''};
+ openDlg(id?'Edytuj kandydata':'Nowy kandydat',`<div class="row"><label>Imię i nazwisko *<input name="name" required maxlength="120" value="${esc(c.name)}"></label><label>Stanowisko<select name="job"><option value="">— bez przypisania —</option>${S.jobs.map(j=>`<option value="${j.id}" ${j.id===c.job?'selected':''}>${esc(j.title)}</option>`)}</select></label></div>
+ <div class="row"><label>E-mail<input name="email" type="email" value="${esc(c.email)}"></label><label>Telefon<input name="phone" value="${esc(c.phone)}"></label></div>
+ <div class="row"><label>Źródło<input name="source" value="${esc(c.source)}" list="srcs" placeholder="OLX, Pracuj.pl, polecenie…"></label><label>Data CV<input name="date" type="date" value="${esc(c.date)}"></label></div><datalist id="srcs"><option>OLX<option>Pracuj.pl<option>Indeed<option>Facebook<option>Polecenie<option>Strona firmy<option>Osobiście</datalist>
+ <div class="row"><label>Status<select name="status">${STATUSES.map(s=>`<option ${s===c.status?'selected':''}>${s}</option>`)}</select></label><label>Ocena (0–5)<input name="rating" type="number" min="0" max="5" value="${esc(c.rating||0)}"></label></div>
+ <label>Pliki CV / dokumenty (PDF, Word, zdjęcia – do 25 MB każdy)<input name="cv" type="file" multiple accept=".pdf,.doc,.docx,.odt,.rtf,.txt,image/*"></label>
+ ${(c.files||[]).length?`<p class="muted">Zapisane pliki: ${(c.files).map(f=>esc(f.name)).join(', ')}</p>`:''}
+ <label>Notatki<textarea name="notes">${esc(c.notes)}</textarea></label>
+ ${(c.history||[]).length?`<p class="muted"><b>Historia:</b><br>${c.history.slice(-8).map(h=>new Date(h.d).toLocaleString('pl-PL')+' – '+esc(h.t)).join('<br>')}</p>`:''}`,
+ async f=>{const files=f.getAll('cv').filter(x=>x&&x.size);f.delete('cv');const o=Object.fromEntries(f);o.rating=+o.rating||0;
+  let target=c;if(id)Object.assign(c,o);else{target={...o,id:uid(),files:[],history:[{d:new Date().toISOString(),t:'Dodano kandydata'}]};S.cands.push(target)}
+  for(const fl of files){if(fl.size>25*1048576){toast('Plik '+fl.name+' jest za duży');continue}const fid=uid();await dbPut('files',fid,{uid:USER.id,name:fl.name,type:fl.type,blob:fl});(target.files=target.files||[]).push({id:fid,name:fl.name,size:fl.size})}
+  save();render();toast('Kandydat zapisany')})}
+function candDel(id){const c=cand(id);if(!confirmBox('Usunąć kandydata '+c.name+' razem z jego CV i rozmowami?'))return;(c.files||[]).forEach(f=>dbDel('files',f.id));S.cands=S.cands.filter(x=>x.id!==id);S.ints=S.ints.filter(i=>i.cand!==id);save();render()}
+async function openFile(fid){const r=await dbGet('files',fid);if(!r)return toast('Brak pliku');const u=URL.createObjectURL(r.blob);const a=document.createElement('a');a.href=u;if(/pdf|image|text/.test(r.type))a.target='_blank';else a.download=r.name;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+
+let calM=new Date();calM.setDate(1);
+function harmonogram(){const y=calM.getFullYear(),m=calM.getMonth();const first=(new Date(y,m,1).getDay()+6)%7,days=new Date(y,m+1,0).getDate();
+ let cells='';for(let i=0;i<first;i++)cells+='<div class="x"></div>';
+ for(let d=1;d<=days;d++){const ds=`${y}-${String(m+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;const ev=S.ints.filter(i=>i.date===ds).sort((a,b)=>a.time.localeCompare(b.time));
+  cells+=`<div class="${ds===today()?'t':''}" ondblclick="intDlg(null,null,'${ds}')"><b>${d}</b>${ev.map(i=>`<span class="ev" title="${esc((cand(i.cand)||{}).name)}" onclick="intDlg('${i.id}')">${esc(i.time)} ${esc((cand(i.cand)||{}).name||'')}</span>`).join('')}</div>`}
+ const up=upcoming();
+ $('v-harmonogram').innerHTML=`<div class="grid g3"><div class="card"><div class="hd">Najbliższe rozmowy</div><div class="bd"><button class="btn" onclick="intDlg()">+ Zaplanuj rozmowę</button>
+ ${up.map(i=>{const c=cand(i.cand)||{};return`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><b>${fmtDate(i.date)} ${esc(i.time)}</b> – ${esc(c.name)}<br><small>${esc(jobName(c.job))} · ${esc(i.place)}</small><br><button class="btn g sm" onclick="intDlg('${i.id}')">Edytuj</button> <button class="btn g sm" onclick="ics('${i.id}')">Do kalendarza (.ics)</button> <button class="btn g sm" onclick="mailFor('${c.id}','zaproszenie','${i.id}')">Wyślij zaproszenie</button></div>`}).join('')||'<div class="empty">Brak rozmów</div>'}</div></div>
+ <div class="card"><div class="hd"><span>${calM.toLocaleDateString('pl-PL',{month:'long',year:'numeric'})}</span><span><button class="btn g sm" onclick="calM.setMonth(calM.getMonth()-1);harmonogram()">‹</button> <button class="btn g sm" onclick="calM=new Date();calM.setDate(1);harmonogram()">Dziś</button> <button class="btn g sm" onclick="calM.setMonth(calM.getMonth()+1);harmonogram()">›</button></span></div>
+ <div class="bd"><div class="cal">${['Pn','Wt','Śr','Cz','Pt','So','Nd'].map(d=>`<div class="h">${d}</div>`).join('')}${cells}</div><p class="muted">Kliknij dwukrotnie dzień, aby zaplanować rozmowę.</p></div></div></div>`}
+function intDlg(id,cid,date){const i=S.ints.find(x=>x.id===id)||{cand:cid||'',date:date||today(),time:'10:00',place:'Biuro',dur:30};
+ if(!S.cands.length)return toast('Najpierw dodaj kandydata');
+ openDlg(id?'Edytuj rozmowę':'Zaplanuj rozmowę',`<label>Kandydat<select name="cand" required>${S.cands.map(c=>`<option value="${c.id}" ${c.id===i.cand?'selected':''}>${esc(c.name)} – ${esc(jobName(c.job))}</option>`)}</select></label>
+ <div class="row"><label>Data<input name="date" type="date" required value="${esc(i.date)}"></label><label>Godzina<input name="time" type="time" required value="${esc(i.time)}"></label></div>
+ <div class="row"><label>Miejsce / link (Meet, Teams)<input name="place" value="${esc(i.place)}"></label><label>Czas trwania (min)<input name="dur" type="number" min="10" value="${esc(i.dur)}"></label></div>
+ <label>Notatki z rozmowy<textarea name="notes">${esc(i.notes)}</textarea></label>${id?`<button type="button" class="btn d" onclick="intDel('${id}')">Usuń rozmowę</button>`:''}`,
+ f=>{const o=Object.fromEntries(f);if(id)Object.assign(i,o);else{S.ints.push({...o,id:uid()});const c=cand(o.cand);if(c){if(['Nowe','Do rozpatrzenia'].includes(c.status))c.status='Rozmowa';(c.history=c.history||[]).push({d:new Date().toISOString(),t:'Rozmowa '+fmtDate(o.date)+' '+o.time})}}save();render();toast('Rozmowa zapisana')})}
+function intDel(id){S.ints=S.ints.filter(i=>i.id!==id);dlg.close();save();render()}
+function ics(id){const i=S.ints.find(x=>x.id===id),c=cand(i.cand)||{};const st=new Date(i.date+'T'+i.time),en=new Date(st.getTime()+(+i.dur||30)*60000);const f=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+ download(`BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//CCTVG//Rekrutacja//PL\r\nBEGIN:VEVENT\r\nUID:${i.id}@cctvg\r\nDTSTAMP:${f(new Date())}\r\nDTSTART:${f(st)}\r\nDTEND:${f(en)}\r\nSUMMARY:Rozmowa: ${c.name} (${jobName(c.job)})\r\nLOCATION:${i.place||''}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n`,'rozmowa-'+i.date+'.ics','text/calendar')}
+
+let mailState={cand:'',tpl:'zaproszenie',int:''};
+function mailFor(cid,tpl,iid){mailState={cand:cid,tpl:tpl||'zaproszenie',int:iid||''};show('emaile')}
+function fill(txt,c,i){const ii=i||upcoming().find(x=>x.cand===c.id)||{};return txt.replace(/\{imie\}/g,(c.name||'').split(' ')[0]).replace(/\{nazwisko\}/g,(c.name||'').split(' ').slice(1).join(' ')).replace(/\{stanowisko\}/g,jobName(c.job)).replace(/\{data\}/g,fmtDate(ii.date)||'[data]').replace(/\{godzina\}/g,ii.time||'[godzina]').replace(/\{miejsce\}/g,ii.place?' ('+ii.place+')':'').replace(/\{firma\}/g,S.firm||USER.name)}
+function emaile(){const c=cand(mailState.cand)||S.cands[0];const T=S.templates[mailState.tpl];const i=S.ints.find(x=>x.id===mailState.int);
+ $('v-emaile').innerHTML=`<div class="grid g2"><div class="card"><div class="hd">Napisz e-mail do kandydata</div><div class="bd">${!S.cands.length?'<div class="empty">Najpierw dodaj kandydata</div>':`
+ <label>Kandydat<select id="mc">${S.cands.map(x=>`<option value="${x.id}" ${c&&x.id===c.id?'selected':''}>${esc(x.name)} – ${esc(x.email||'brak e-maila')}</option>`)}</select></label>
+ <label>Szablon<select id="mt">${Object.keys(S.templates).map(k=>`<option value="${k}" ${k===mailState.tpl?'selected':''}>${k}</option>`)}</select></label>
+ <label>Temat<input id="ms" value="${esc(fill(T.t,c,i))}"></label><label>Treść<textarea id="mb" style="min-height:220px">${esc(fill(T.b,c,i))}</textarea></label>
+ <div class="bar"><button class="btn" id="mGmail">Otwórz w Gmailu</button><button class="btn o" id="mMail">Otwórz w programie pocztowym</button><button class="btn g" id="mCopy">Kopiuj treść</button></div>
+ <p class="muted">Wiadomość wysyłasz ze swojej poczty – moduł nie przechowuje haseł i nie wysyła nic sam.</p>`}</div></div>
+ <div class="card"><div class="hd or">Szablony</div><div class="bd"><p class="muted">Pola: {imie} {nazwisko} {stanowisko} {data} {godzina} {miejsce} {firma}</p>
+ <label>Edytuj szablon<select id="te">${Object.keys(S.templates).map(k=>`<option ${k===mailState.tpl?'selected':''}>${k}</option>`)}</select></label>
+ <label>Temat<input id="tt" value="${esc(T.t)}"></label><label>Treść<textarea id="tb" style="min-height:170px">${esc(T.b)}</textarea></label>
+ <div class="bar"><button class="btn" id="tSave">Zapisz szablon</button><button class="btn g" id="tNew">+ Nowy szablon</button></div>
+ <p class="muted"><b>Wysłane (${S.sent.length}):</b><br>${S.sent.slice(-6).reverse().map(s=>new Date(s.d).toLocaleString('pl-PL')+' – '+esc(s.to)+' – '+esc(s.s)).join('<br>')||'—'}</p></div></div></div>`;
+ if(S.cands.length){$('mc').onchange=e=>{mailState.cand=e.target.value;mailState.int='';emaile()};$('mt').onchange=e=>{mailState.tpl=e.target.value;emaile()};
+  const log=how=>{const cc=cand($('mc').value);S.sent.push({d:new Date().toISOString(),to:cc.email,s:$('ms').value,how});(cc.history=cc.history||[]).push({d:new Date().toISOString(),t:'E-mail: '+$('ms').value});save()};
+  $('mGmail').onclick=()=>{const cc=cand($('mc').value);if(!cc.email)return toast('Kandydat nie ma e-maila');open('https://mail.google.com/mail/?view=cm&fs=1&to='+encodeURIComponent(cc.email)+'&su='+encodeURIComponent($('ms').value)+'&body='+encodeURIComponent($('mb').value),'_blank');log('gmail')};
+  $('mMail').onclick=()=>{const cc=cand($('mc').value);if(!cc.email)return toast('Kandydat nie ma e-maila');location.href='mailto:'+encodeURIComponent(cc.email)+'?subject='+encodeURIComponent($('ms').value)+'&body='+encodeURIComponent($('mb').value);log('mailto')};
+  $('mCopy').onclick=()=>navigator.clipboard.writeText($('ms').value+'\n\n'+$('mb').value).then(()=>toast('Skopiowano'))}
+ $('te').onchange=e=>{mailState.tpl=e.target.value;emaile()};$('tSave').onclick=()=>{S.templates[$('te').value]={t:$('tt').value,b:$('tb').value};save();emaile();toast('Szablon zapisany')};
+ $('tNew').onclick=()=>{const n=prompt('Nazwa nowego szablonu');if(n&&!S.templates[n]){S.templates[n]={t:'',b:'Dzień dobry {imie},\n\n\n\nPozdrawiamy\n{firma}'};mailState.tpl=n;save();emaile()}}}
+
+function raporty(){const by=(arr,key)=>{const o={};arr.forEach(x=>{const k=key(x)||'—';o[k]=(o[k]||0)+1});return Object.entries(o).sort((a,b)=>b[1]-a[1])};
+ const bars=(rows)=>{const mx=Math.max(1,...rows.map(r=>r[1]));return`<div class="bars">${rows.map(([k,v])=>`<div><span>${esc(k)}</span><i style="width:${Math.max(4,v/mx*60)}%"></i><b>${v}</b></div>`).join('')||'<div class="empty">Brak danych</div>'}</div>`};
+ const hired=S.cands.filter(c=>c.status==='Zatrudniony').length;
+ $('v-raporty').innerHTML=`<div class="bar"><button class="btn" onclick="exportCSV()">⬇ Eksport kandydatów (CSV / Excel)</button><button class="btn g" onclick="print()">Drukuj raport / PDF</button></div>
+ <div class="grid g4" style="margin-bottom:14px">${[['Kandydaci',S.cands.length],['Rozmowy łącznie',S.ints.length],['Zatrudnieni',hired],['Skuteczność',S.cands.length?Math.round(hired/S.cands.length*100)+'%':'—']].map(([a,b])=>`<div class="card stat"><b>${b}</b><span>${a}</span></div>`).join('')}</div>
+ <div class="grid g2"><div class="card"><div class="hd">Kandydaci wg statusu</div><div class="bd">${bars(STATUSES.map(s=>[s,S.cands.filter(c=>c.status===s).length]))}</div></div>
+ <div class="card"><div class="hd">Kandydaci wg stanowiska</div><div class="bd">${bars(by(S.cands,c=>jobName(c.job)))}</div></div>
+ <div class="card"><div class="hd or">Źródła CV</div><div class="bd">${bars(by(S.cands,c=>c.source))}</div></div>
+ <div class="card"><div class="hd or">CV w miesiącach</div><div class="bd">${bars(by(S.cands,c=>(c.date||'').slice(0,7)).sort((a,b)=>a[0].localeCompare(b[0])))}</div></div></div>`}
+function exportCSV(){const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const rows=[['Imię i nazwisko','E-mail','Telefon','Stanowisko','Źródło','Data CV','Status','Ocena','Notatki']].concat(S.cands.map(c=>[c.name,c.email,c.phone,jobName(c.job),c.source,c.date,c.status,c.rating,c.notes]));
+ download('﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n'),'kandydaci-'+today()+'.csv','text/csv')}
+
+function ustawienia(){const fs='showDirectoryPicker' in window;
+ $('v-ustawienia').innerHTML=`<div class="grid g2"><div class="card"><div class="hd">Firma</div><div class="bd"><label>Nazwa firmy (w e-mailach i ogłoszeniach)<input id="firm" value="${esc(S.firm)}"></label>
+ <div class="row"><label>E-mail na CV (do ogłoszeń)<input id="firmEmail" type="email" value="${esc(S.firmEmail||USER.email)}"></label><label>Telefon<input id="firmPhone" value="${esc(S.firmPhone)}"></label></div>
+ <label>Miasto / adres firmy<input id="firmCity" value="${esc(S.firmCity)}"></label><button class="btn" id="firmSave">Zapisz</button>
+ ${licInfo()}<p class="muted" style="margin-top:16px">Zalogowano jako <b>${esc(USER.email)}</b>. Każde konto Google ma na tym komputerze osobne dane.</p></div></div>
+ <div class="card"><div class="hd or">Gdzie są zapisane dane?</div><div class="bd"><div class="note ok">Wszystko jest zapisane <b>tylko na tym komputerze</b> (w bazie przeglądarki/aplikacji). Nic nie trafia na serwer.</div>
+ ${fs?`<p><b>Automatyczny zapis do folderu na dysku:</b> ${dirHandle?'włączony – folder „'+esc(dirHandle.name)+'” (plik <code>rekrutacja-dane.json</code> + folder <code>CV</code>)':'wyłączony'}</p>
+ <div class="bar"><button class="btn" id="pickDir">${dirHandle?'Zmień folder':'Wybierz folder na dysku'}</button>${dirHandle?'<button class="btn g" id="syncDir">Zapisz teraz</button><button class="btn d" id="offDir">Wyłącz</button>':''}</div>
+ <p class="muted">Np. folder w Dokumentach lub na dysku zewnętrznym. Po każdej zmianie dane i pliki CV zapisują się tam same.</p>`:'<p class="muted">Zapis do folderu działa w Chrome i Edge. W tej przeglądarce użyj kopii do pliku.</p>'}
+ <div class="bar"><button class="btn o" id="expBtn">⬇ Pobierz pełną kopię (z plikami CV)</button><button class="btn g" id="impBtn">⬆ Wczytaj kopię</button></div>
+ <hr style="border:0;border-top:1px solid var(--line);margin:16px 0"><button class="btn d" id="wipe">Usuń wszystkie dane z tego komputera</button></div></div>
+ <div class="card"><div class="hd">✉ Poczta z CV (Gmail) – automatyczne pobieranie</div><div class="bd">
+ <label class="chk"><input type="checkbox" id="mOn" ${S.mail.on?'checked':''}> Pobieraj CV z mojej skrzynki Gmail (${esc(USER.email)})</label>
+ <label>Które wiadomości (wyszukiwanie Gmail)<input id="mQ" value="${esc(S.mail.query)}"></label>
+ <div class="row"><label>Sprawdzaj co (minut)<input id="mEvery" type="number" min="1" max="60" value="${S.mail.every}"></label><label>Pobierz także starsze z ostatnich (dni)<input id="mDays" type="number" min="0" max="90" value="7"></label></div>
+ <div class="bar"><button class="btn" id="mConnect">Połącz z Gmail i sprawdź teraz</button><button class="btn g" id="nPerm">Włącz powiadomienia na pulpicie</button></div>
+ <p class="muted">Ostatnie sprawdzenie: ${S.mail.last?new Date(S.mail.last).toLocaleString('pl-PL'):'—'} · pobrane wiadomości: ${S.mail.seen.length}. Moduł tylko <b>czyta</b> pocztę (nie wysyła i nie usuwa). Każde CV z załącznikiem trafia do Kandydatów ze statusem „Nowe”, a Ty dostajesz alert z dźwiękiem. Poczta jest sprawdzana, gdy moduł jest otwarty (może być zminimalizowany).</p></div></div>
+ <div class="card"><div class="hd or">☁ Kopia w chmurze (Google Drive klienta)</div><div class="bd">
+ <label class="chk"><input type="checkbox" id="cOn" ${S.cloud.on?'checked':''}> Zapisuj kopię na moim Dysku Google</label>
+ <label>Co ile minut<input id="cEvery" type="number" min="5" max="1440" value="${S.cloud.every}"></label>
+ <div class="bar"><button class="btn o" id="cNow">Połącz i zapisz teraz</button><button class="btn g" id="cRestore">Przywróć z Dysku Google</button></div>
+ <p class="muted">Ostatnia kopia w chmurze: ${S.cloud.last?new Date(S.cloud.last).toLocaleString('pl-PL'):'—'}. Plik <code>CCTVG-Rekrutacja-kopia.json</code> trafia na Dysk Google klienta – moduł widzi tylko pliki, które sam utworzył.</p>
+ <details><summary class="muted">Zaawansowane</summary><label>Google Client ID<input id="gcid" value="${esc(gcid())}"></label></details></div></div></div>`;
+ $('mOn').onchange=e=>{S.mail.on=e.target.checked;if(S.mail.on&&!S.mail.since)S.mail.since=Date.now()-(+$('mDays').value||0)*864e5;save();schedule();if(S.mail.on)mailPoll(true).catch(err=>toast(err.message))};
+ $('mQ').onchange=e=>{S.mail.query=e.target.value.trim()||blank().mail.query;save()};$('mEvery').onchange=e=>{S.mail.every=Math.max(1,+e.target.value||1);save();schedule()};
+ $('mConnect').onclick=()=>{S.mail.on=true;if(!S.mail.since)S.mail.since=Date.now()-(+$('mDays').value||0)*864e5;save();schedule();mailPoll(true).then(()=>ustawienia()).catch(err=>toast(err.message))};
+ $('nPerm').onclick=async()=>{if(!('Notification' in window))return toast('Brak powiadomień w tej przeglądarce');const r=await Notification.requestPermission();toast(r==='granted'?'Powiadomienia włączone':'Powiadomienia zablokowane');if(r==='granted')notify('Powiadomienia działają','Tak będą wyglądać alerty o nowych CV.')};
+ $('cOn').onchange=e=>{S.cloud.on=e.target.checked;save();schedule();if(S.cloud.on)cloudSave(true).then(()=>ustawienia()).catch(err=>toast(err.message))};
+ $('cEvery').onchange=e=>{S.cloud.every=Math.max(5,+e.target.value||30);save();schedule()};
+ $('cNow').onclick=()=>{S.cloud.on=true;save();schedule();cloudSave(true).then(()=>{ustawienia();toast('Kopia zapisana na Dysku Google')}).catch(err=>toast(err.message))};
+ $('cRestore').onclick=()=>cloudRestore().catch(err=>toast(err.message));
+ $('gcid').onchange=e=>{localStorage.setItem('rek_gcid',e.target.value.trim());gTok={};toast('Zapisano Client ID')};
+ $('firmSave').onclick=()=>{S.firm=$('firm').value.trim();S.firmEmail=$('firmEmail').value.trim();S.firmPhone=$('firmPhone').value.trim();S.firmCity=$('firmCity').value.trim();save();render();toast('Zapisano')};
+ if(fs){$('pickDir').onclick=async()=>{try{dirHandle=await showDirectoryPicker({id:'cctvg-rek',mode:'readwrite',startIn:'documents'});await dbPut('handles','dir:'+USER.id,dirHandle);await folderSync(true);ustawienia();toast('Dane zapisane w folderze '+dirHandle.name)}catch(e){if(e.name!=='AbortError')toast(e.message)}};
+  if(dirHandle){$('syncDir').onclick=async()=>{await folderSync(true);toast('Zapisano do folderu')};$('offDir').onclick=async()=>{dirHandle=null;await dbDel('handles','dir:'+USER.id);ustawienia()}}}
+ $('expBtn').onclick=exportAll;$('impBtn').onclick=()=>$('importFile').click();
+ $('wipe').onclick=async()=>{if(!confirmBox('Na pewno usunąć WSZYSTKIE ogłoszenia, kandydatów i pliki CV z tego komputera? Tego nie da się cofnąć.'))return;for(const c of S.cands)for(const f of c.files||[])await dbDel('files',f.id);S=blank();await dbPut('state','u:'+USER.id,S);render();toast('Dane usunięte')}}
+async function buildBackup(){const files={};for(const c of S.cands)for(const f of c.files||[]){const r=await dbGet('files',f.id);if(r)files[f.id]={name:r.name,type:r.type,data:await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(r.blob)})}}
+ return{app:'CCTVG Rekrutacja',version:1,saved:new Date().toISOString(),user:USER.email,data:S,files}}
+async function exportAll(){download(JSON.stringify(await buildBackup()),'rekrutacja-kopia-'+today()+'.json','application/json')}
+async function restoreBackup(j){if(j.app!=='CCTVG Rekrutacja'||!j.data)throw Error('To nie jest kopia Modułu Rekrutacja');for(const [id,v] of Object.entries(j.files||{})){const b=await (await fetch(v.data)).blob();await dbPut('files',id,{uid:USER.id,name:v.name,type:v.type,blob:b})}const keep={mail:S.mail,cloud:S.cloud};S=Object.assign(blank(),j.data,keep);await dbPut('state','u:'+USER.id,S);render()}
+$('importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='CCTVG Rekrutacja'||!j.data)throw Error('To nie jest kopia Modułu Rekrutacja');
+ if(!confirmBox('Wczytać kopię z '+new Date(j.saved).toLocaleString('pl-PL')+'? Obecne dane zostaną zastąpione.'))return;
+ await restoreBackup(j);toast('Kopia wczytana')}catch(err){toast(err.message)}};
+
+
+/* ===== Google: Gmail (CV z poczty) i Dysk Google (kopia) – tokeny tylko w tej karcie ===== */
+const GCID_DEFAULT='433207016598-gecn37vkjrc2mo3mekv87g8qune4d6bo.apps.googleusercontent.com';
+const gcid=()=>{const v=localStorage.getItem('rek_gcid');return v&&!v.startsWith('543933192776-')?v:GCID_DEFAULT};
+const SCOPES={gmail:'https://www.googleapis.com/auth/gmail.readonly',drive:'https://www.googleapis.com/auth/drive.file'};
+let gTok={};try{gTok=JSON.parse(sessionStorage.getItem('rek_gtok')||'{}')}catch{}
+function loadGIS(){return new Promise((ok,err)=>{if(window.google?.accounts?.oauth2)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>err(Error('Nie można połączyć z Google'));document.head.append(s)})}
+async function gToken(kind,interactive){const t=gTok[kind];if(t&&t.exp>Date.now()+60000)return t.token;if(!interactive)return null;await loadGIS();
+ return new Promise((ok,err)=>{const c=google.accounts.oauth2.initTokenClient({client_id:gcid(),scope:SCOPES[kind],login_hint:USER.email,
+  callback:r=>{if(r.error)return err(Error('Google: '+(r.error_description||r.error)));gTok[kind]={token:r.access_token,exp:Date.now()+(+r.expires_in||3600)*1000};sessionStorage.setItem('rek_gtok',JSON.stringify(gTok));hideNeed(kind);ok(r.access_token)},
+  error_callback:e=>err(Error(e.type==='popup_closed'?'Okno Google zamknięte':'Google: '+(e.message||e.type)))});c.requestAccessToken({prompt:''})})}
+async function gapi(url,tok,opt={}){const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+tok,...(opt.headers||{})}});if(r.status===401){throw Object.assign(Error('Połączenie z Google wygasło'),{auth:true})}if(!r.ok)throw Error('Google '+r.status+': '+(await r.text()).slice(0,200));return opt.raw?r:r.json()}
+const need={gmail:false,drive:false};
+function needAuth(kind){delete gTok[kind];sessionStorage.setItem('rek_gtok',JSON.stringify(gTok));if(need[kind])return;need[kind]=true;
+ const n=$('mailNote');n.hidden=false;n.innerHTML=(need.gmail?'Połączenie z pocztą Gmail wygasło – nowe CV nie są pobierane. ':'')+(need.drive?'Połączenie z Dyskiem Google wygasło – kopia w chmurze wstrzymana. ':'')+'<button class="btn sm" id="reconn">Połącz ponownie</button>';
+ $('reconn').onclick=async()=>{try{if(need.gmail){await gToken('gmail',true);await mailPoll()}if(need.drive){await gToken('drive',true);await cloudSave()}}catch(e){toast(e.message)}};
+ notify('Moduł Rekrutacja','Kliknij „Połącz ponownie”, aby dalej pobierać CV z poczty.')}
+function hideNeed(kind){need[kind]=false;if(!need.gmail&&!need.drive)$('mailNote').hidden=true}
+
+function b64u(s){s=s.replace(/-/g,'+').replace(/_/g,'/');const bin=atob(s);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a}
+function b64text(s){try{return new TextDecoder().decode(b64u(s))}catch{return''}}
+function parts(p,out=[]){if(!p)return out;if(p.filename&&p.body?.attachmentId)out.push(p);(p.parts||[]).forEach(x=>parts(x,out));return out}
+function plain(p){if(!p)return'';if(p.mimeType==='text/plain'&&p.body?.data)return b64text(p.body.data);for(const x of p.parts||[]){const t=plain(x);if(t)return t}return''}
+const CV_YES=/\b(cv|c\.v\.|życiorys|zyciorys|curriculum|resume|résumé|aplikacj|aplikuj|rekrutac|kandydat|list motywacyjny|motywacyjn|zatrudnien|ogłoszeni|ogloszeni|stanowisk|ofert[aęy] prac|prac[aęy]\b|pracy\b)/i;
+const CV_NO=/(faktur|invoice|receipt|paragon|rachun|bilet|ticket|statement|zamówieni|zamowieni|order|płatnoś|platnos|payment|potwierdzenie rezerwacji|newsletter|no-?reply|noreply|billing|wyciąg|wyciag)/i;
+function isCV(text,files,from){const all=text+' '+files;const strong=/(^|[^a-ząęółśżźćń])(cv|życiorys|zyciorys|curriculum|resume|list[ _-]?motywacyjny)([^a-ząęółśżźćń]|$)/i.test(files)||/\b(cv|życiorys|curriculum vitae|resume)\b/i.test(text);
+ if(CV_NO.test(all+' '+from)&&!strong)return false;return strong||CV_YES.test(all)||S.jobs.some(j=>j.title&&all.toLowerCase().includes(j.title.toLowerCase()))}
+const CVEXT=/\.(pdf|docx?|odt|rtf|txt|jpe?g|png)$/i;
+let polling=false;
+async function mailPoll(interactive){if(!S.mail.on||polling)return;polling=true;try{
+ const tok=await gToken('gmail',interactive);if(!tok){needAuth('gmail');return}
+ const since=S.mail.since?' after:'+Math.floor(S.mail.since/1000):'';
+ const list=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=30&q='+encodeURIComponent(S.mail.query+since),tok);
+ const fresh=[];
+ for(const m of (list.messages||[]).reverse()){if(S.mail.seen.includes(m.id))continue;
+  const msg=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+m.id+'?format=full',tok);
+  S.mail.seen.push(m.id);if(S.mail.seen.length>2000)S.mail.seen=S.mail.seen.slice(-1500);
+  const H=n=>(msg.payload.headers.find(h=>h.name.toLowerCase()===n)||{}).value||'';
+  const from=H('from'),subj=H('subject');const em=(from.match(/<([^>]+)>/)||[,from])[1].trim().toLowerCase();let nm=from.replace(/<[^>]*>/,'').replace(/"/g,'').trim();if(!nm||nm.includes('@'))nm=em.split('@')[0].replace(/[._-]+/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  const att=parts(msg.payload).filter(p=>CVEXT.test(p.filename)&&(p.body.size||0)<=25*1048576);if(!att.length)continue;
+  if(!isCV(subj+' '+(msg.snippet||''),att.map(a=>a.filename).join(' '),from))continue;
+  const sl=(subj+' '+(msg.snippet||'')).toLowerCase();const job=S.jobs.find(j=>j.status==='aktywne'&&j.title&&sl.includes(j.title.toLowerCase()))||(S.jobs.filter(j=>j.status==='aktywne').length===1?S.jobs.find(j=>j.status==='aktywne'):null);
+  let c=S.cands.find(x=>x.email&&x.email.toLowerCase()===em);const isNew=!c;
+  if(!c){c={id:uid(),name:nm,email:em,phone:'',job:job?job.id:'',source:'E-mail',date:today(),status:'Nowe',rating:0,files:[],notes:('Temat: '+subj+'\n'+plain(msg.payload).slice(0,1500)).trim(),history:[],fromMail:true,unseen:true};S.cands.push(c)}
+  else{c.status=['Odrzucony','Zatrudniony'].includes(c.status)?c.status:'Nowe';c.unseen=true}
+  (c.history=c.history||[]).push({d:new Date().toISOString(),t:'CV z e-maila: '+subj});
+  for(const p of att){const a=await gapi('https://gmail.googleapis.com/gmail/v1/users/me/messages/'+m.id+'/attachments/'+p.body.attachmentId,tok);const fid=uid();
+   await dbPut('files',fid,{uid:USER.id,name:p.filename,type:p.mimeType||'application/octet-stream',blob:new Blob([b64u(a.data)],{type:p.mimeType||'application/octet-stream'})});(c.files=c.files||[]).push({id:fid,name:p.filename,size:p.body.size||0})}
+  fresh.push({c,subj,isNew})}
+ S.mail.last=Date.now();
+ if(fresh.length){S.mail.newCount=(S.mail.newCount||0)+fresh.length;await dbPut('state','u:'+USER.id,S);await folderSync();beep();
+  notify(fresh.length===1?'Nowe CV: '+fresh[0].c.name:'Nowe CV: '+fresh.length,fresh.map(f=>f.c.name+' – '+(jobName(f.c.job)!=='—'?jobName(f.c.job):f.subj)).join('\n').slice(0,300));
+  toast((fresh.length===1?'Nowe CV od ':'Nowe CV: ')+fresh.map(f=>f.c.name).join(', '));render()}else save();
+ statusBar();
+ }catch(e){if(e.auth)needAuth('gmail');else{console.warn(e);if(interactive)throw e}}finally{polling=false}}
+
+async function cloudSave(interactive){if(!S.cloud.on)return;try{const tok=await gToken('drive',interactive);if(!tok){needAuth('drive');return}
+ const body=JSON.stringify(await buildBackup());const meta={name:'CCTVG-Rekrutacja-kopia.json',mimeType:'application/json',description:'Kopia Modułu Rekrutacja CCTVG – '+USER.email};
+ const bnd='cctvg'+uid();const mp=`--${bnd}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(S.cloud.fileId?{description:meta.description}:meta)}\r\n--${bnd}\r\nContent-Type: application/json\r\n\r\n${body}\r\n--${bnd}--`;
+ const send=id=>gapi('https://www.googleapis.com/upload/drive/v3/files'+(id?'/'+id:'')+'?uploadType=multipart&fields=id',tok,{method:id?'PATCH':'POST',headers:{'Content-Type':'multipart/related; boundary='+bnd},body:mp});
+ let r;try{r=await send(S.cloud.fileId)}catch(e){if(e.auth)throw e;if(S.cloud.fileId){S.cloud.fileId='';r=await send('')}else throw e}
+ S.cloud.fileId=r.id;S.cloud.last=Date.now();await dbPut('state','u:'+USER.id,S);statusBar()
+ }catch(e){if(e.auth)needAuth('drive');else{console.warn(e);if(interactive)throw e}}}
+async function cloudRestore(){const tok=await gToken('drive',true);let id=S.cloud.fileId;
+ if(!id){const l=await gapi('https://www.googleapis.com/drive/v3/files?q='+encodeURIComponent("name='CCTVG-Rekrutacja-kopia.json' and trashed=false")+'&orderBy=modifiedTime desc&fields=files(id,modifiedTime)',tok);if(!l.files?.length)throw Error('Brak kopii na Dysku Google');id=l.files[0].id}
+ const j=await gapi('https://www.googleapis.com/drive/v3/files/'+id+'?alt=media',tok);
+ if(!confirmBox('Przywrócić kopię z Dysku Google z '+new Date(j.saved).toLocaleString('pl-PL')+'? Obecne dane na tym komputerze zostaną zastąpione.'))return;
+ await restoreBackup(j);S.cloud.fileId=id;save();toast('Przywrócono z Dysku Google')}
+
+/* ===== Alerty ===== */
+function notify(title,body){try{if('Notification' in window&&Notification.permission==='granted'){const n=new Notification(title,{body,icon:'/rekrutacja/icon-192.png',tag:'cctvg-rek-'+Date.now()});n.onclick=()=>{focus();show('kandydaci');n.close()}}}catch{}
+ try{navigator.setAppBadge?.(S?.mail?.newCount||0)}catch{}}
+function beep(){try{const a=new AudioContext();[0,.18].forEach((t,i)=>{const o=a.createOscillator(),g=a.createGain();o.frequency.value=i?1046:784;o.connect(g);g.connect(a.destination);g.gain.setValueAtTime(.18,a.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,a.currentTime+t+.16);o.start(a.currentTime+t);o.stop(a.currentTime+t+.17)})}catch{}}
+
+/* ===== Auto-zapis co 30 s, poczta i chmura wg ustawień ===== */
+let lastAuto=0,timers=[];
+async function autoSave(){if(!USER||!S)return;await dbPut('state','u:'+USER.id,S);await folderSync();lastAuto=Date.now();statusBar()}
+function schedule(){timers.forEach(clearInterval);timers=[setInterval(autoSave,30000)];
+ if(S.mail.on)timers.push(setInterval(()=>mailPoll(false),Math.max(1,S.mail.every)*60000));
+ if(S.cloud.on)timers.push(setInterval(()=>cloudSave(false),Math.max(5,S.cloud.every)*60000));statusBar()}
+function statusBar(){const t=d=>d?new Date(d).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'—';
+ $('statusBar').innerHTML=`<span>💾 Auto-zapis co 30 s: <b>${t(lastAuto)}</b>${dirHandle?' (+ folder „'+esc(dirHandle.name)+'”)':''}</span><span>✉ Poczta: ${S.mail.on?'sprawdzono <b>'+t(S.mail.last)+'</b>':'wyłączona'}</span><span>☁ Chmura: ${S.cloud.on?'<b>'+t(S.cloud.last)+'</b>':'wyłączona'}</span>`;
+ const kb=document.querySelector('#tabs [data-t=kandydaci]');const n=S.cands.filter(c=>c.unseen).length;kb.innerHTML='Kandydaci / CV'+(n?`<span class="badge">${n} nowe</span>`:'');document.title=(n?'('+n+') ':'')+'CCTVG Moduł Rekrutacja'}
+addEventListener('beforeunload',()=>{if(S&&USER)dbPut('state','u:'+USER.id,S)});
+
+
+/* ===== Kreator ogłoszeń o pracę + portale ===== */
+const TPL={
+ ochrona:{d:['Ochrona osób i mienia na powierzonym obiekcie','Kontrola ruchu osobowego i pojazdów','Obchody i patrole wg harmonogramu','Obsługa monitoringu CCTV i systemów alarmowych','Prowadzenie dokumentacji służbowej'],r:['Niekaralność','Dyspozycyjność do pracy w systemie zmianowym','Odpowiedzialność i uczciwość','Mile widziany wpis na listę kwalifikowanych pracowników ochrony','Podstawowa obsługa komputera']},
+ magazyn:{d:['Przyjmowanie i wydawanie towaru','Kompletowanie zamówień','Dbanie o porządek na magazynie','Praca ze skanerem i systemem magazynowym'],r:['Uprawnienia UDT na wózki widłowe – mile widziane','Sumienność i dokładność','Gotowość do pracy zmianowej']},
+ produkcja:{d:['Obsługa maszyn i urządzeń produkcyjnych','Kontrola jakości wyrobów','Przestrzeganie zasad BHP','Współpraca z zespołem na zmianie'],r:['Gotowość do pracy w systemie zmianowym','Zręczność manualna','Chęć do nauki']},
+ logistyka:{d:['Planowanie i koordynacja dostaw','Kontakt z przewoźnikami i klientami','Przygotowywanie dokumentów transportowych'],r:['Dobra organizacja pracy','Komunikatywność','Znajomość pakietu MS Office']},
+ biuro:{d:['Obsługa korespondencji i telefonów','Prowadzenie dokumentacji','Wprowadzanie danych do systemów','Wsparcie zespołu w bieżących sprawach'],r:['Bardzo dobra obsługa komputera','Komunikatywność i kultura osobista','Dokładność i dobra organizacja']},
+ sprzedaż:{d:['Obsługa klientów i doradztwo','Realizacja planów sprzedażowych','Dbanie o ekspozycję i stan towaru'],r:['Łatwość nawiązywania kontaktów','Nastawienie na cel','Doświadczenie w sprzedaży – mile widziane']},
+ it:{d:['Wsparcie techniczne użytkowników','Konfiguracja sprzętu i oprogramowania','Dbanie o bezpieczeństwo systemów'],r:['Znajomość systemów Windows i sieci','Samodzielność','Umiejętność rozwiązywania problemów']},
+ transport:{d:['Przewóz towarów na terenie kraju/UE','Dbanie o powierzony pojazd i ładunek','Prowadzenie dokumentacji przewozowej'],r:['Prawo jazdy odpowiedniej kategorii','Karta kierowcy i aktualne badania','Doświadczenie jako kierowca – mile widziane']},
+ _:{d:['Realizacja zadań na powierzonym stanowisku','Współpraca z zespołem','Dbanie o jakość pracy'],r:['Zaangażowanie i chęć do pracy','Odpowiedzialność','Punktualność']}};
+const OFFER=['Stabilne zatrudnienie i terminowe wynagrodzenie','Szkolenie stanowiskowe na start','Przyjazną atmosferę w zespole','Możliwość rozwoju i awansu','Niezbędne narzędzia i odzież robocza'];
+function tplFor(dept,title){const t=(dept+' '+title).toLowerCase();for(const k of Object.keys(TPL))if(k!=='_'&&t.includes(k.slice(0,5)))return TPL[k];if(/ochro|cctv|monitor|portier|dozor/.test(t))return TPL.ochrona;if(/kierow|transp/.test(t))return TPL.transport;if(/magazyn|logist/.test(t))return TPL.magazyn;return TPL._}
+function autoFill(form){const t=tplFor(form.dept.value,form.title.value);if(!form.desc.value.trim())form.desc.value=t.d.join('\n');if(!form.skills.value.trim())form.skills.value=t.r.join('\n');if(!form.offer.value.trim())form.offer.value=(form.contract.value==='Umowa o pracę'?['Umowę o pracę']:[form.contract.value]).concat(OFFER).join('\n');toast('Uzupełniono – możesz poprawić treść')}
+const lines=t=>String(t||'').split(/\n|;|•/).map(x=>x.replace(/^[-–*\s]+/,'').trim()).filter(Boolean);
+const THEMES={czerwony:['#991b1b','#ea580c','#fff7ed'],granat:['#0f2a5c','#2563eb','#eff6ff'],zielony:['#065f46','#16a34a','#f0fdf4'],grafit:['#111827','#4b5563','#f3f4f6'],fiolet:['#4c1d95','#9333ea','#faf5ff']};
+function contact(){return{mail:S.firmEmail||USER.email,phone:S.firmPhone||'',firm:S.firm||'',city:S.firmCity||''}}
+function jobFacts(j){return[['📍','Miejsce',j.place||contact().city],['📄','Umowa',[j.contract,j.size].filter(Boolean).join(', ')],['💰','Wynagrodzenie',j.salary||'do uzgodnienia'],['⭐','Doświadczenie',j.exp],['👥','Liczba osób',j.count&&j.count!='1'?j.count:''],['📅','Aplikuj do',fmtDate(j.until)]].filter(f=>f[2])}
+function postingHTML(j,th,full){const d=typeof th==='object'?th:{c1:(THEMES[th]||THEMES.czerwony)[0],c2:(THEMES[th]||THEMES.czerwony)[1],bg:(THEMES[th]||THEMES.czerwony)[2],font:'Segoe UI, Arial, sans-serif',head:'Szukamy osoby na stanowisko'};const c1=d.c1,c2=d.c2,bg=d.bg;const C=contact();const L=(h,arr)=>arr.length?`<h3 style="color:${c1};margin:18px 0 8px">${h}</h3><ul style="margin:0;padding-left:20px;line-height:1.6">${arr.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'';
+ const body=`<div style="font-family:${d.font};max-width:820px;margin:auto;background:#fff;border-radius:20px;overflow:hidden;box-shadow:0 10px 40px #0002">
+ <div style="background:linear-gradient(120deg,${c1},${c2});color:#fff;padding:34px 34px 28px"><div style="opacity:.9;font-weight:700;letter-spacing:.5px">${esc(C.firm||'OFERTA PRACY')}</div><div style="font-size:13px;opacity:.85;margin-top:2px">${esc(d.head||"Szukamy osoby na stanowisko")}</div><h1 style="margin:8px 0 0;font-size:38px;line-height:1.1">${esc(j.title)}</h1></div>
+ <div style="display:flex;flex-wrap:wrap;gap:10px;padding:20px 34px;background:${bg}">${jobFacts(j).map(f=>`<div style="background:#fff;border-radius:12px;padding:10px 14px;min-width:150px"><div style="font-size:12px;color:#6b7280">${f[0]} ${f[1]}</div><b>${esc(f[2])}</b></div>`).join('')}</div>
+ <div style="padding:6px 34px 10px;color:#1f2937">${L('Twoje zadania',lines(j.desc))}${L('Czego oczekujemy',lines(j.skills))}${L('Oferujemy',lines(j.offer))}</div>
+ <div style="margin:18px 34px 30px;padding:18px 20px;border-radius:14px;background:${bg};border-left:6px solid ${c2}"><b style="font-size:18px;color:${c1}">Aplikuj już dziś!</b><br>Wyślij CV na <b>${esc(C.mail)}</b> z tematem <b>„CV – ${esc(j.title)}”</b>${C.phone?`<br>lub zadzwoń: <b>${esc(C.phone)}</b>`:''}
+ <div style="font-size:11px;color:#6b7280;margin-top:10px">Prosimy o zawarcie w CV zgody: „Wyrażam zgodę na przetwarzanie moich danych osobowych dla potrzeb niezbędnych do realizacji procesu rekrutacji (zgodnie z RODO).”</div></div></div>`;
+ return full?`<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Praca: ${esc(j.title)}${C.firm?' – '+esc(C.firm):''}</title><meta name="description" content="Oferta pracy: ${esc(j.title)} ${esc(j.place||'')}"></head><body style="margin:0;padding:24px 12px;background:${bg}">${body}<p style="text-align:center;font:12px system-ui;color:#9ca3af">Ogłoszenie przygotowane w CCTVG Moduł Rekrutacja</p></body></html>`:body}
+function postingText(j,style){const C=contact();const f=jobFacts(j);
+ if(style==='social')return`📢 ${C.firm?C.firm+' ':''}ZATRUDNI: ${j.title.toUpperCase()}\n\n${f.map(x=>x[0]+' '+x[1]+': '+x[2]).join('\n')}\n\n🛠 Twoje zadania:\n${lines(j.desc).map(x=>'✔ '+x).join('\n')}\n\n🎯 Czego oczekujemy:\n${lines(j.skills).map(x=>'✔ '+x).join('\n')}\n\n🎁 Oferujemy:\n${lines(j.offer).map(x=>'✔ '+x).join('\n')}\n\n📩 CV wyślij na: ${C.mail} (temat: „CV – ${j.title}”)${C.phone?'\n📞 Tel: '+C.phone:''}\n\n#praca #pracaodzaraz${j.place?' #praca'+j.place.replace(/\s+/g,''):''}`;
+ return`${j.title}${C.firm?' – '+C.firm:''}\n\n${f.map(x=>x[1]+': '+x[2]).join('\n')}\n\nZakres obowiązków:\n${lines(j.desc).map(x=>'- '+x).join('\n')}\n\nWymagania:\n${lines(j.skills).map(x=>'- '+x).join('\n')}\n\nOferujemy:\n${lines(j.offer).map(x=>'- '+x).join('\n')}\n\nAplikuj: wyślij CV na adres ${C.mail} z tematem „CV – ${j.title}”.${C.phone?' Telefon: '+C.phone+'.':''}\n\nProsimy o dopisanie w CV klauzuli zgody na przetwarzanie danych osobowych w celu rekrutacji (RODO).`}
+const PORTALS=[['Facebook (grupy z pracą)','https://www.facebook.com/groups/feed/','social','Bezpłatnie · wklej tekst i dołącz grafikę PNG'],['OLX Praca','https://www.olx.pl/d/nowe-ogloszenie/','social','Wybierz kategorię „Praca”'],['Pracuj.pl','https://www.pracuj.pl/','formal','Płatne – zakładka dla pracodawców'],['Indeed','https://pl.indeed.com/','formal','Opublikuj ofertę pracy – pracodawcy'],['LinkedIn','https://www.linkedin.com/talent/post-a-job','formal','Bezpłatna lub promowana oferta'],['Praca.pl','https://www.praca.pl/','formal','Sekcja dla pracodawców'],['Powiatowy Urząd Pracy','https://psz.praca.gov.pl/','formal','Bezpłatna oferta w urzędzie pracy (PSZ)'],['Jooble / Aplikuj.pl','https://aplikuj.pl/','formal','Dodatkowy zasięg']];
+
+/* ===== KREATOR GRAFIK I TEKSTÓW ===== */
+const FORMATS={post:['Post Facebook / Instagram 4:5',1080,1350],kwadrat:['Kwadrat 1:1',1080,1080],story:['Story / Reels 9:16',1080,1920],baner:['Baner / link FB 1.91:1',1200,628],a4:['Plakat A4 (druk)',1240,1754]};
+const LAYOUTS={nowoczesny:'Nowoczesny – karta',plakat:'Plakat – duży napis',minimal:'Minimalistyczny',podzielony:'Podzielony z ikoną',ramka:'Ramka / elegancki'};
+const FONTS={'Segoe UI, Arial, sans-serif':'Nowoczesna','"Arial Black", Arial, sans-serif':'Mocna','Georgia, "Times New Roman", serif':'Elegancka','"Trebuchet MS", Arial, sans-serif':'Przyjazna','Impact, "Arial Narrow", sans-serif':'Plakatowa','"Courier New", monospace':'Techniczna'};
+const HEADS=['ZATRUDNIMY','PRACA OD ZARAZ!','SZUKAMY CIEBIE!','DOŁĄCZ DO NAS','OFERTA PRACY','REKRUTUJEMY','MAMY DLA CIEBIE PRACĘ'];
+const ICONS=['🛡️','👮','🚚','📦','🏭','💼','💻','🛒','🔧','🏗️','🧹','🍳','🚗','📞','⭐','🔥'];
+const PATTERNS={kola:'Koła',paski:'Paski',kropki:'Kropki',fale:'Fale',brak:'Brak'};
+function defDesign(j){const t=(j.dept+' '+j.title).toLowerCase();const ic=/ochr|cctv|monit|dozor/.test(t)?'🛡️':/kierow|transp/.test(t)?'🚚':/magaz|logist/.test(t)?'📦':/produk/.test(t)?'🏭':/sprzed|sklep/.test(t)?'🛒':/it\b|informat|program/.test(t)?'💻':'💼';
+ return{layout:'nowoczesny',format:'post',c1:'#991b1b',c2:'#ea580c',bg:'#fff7ed',txt:'#111827',font:'Segoe UI, Arial, sans-serif',head:'ZATRUDNIMY',sub:'',icon:ic,pattern:'kola',show:{facts:true,offer:true,req:true,tasks:false,logo:true},cta:'Wyślij CV:'}}
+let stJob='',D=null,txtStyle='energia',txtSeed=0,logoImg=null;
+function curJob(){return S.jobs.find(x=>x.id===stJob)}
+async function getLogo(){if(!S.logo){logoImg=null;return}if(logoImg&&logoImg._src===S.logo)return;logoImg=await new Promise(ok=>{const im=new Image();im.onload=()=>ok(im);im.onerror=()=>ok(null);im.src=S.logo});if(logoImg)logoImg._src=S.logo}
+function jobStudio(id){stJob=id;const j=curJob();if(!j)return;D=j.design=Object.assign(defDesign(j),j.design||{});D.show=Object.assign(defDesign(j).show,D.show||{});
+ $('stTitle').textContent='Kreator ogłoszenia: '+j.title;
+ const opt=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${esc(k)}" ${k===v?'selected':''}>${esc(Array.isArray(l)?l[0]:l)}</option>`).join('');
+ $('stBody').innerHTML=`<div class="grid" style="grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);align-items:start">
+ <div style="position:sticky;top:0"><div style="background:#e5e7eb;border-radius:14px;padding:14px;text-align:center"><canvas id="pv" style="max-width:100%;max-height:68vh;border-radius:10px;box-shadow:0 8px 30px #0003"></canvas></div>
+  <div class="bar" style="margin-top:10px;justify-content:center"><button class="btn" onclick="jobPNG()">⬇ Pobierz grafikę PNG</button><button class="btn o" onclick="jobPage()">🌐 Strona HTML</button><button class="btn g" onclick="jobPrint()">🖨 Druk / PDF</button><button class="btn g" onclick="allFormats()">⬇ Wszystkie formaty</button></div></div>
+ <div>
+ <div class="card"><div class="hd">🎨 Wygląd</div><div class="bd">
+  <div class="row"><label>Format<select id="dFormat">${opt(FORMATS,D.format)}</select></label><label>Układ<select id="dLayout">${opt(LAYOUTS,D.layout)}</select></label></div>
+  <p class="muted" style="margin:0 0 6px">Gotowe kolory:</p><div class="bar">${Object.entries(THEMES).map(([k,t])=>`<button class="btn sm" title="${k}" style="background:linear-gradient(120deg,${t[0]},${t[1]});width:42px;height:30px" onclick="setTheme('${k}')"></button>`).join('')}<button class="btn g sm" onclick="randomTheme()">🎲 Losuj</button></div>
+  <div class="row" style="grid-template-columns:repeat(4,1fr)"><label>Główny<input type="color" id="dC1" value="${D.c1}"></label><label>Akcent<input type="color" id="dC2" value="${D.c2}"></label><label>Tło karty<input type="color" id="dBg" value="${D.bg}"></label><label>Tekst<input type="color" id="dTxt" value="${D.txt}"></label></div>
+  <div class="row"><label>Czcionka<select id="dFont">${opt(FONTS,D.font)}</select></label><label>Wzór tła<select id="dPattern">${opt(PATTERNS,D.pattern)}</select></label></div>
+  <label>Nagłówek<input id="dHead" value="${esc(D.head)}" list="heads"></label><datalist id="heads">${HEADS.map(h=>`<option>${h}`).join('')}</datalist>
+  <label>Dopisek pod stanowiskiem (opcjonalnie)<input id="dSub" value="${esc(D.sub)}" placeholder="np. Praca od zaraz · Stalowa Wola"></label>
+  <p class="muted" style="margin:0 0 6px">Ikona:</p><div class="bar">${ICONS.map(ic=>`<button class="btn g sm" style="font-size:20px;${ic===D.icon?'outline:2px solid var(--red)':''}" onclick="D.icon='${ic}';redraw(true)">${ic}</button>`).join('')}<button class="btn g sm" onclick="D.icon='';redraw(true)">bez</button></div>
+  <p class="muted" style="margin:8px 0 6px">Pokaż na grafice:</p><div class="bar">${[['facts','Informacje'],['offer','Oferujemy'],['req','Wymagania'],['tasks','Zadania'],['logo','Logo']].map(([k,l])=>`<label class="chk"><input type="checkbox" data-show="${k}" ${D.show[k]?'checked':''}> ${l}</label>`).join('')}</div>
+  <label style="margin-top:10px">Logo firmy (PNG/JPG, zapisze się na stałe)<input type="file" id="dLogo" accept="image/*"></label>${S.logo?'<button class="btn d sm" onclick="S.logo=\'\';save();redraw(true)">Usuń logo</button>':''}
+ </div></div>
+ <div class="card" style="margin-top:14px"><div class="hd or">😀 Tekst na Facebooka (automatycznie z emoji)</div><div class="bd">
+  <div class="bar">${Object.entries(TXT_STYLES).map(([k,l])=>`<button class="btn sm ${k===txtStyle?'':'g'}" onclick="txtStyle='${k}';txtSeed=0;fbText()">${l}</button>`).join('')}</div>
+  <textarea id="fbTxt" style="width:100%;min-height:260px;padding:10px;border:1px solid #d6d9e2;border-radius:9px;font:14px/1.45 Segoe UI,system-ui"></textarea>
+  <div class="bar" style="margin-top:8px"><button class="btn" onclick="navigator.clipboard.writeText($('fbTxt').value).then(()=>toast('Skopiowano tekst'))">📋 Kopiuj</button><button class="btn g" onclick="txtSeed++;fbText()">🎲 Inna wersja</button><span class="muted" id="fbCnt"></span></div>
+ </div></div>
+ <div class="card" style="margin-top:14px"><div class="hd">📤 Opublikuj na portalach</div><div class="bd"><p class="muted">„Kopiuj i otwórz” kopiuje tekst (na Facebook/OLX – ten z emoji powyżej) i otwiera portal – wklej Ctrl+V i dołącz grafikę.</p>
+  ${PORTALS.map((p,i)=>`<div style="display:flex;justify-content:space-between;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)"><div><b>${p[0]}</b><br><small class="muted">${p[3]}</small></div><button class="btn sm" onclick="toPortal(${i})">Kopiuj i otwórz</button></div>`).join('')}
+  ${(j.posted||[]).length?`<p class="muted">Publikowano: ${[...new Set(j.posted.map(x=>x.p+' ('+fmtDate(x.d)+')'))].slice(-6).join(', ')}</p>`:''}
+ </div></div></div></div>`;
+ const bind=(id,k,ev='input')=>$(id).addEventListener(ev,e=>{D[k]=e.target.value;redraw()});
+ bind('dFormat','format','change');bind('dLayout','layout','change');bind('dC1','c1');bind('dC2','c2');bind('dBg','bg');bind('dTxt','txt');bind('dFont','font','change');bind('dPattern','pattern','change');bind('dHead','head');bind('dSub','sub');
+ document.querySelectorAll('[data-show]').forEach(c=>c.onchange=()=>{D.show[c.dataset.show]=c.checked;redraw()});
+ $('dLogo').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>2e6)return toast('Logo do 2 MB');const r=new FileReader();r.onload=()=>{S.logo=r.result;D.show.logo=true;save();redraw(true)};r.readAsDataURL(f)};
+ $('fbTxt').oninput=()=>$('fbCnt').textContent=$('fbTxt').value.length+' znaków';
+ fbText();redraw();if(!studio.open)studio.showModal()}
+function setTheme(k){const t=THEMES[k];D.c1=t[0];D.c2=t[1];D.bg=t[2];D.txt='#111827';redraw(true)}
+function randomTheme(){const h=Math.floor(Math.random()*360),h2=(h+25+Math.random()*40)%360;const hsl=(h,s,l)=>{l/=100;const a=s*Math.min(l,1-l)/100;const f=n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1)))).toString(16).padStart(2,'0')};return'#'+f(0)+f(8)+f(4)};D.c1=hsl(h,70,28);D.c2=hsl(h2,80,48);D.bg=hsl(h,60,96);redraw(true)}
+let rdT=null;function redraw(rebuild){save();if(rebuild)return jobStudio(stJob);clearTimeout(rdT);rdT=setTimeout(async()=>{const cv=$('pv');if(!cv)return;await getLogo();const [,W,H]=FORMATS[D.format];cv.width=W;cv.height=H;drawPoster(cv.getContext('2d'),W,H,curJob(),D)},60)}
+
+function drawPoster(x,W,H,j,d){const C=contact();const k=W>H?H/700:(H/W>1.6?W/1080*1.18:Math.min(W,H*0.8)/1080);const many=H/W>1.6?6:4;const P=Math.round(60*k*(W>H?0.9:1));const font=d.font;const F=(sz,w)=>x.font=`${w||800} ${Math.round(sz*k)}px ${font}`;
+ const rr=(X,Y,w,h,r)=>{x.beginPath();x.roundRect(X,Y,w,h,r*k)};
+ function wrap(t,X,Y,maxW,lh,maxL){t=String(t||'');const ws=t.split(' ');let l='',n=1;for(let i=0;i<ws.length;i++){const tt=l?l+' '+ws[i]:ws[i];if(x.measureText(tt).width>maxW&&l){if(n>=maxL){while(l&&x.measureText(l+'…').width>maxW)l=l.slice(0,-1);x.fillText(l+'…',X,Y);return Y+lh}x.fillText(l,X,Y);Y+=lh;n++;l=ws[i]}else l=tt}x.fillText(l,X,Y);return Y+lh}
+ function bg(){const g=x.createLinearGradient(0,0,W,H);g.addColorStop(0,d.c1);g.addColorStop(1,d.c2);x.fillStyle=g;x.fillRect(0,0,W,H);x.save();x.globalAlpha=.1;x.fillStyle='#fff';x.strokeStyle='#fff';
+  if(d.pattern==='kola'){x.beginPath();x.arc(W*.92,H*.08,300*k,0,7);x.fill();x.beginPath();x.arc(W*.05,H*.95,240*k,0,7);x.fill();x.beginPath();x.arc(W*.8,H*.75,120*k,0,7);x.fill()}
+  if(d.pattern==='paski'){x.lineWidth=40*k;for(let i=-H;i<W;i+=140*k){x.beginPath();x.moveTo(i,0);x.lineTo(i+H,H);x.stroke()}}
+  if(d.pattern==='kropki'){for(let yy=20*k;yy<H;yy+=46*k)for(let xx=20*k;xx<W;xx+=46*k){x.beginPath();x.arc(xx,yy,5*k,0,7);x.fill()}}
+  if(d.pattern==='fale'){x.lineWidth=14*k;for(let yy=H*.1;yy<H;yy+=120*k){x.beginPath();for(let xx=0;xx<=W;xx+=20)x.lineTo(xx,yy+Math.sin(xx/(90*k))*26*k);x.stroke()}}
+  x.restore()}
+ function logo(X,Y,mh){if(!(d.show.logo&&logoImg))return;const h=mh*k,w=Math.min(logoImg.width*h/logoImg.height,320*k);x.drawImage(logoImg,X-w,Y,w,w*logoImg.height/logoImg.width)}
+ const facts=jobFacts(j).slice(0,W>H?3:5),offer=lines(j.offer),req=lines(j.skills),tasks=lines(j.desc);
+ const sections=[];if(d.show.offer&&offer.length)sections.push(['Oferujemy',offer]);if(d.show.req&&req.length)sections.push(['Czego oczekujemy',req]);if(d.show.tasks&&tasks.length)sections.push(['Twoje zadania',tasks]);
+ function body(X,Y,maxW,bottom,col,acc,txt){x.textBaseline='alphabetic';
+  if(d.show.facts){for(const f of facts){if(Y>bottom-40*k)break;F(30,800);x.fillStyle=acc;const lab=f[1]+': ';x.fillText(lab,X,Y);x.fillStyle=txt;F(31,800);wrap(f[2],X+x.measureText(lab).width+8*k,Y,maxW-x.measureText(lab).width-8*k,40*k,1);Y+=50*k}Y+=14*k}
+  for(const [h,arr] of sections){if(Y>bottom-90*k)break;F(36,900);x.fillStyle=col;x.fillText(h+':',X,Y);Y+=50*k;F(29,500);
+   for(const o of arr.slice(0,many)){if(Y>bottom-30*k)break;x.fillStyle=acc;x.fillText('✔',X,Y);x.fillStyle=txt;F(29,500);Y=wrap(o,X+44*k,Y,maxW-44*k,38*k,2)+6*k}Y+=16*k}return Y}
+ function cta(X,Y,w,h,fill,col,txt){x.fillStyle=fill;rr(X,Y,w,h,24);x.fill();F(34,900);x.fillStyle=col;const l=d.cta||'Wyślij CV:';x.fillText(l,X+30*k,Y+h*.45);const lw=x.measureText(l).width+18*k;x.fillStyle=txt;F(32,800);wrap(C.mail,X+30*k+lw,Y+h*.45,w-60*k-lw,36*k,1);if(C.phone){F(28,500);x.fillStyle=txt;x.fillText('lub zadzwoń: '+C.phone,X+30*k,Y+h*.8)}}
+ x.textBaseline='alphabetic';const L=d.layout;
+ if(L==='nowoczesny'||L==='podzielony'){bg();let y=P+40*k;x.fillStyle='#fff';F(30,800);x.fillText((C.firm||'').toUpperCase(),P,y);logo(W-P,P-10*k,90);y+=70*k;
+  if(L==='podzielony'&&d.icon){F(150,400);x.fillText(d.icon,W>H?W*.5-P-150*k:W-P-170*k,W>H?H-P-40*k:y+130*k)}
+  F(48,900);x.fillText(d.head,P,y);y+=20*k;F(W>H?62:86,900);y=wrap(j.title,P,y+80*k,(W>H?W*.5-P*1.4:W-2*P)-(L==='podzielony'&&d.icon&&W<=H?190*k:0),(W>H?70:92)*k,W>H?2:3);
+  if(d.sub){F(32,600);x.globalAlpha=.92;y=wrap(d.sub,P,y,W-2*P,40*k,1);x.globalAlpha=1}
+  if(W>H){const cardX=W*.5;x.fillStyle='#fff';rr(cardX,P,W-cardX-P*.6,H-2*P,30);x.fill();body(cardX+36*k,P+70*k,W-cardX-P*.6-72*k,H-P-40*k,d.c1,d.c2,d.txt);F(26,800);x.fillStyle='#fff';x.fillText('CV: '+C.mail,P,H-P);if(C.phone)x.fillText('tel. '+C.phone,P,H-P-40*k);return}
+  const cy=y+10*k,ctaH=150*k;x.fillStyle='#fff';rr(P-10*k,cy,W-2*P+20*k,H-cy-P+10*k,36);x.fill();body(P+40*k,cy+70*k,W-2*P-80*k,H-P-ctaH-60*k,d.c1,d.c2,d.txt);cta(P+20*k,H-P-ctaH-20*k,W-2*P-40*k,ctaH,d.bg,d.c1,d.txt);return}
+ if(L==='plakat'){bg();let y=P+50*k;x.fillStyle='#fff';F(32,800);x.fillText((C.firm||'').toUpperCase(),P,y);logo(W-P,P-10*k,90);if(d.icon){F(110,400);x.fillText(d.icon,P,y+150*k);y+=150*k}
+  F(W>H?80:110,900);x.fillStyle='#fff';y=wrap(d.head,P,y+(W>H?100:140)*k,W-2*P,(W>H?88:118)*k,2);x.fillStyle=d.bg;F(W>H?56:72,900);y=wrap(j.title,P,y+10*k,W-2*P,80*k,2);
+  if(d.sub){F(34,600);x.fillStyle='#fff';y=wrap(d.sub,P,y,W-2*P,42*k,1)}y+=20*k;
+  let px=P;F(28,800);for(const f of facts.slice(0,3)){const t=f[0]+' '+f[2];const w=x.measureText(t).width+40*k;if(px+w>W-P){px=P;y+=70*k}if(y>H-260*k)break;x.fillStyle='rgba(255,255,255,.18)';rr(px,y,w,54*k,27);x.fill();x.fillStyle='#fff';x.fillText(t,px+20*k,y+37*k);px+=w+14*k}y+=100*k;
+  if(H>W*1.1&&d.show.offer&&offer.length){x.fillStyle='#fff';F(30,600);for(const o of offer.slice(0,H>1500?6:4)){if(y>H-280*k)break;x.fillText('✔  '+o,P,y);y+=50*k}}
+  x.fillStyle='#fff';rr(0,H-200*k,W,200*k,0);x.fill();F(40,900);x.fillStyle=d.c1;x.fillText(d.cta||'Wyślij CV:',P,H-118*k);x.fillStyle=d.txt;F(36,800);x.fillText(C.mail,P,H-66*k);if(C.phone){F(30,600);x.textAlign='right';x.fillText('☎ '+C.phone,W-P,H-118*k);x.textAlign='left'}return}
+ if(L==='minimal'){x.fillStyle=d.bg;x.fillRect(0,0,W,H);x.fillStyle=d.c1;x.fillRect(0,0,24*k,H);x.fillStyle=d.c2;x.fillRect(24*k,0,10*k,H);let X=P+40*k,y=P+40*k;
+  F(28,700);x.fillStyle=d.c2;x.fillText((C.firm||'OFERTA PRACY').toUpperCase(),X,y);logo(W-P,P-10*k,80);y+=80*k;F(44,900);x.fillStyle=d.c1;x.fillText(d.head+(d.icon?'  '+d.icon:''),X,y);
+  F(W>H?66:84,900);x.fillStyle=d.txt;y=wrap(j.title,X,y+90*k,W-X-P,92*k,2);if(d.sub){F(30,500);x.fillStyle=d.c2;y=wrap(d.sub,X,y,W-X-P,40*k,1)}
+  x.fillStyle=d.c2;x.fillRect(X,y,160*k,8*k);y+=70*k;body(X,y,W-X-P,H-P-170*k,d.c1,d.c2,d.txt);cta(X,H-P-150*k,W-X-P,140*k,'#fff',d.c1,d.txt);return}
+ if(L==='ramka'){x.fillStyle=d.bg;x.fillRect(0,0,W,H);x.strokeStyle=d.c1;x.lineWidth=18*k;x.strokeRect(30*k,30*k,W-60*k,H-60*k);x.strokeStyle=d.c2;x.lineWidth=4*k;x.strokeRect(62*k,62*k,W-124*k,H-124*k);
+  x.textAlign='center';let y=P+110*k;x.fillStyle=d.c2;F(28,700);x.fillText((C.firm||'').toUpperCase(),W/2,y);if(d.icon){F(90,400);x.fillText(d.icon,W/2,y+110*k);y+=110*k}
+  F(46,900);x.fillStyle=d.c1;x.fillText(d.head,W/2,y+80*k);F(W>H?64:82,900);x.fillStyle=d.txt;y=wrap(j.title,W/2,y+170*k,W-2*P-120*k,90*k,2);if(d.sub){F(30,500);x.fillStyle=d.c2;y=wrap(d.sub,W/2,y,W-2*P,40*k,1)}
+  if(W<=H){x.fillStyle=d.c2;x.fillRect(W/2-90*k,y,180*k,6*k)}y+=70*k;F(30,700);x.fillStyle=d.txt;if(d.show.facts&&W<=H)for(const f of facts){if(y>H-330*k)break;x.fillText(f[0]+' '+f[2],W/2,y);y+=50*k}
+  if(d.show.offer&&W<=H){y+=20*k;F(28,500);for(const o of offer.slice(0,many)){if(y>H-280*k)break;x.fillText('✔ '+o,W/2,y);y+=44*k}}
+  F(36,900);x.fillStyle=d.c1;x.fillText((d.cta||'Wyślij CV:')+' '+C.mail,W/2,H-P-120*k);if(C.phone){F(30,700);x.fillStyle=d.txt;x.fillText('☎ '+C.phone,W/2,H-P-70*k)}x.textAlign='left';return}}
+
+const TXT_STYLES={energia:'🔥 Energiczny',pro:'💼 Profesjonalny',krotki:'⚡ Krótki',lista:'📋 OLX / lista',luz:'😎 Na luzie'};
+function fbText(){const j=curJob(),C=contact();const r=a=>a[(txtSeed+a.length*7+txtStyle.length)%a.length];const f=jobFacts(j);const city=j.place||C.city;
+ const tag=t=>'#'+String(t||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/gi,'l').replace(/[^A-Za-z0-9]/g,'');
+ const tags=['#praca','#pracaodzaraz',city&&tag('praca'+city),city&&tag(city),j.dept&&tag(j.dept),tag(j.title),'#rekrutacja','#ofertapracy','#zatrudnimy'].filter(Boolean).join(' ');
+ const B=r(['✅','✔️','👉','🔹','⭐','➡️']);const bl=arr=>arr.map(x=>B+' '+x).join('\n');const of=lines(j.offer),rq=lines(j.skills),ts=lines(j.desc);
+ const ic=(D&&D.icon)||'💼';const apply=`📩 Wyślij CV na: ${C.mail}\n✉️ W temacie wpisz: „CV – ${j.title}”${C.phone?`\n📞 Zadzwoń: ${C.phone}`:''}`;
+ const head=r([`🔥 PRACA OD ZARAZ! 🔥`,`📢 SZUKAMY CIEBIE! 📢`,`🚀 ZMIEŃ PRACĘ NA LEPSZĄ! 🚀`,`👋 DOŁĄCZ DO NASZEGO ZESPOŁU!`,`💥 MAMY DLA CIEBIE PRACĘ! 💥`]);
+ let t='';
+ if(txtStyle==='energia')t=`${head}\n\n${ic} ${C.firm?C.firm+' zatrudni':'Zatrudnimy'}: ${j.title.toUpperCase()}${city?'\n📍 '+city:''}\n\n${f.filter(x=>x[1]!=='Miejsce').map(x=>x[0]+' '+x[1]+': '+x[2]).join('\n')}\n\n🎁 CO OFERUJEMY?\n${bl(of)}\n\n🎯 KOGO SZUKAMY?\n${bl(rq)}\n\n${r(['⏰ Nie czekaj – liczba miejsc ograniczona!','💪 Nie musisz mieć doświadczenia – wszystkiego nauczymy!','🙌 Czekamy właśnie na Ciebie!'])}\n${apply}\n\n${r(['Udostępnij znajomym, którzy szukają pracy! 🙏','Oznacz kogoś, komu ta praca się przyda! 👇','Podaj dalej – może ktoś z Twoich znajomych szuka pracy! 🔁'])}\n\n${tags}`;
+ if(txtStyle==='pro')t=`${ic} Oferta pracy: ${j.title}${C.firm?' – '+C.firm:''}\n\n${f.map(x=>x[0]+' '+x[1]+': '+x[2]).join('\n')}\n\n📌 Zakres obowiązków:\n${ts.map(x=>'• '+x).join('\n')}\n\n📌 Wymagania:\n${rq.map(x=>'• '+x).join('\n')}\n\n📌 Oferujemy:\n${of.map(x=>'• '+x).join('\n')}\n\n${apply}\n\nℹ️ Prosimy o dopisanie w CV zgody na przetwarzanie danych osobowych w celu rekrutacji (RODO).\n\n${tags}`;
+ if(txtStyle==='krotki')t=`${head}\n${ic} ${j.title}${city?' – '+city:''}\n💰 ${j.salary||'atrakcyjne wynagrodzenie'} | 📄 ${j.contract||''}\n${of.slice(0,2).map(x=>B+' '+x).join('\n')}\n📩 CV: ${C.mail}${C.phone?' | 📞 '+C.phone:''}\n${tags.split(' ').slice(0,5).join(' ')}`;
+ if(txtStyle==='lista')t=`${j.title.toUpperCase()}${city?' – '+city.toUpperCase():''}\n\n${f.map(x=>x[1]+': '+x[2]).join('\n')}\n\n✅ OFERUJEMY:\n${of.map(x=>'- '+x).join('\n')}\n\n✅ OCZEKUJEMY:\n${rq.map(x=>'- '+x).join('\n')}\n\n✅ OBOWIĄZKI:\n${ts.map(x=>'- '+x).join('\n')}\n\nAPLIKUJ: CV na ${C.mail} (temat: „CV – ${j.title}”)${C.phone?'\nTelefon: '+C.phone:''}`;
+ if(txtStyle==='luz')t=`${r(['Hej! 👋','Siema! 😎','Cześć! ✌️'])} Szukasz roboty${city?' – '+city:''}? 🤔\n\nMamy wolne miejsce na stanowisku ${ic} ${j.title}!\n\n${of.slice(0,4).map((x,i)=>['😉','👌','🤝','💸','☕'][(i+txtSeed)%5]+' '+x).join('\n')}\n${j.salary?'\n💰 Kasa: '+j.salary:''}\n\nBrzmi dobrze? 😄 Napisz do nas!\n${apply}\n\n${tags}`;
+ $('fbTxt').value=t;$('fbCnt').textContent=t.length+' znaków'}
+function copyTxt(st){navigator.clipboard.writeText(postingText(curJob(),st)).then(()=>toast('Skopiowano treść ogłoszenia'))}
+function toPortal(i){const p=PORTALS[i];const t=p[2]==='social'&&$('fbTxt')?$('fbTxt').value:postingText(curJob(),p[2]);navigator.clipboard.writeText(t).catch(()=>{});open(p[1],'_blank','noopener');toast('Skopiowano – wklej w '+p[0]);const j=curJob();(j.posted=j.posted||[]).push({p:p[0],d:today()});save()}
+const slug=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,50)||'ogloszenie';
+function jobPage(){const j=curJob();download(postingHTML(j,D,true),'praca-'+slug(j.title)+'.html','text/html')}
+function jobPrint(){const j=curJob();const w=open('','_blank');if(!w)return toast('Zezwól na wyskakujące okna');w.document.write(postingHTML(j,D,true).replace('</body>','<script>setTimeout(()=>print(),400)<\/script></body>'));w.document.close()}
+async function renderFormat(fmt){await getLogo();const [,W,H]=FORMATS[fmt];const cv=document.createElement('canvas');cv.width=W;cv.height=H;drawPoster(cv.getContext('2d'),W,H,curJob(),D);return new Promise(ok=>cv.toBlob(ok,'image/png'))}
+async function jobPNG(){const b=await renderFormat(D.format);download(b,'praca-'+slug(curJob().title)+'-'+D.format+'.png')}
+async function allFormats(){for(const f of Object.keys(FORMATS)){const b=await renderFormat(f);download(b,'praca-'+slug(curJob().title)+'-'+f+'.png');await new Promise(r=>setTimeout(r,350))}toast('Pobrano wszystkie formaty')}
+
+
+/* ===== Licencja (CD KEY) ===== */
+const LIC_API='https://kssagkxicloqifejauvf.supabase.co/functions/v1/validate-license',PRODUCT='cctvg1',GRACE=72*3600e3;
+function devId(){let d=localStorage.getItem('rek_dev');if(!d||d.length<32){d=Array.from(crypto.getRandomValues(new Uint8Array(20)),b=>b.toString(16).padStart(2,'0')).join('');localStorage.setItem('rek_dev',d)}return d}
+const licKey=()=>'rek_lic:'+USER.id;
+function getLic(){try{return JSON.parse(localStorage.getItem(licKey())||'null')}catch{return null}}
+async function checkLic(key){const r=await fetch(LIC_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({license_key:key.trim().toUpperCase(),product_code:PRODUCT,device_id:devId(),device_name:('Rekrutacja · '+USER.email).slice(0,120)})});
+ let d={};try{d=await r.json()}catch{}if(r.status>=500)throw Error('server');return d}
+async function licGate(){const L=getLic();
+ if(L&&L.key){try{const d=await checkLic(L.key);if(d.valid){localStorage.setItem(licKey(),JSON.stringify({key:L.key,exp:d.expires_at||null,ok:Date.now()}));return true}
+   localStorage.removeItem(licKey());showLic(d.message||'Licencja wygasła lub została wyłączona.');return false}
+  catch{if(Date.now()-(L.ok||0)<GRACE)return true;showLic('Brak połączenia z serwerem licencji od ponad 72 godzin. Połącz się z internetem.');return false}}
+ showLic('');return false}
+function showLic(msg){$('appView').hidden=true;$('loginView').hidden=true;$('licView').hidden=false;$('licWho').textContent=USER.name+' · '+USER.email;$('licMsg').textContent=msg;timers.forEach(clearInterval)}
+$('licForm').onsubmit=async e=>{e.preventDefault();const k=$('licKey').value.trim().toUpperCase();$('licMsg').textContent='Sprawdzanie klucza…';
+ try{const d=await checkLic(k);if(!d.valid){$('licMsg').textContent=d.message||'Klucz nieprawidłowy.';return}
+  localStorage.setItem(licKey(),JSON.stringify({key:k,exp:d.expires_at||null,ok:Date.now()}));$('licView').hidden=true;await openApp(true)}catch{$('licMsg').textContent='Brak połączenia z serwerem licencji. Spróbuj ponownie.'}};
+$('licLogout').onclick=()=>$('logoutBtn').click();
+async function openApp(skipGate){if(!skipGate&&!await licGate())return;
+ await load();await folderInit();$('userName').textContent=USER.name;$('avatar').hidden=!USER.avatar;if(USER.avatar)$('avatar').src=USER.avatar;
+ $('licView').hidden=true;$('loginView').hidden=true;$('appView').hidden=false;render();schedule();autoSave();if(S.mail.on)mailPoll(false);if(S.cloud.on&&Date.now()-S.cloud.last>S.cloud.every*60000)cloudSave(false);
+ clearInterval(window._licT);window._licT=setInterval(()=>licGate(),30*60e3);if(!window._licV){window._licV=1;document.addEventListener('visibilitychange',()=>{const L=getLic();if(document.visibilityState==='visible'&&L&&Date.now()-(L.ok||0)>15*60e3)licGate()})}}
+function licInfo(){const L=getLic();if(!L)return'';return`<p class="muted">Licencja: klucz ••••${esc(L.key.slice(-4))} · ${L.exp?'ważna do <b>'+new Date(L.exp).toLocaleDateString('pl-PL')+'</b>':'<b>bezterminowa</b>'} · sprawdzono ${new Date(L.ok).toLocaleString('pl-PL')}</p><button class="btn g sm" onclick="localStorage.removeItem(licKey());showLic('Wpisz nowy klucz.')">Zmień klucz</button> <a class="btn o sm" href="/program.html?p=cctvg1">Przedłuż licencję</a>`}
+
+/* ===== Pomocnicze ===== */
+function download(content,name,type){const u=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type}));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}
+function confirmBox(t){return confirm(t)}
+const dlg=$('dlg'),studio=$('studio');let dlgSubmit=null;
+function openDlg(title,html,onSubmit){$('dlgTitle').textContent=title;$('dlgForm').innerHTML=html+'<div class="bar" style="margin-top:8px"><button class="btn" value="ok">Zapisz</button><button class="btn g" type="button" onclick="dlg.close()">Anuluj</button></div>';dlgSubmit=onSubmit;dlg.showModal()}
+$('dlgForm').addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(e.target);dlg.close();try{await dlgSubmit(fd)}catch(err){toast(err.message)}});
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+$('googleBtn').onclick=()=>googleLogin().catch(e=>$('loginMsg').textContent=e.message);
+$('logoutBtn').onclick=()=>{autoSave();timers.forEach(clearInterval);gTok={};sessionStorage.removeItem('rek_gtok');localStorage.removeItem('rek_user');USER=null;S=null;$('appView').hidden=true;$('licView').hidden=true;$('loginView').hidden=false;$('loginMsg').textContent='Wylogowano. Dane zostały na tym komputerze.'};
+let installEv=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;$('installBtn').hidden=false});
+$('installBtn').onclick=async()=>{if(!installEv)return;installEv.prompt();await installEv.userChoice;installEv=null;$('installBtn').hidden=true};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/rekrutacja/sw.js',{scope:'/rekrutacja/'}).catch(()=>{});
+
+(async()=>{db=await idb();navigator.storage?.persist?.();
+ try{await finishLogin()}catch(e){$('loginMsg').textContent=e.message}
+ if(!USER){try{USER=JSON.parse(localStorage.getItem('rek_user')||'null')}catch{}}
+ if(!USER){$('loginView').hidden=false;return}
+ await openApp()})();
+</script></body></html>

@@ -1,0 +1,19 @@
+{
+  "id": "/cms.html",
+  "name": "CCTVG Administrator",
+  "short_name": "CCTVG Admin",
+  "start_url": "/cms.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#061009",
+  "theme_color": "#061009",
+  "lang": "pl",
+  "icons": [
+    {
+      "src": "/assets/cctvg-admin-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

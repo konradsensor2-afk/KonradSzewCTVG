@@ -1,0 +1,18 @@
+#tour{position:fixed;left:50%;bottom:54px;transform:translateX(-50%);width:min(620px,calc(100vw - 32px));background:#0b0b0c;color:#f4f4f4;border:1px solid #333;border-radius:14px;padding:16px 18px 14px;z-index:60;box-shadow:0 18px 50px rgba(0,0,0,.35);animation:tIn .35s ease}
+[data-theme=dark] #tour{background:#fff;color:#111;border-color:#ddd}
+@keyframes tIn{from{opacity:0;transform:translate(-50%,14px)}}
+#tour .tStep{font:700 10px/1 ui-monospace,Consolas,monospace;letter-spacing:.14em;opacity:.55;margin-bottom:6px}
+#tour .tTitle{font-weight:800;font-size:17px;margin-bottom:4px}
+#tour .tText{font-size:13px;line-height:1.5;opacity:.85}
+#tour .tBar{height:3px;background:rgba(127,127,127,.25);border-radius:2px;margin:12px 0 10px;overflow:hidden}
+#tour .tBar i{display:block;height:100%;width:0;background:#f97316;transition:width .5s}
+#tour .tBtns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#tour .tBtns button,#tour .tBtns a{font:600 12px inherit;font-family:inherit;padding:7px 12px;border-radius:8px;border:1px solid rgba(127,127,127,.45);background:transparent;color:inherit;cursor:pointer;text-decoration:none}
+#tour .tBtns a{margin-left:auto;background:#f97316;border-color:#f97316;color:#fff}
+#tCur{position:fixed;left:-40px;top:-40px;width:22px;height:22px;z-index:70;pointer-events:none;opacity:0;transition:opacity .3s}
+#tCur:before{content:"";position:absolute;left:0;top:0;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-bottom:20px solid #f97316;transform:rotate(-30deg);transform-origin:0 0;filter:drop-shadow(0 1px 2px rgba(0,0,0,.5))}
+#tCur:after{content:"";position:absolute;left:-14px;top:-14px;width:28px;height:28px;border-radius:50%;border:2px solid #f97316;opacity:0;transform:scale(.3)}
+#tCur.clk:after{animation:tClk .35s ease-out}
+@keyframes tClk{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(1.4)}}
+#tFab{position:fixed;right:18px;bottom:52px;z-index:60;padding:10px 16px;border-radius:999px;border:0;background:#f97316;color:#fff;font-weight:800;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.toast{bottom:230px!important}
