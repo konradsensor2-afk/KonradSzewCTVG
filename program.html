@@ -17,8 +17,8 @@ input{background:#07100b;color:#fff;border:1px solid #497955;width:min(100%,450p
 <main>
 <h1 id="name">Program CCTVG</h1><p style="font-size:.95rem"><a href="/#kontakt" style="color:inherit;text-decoration:underline;text-underline-offset:3px">Personalizacja dla Twojej firmy</a> · Możemy dostosować wygląd i funkcje programu do sposobu pracy Twojego zespołu.</p><div id="elektryk-demo-link" hidden class="notice"><a href="/demos/elektryk-demo.html" target="_blank" rel="noopener">▶ Wypróbuj interaktywne DEMO CCTVG Elektryk PRO bez CD KEY</a></div><script>if(new URLSearchParams(location.search).get("p")==="cctvg-elektryk")document.getElementById("elektryk-demo-link").hidden=false;</script>
 <p class="muted" id="lead">Liczba stanowisk zgodnie z ofertą • klucz CD KEY e-mailem po zapłacie</p>
-<section id="cctvg-prepurchase" style="border:1px solid #477c55;border-radius:12px;padding:16px;margin:18px 0;background:#102016;color:#e5f7e8"><h2 style="margin-top:0;font-size:19px">Przed zakupem — ważne informacje</h2><p>Sprawdź funkcje programu, wymagania techniczne, wybraną cenę, okres licencji i liczbę stanowisk. Licencje jednorazowe nie odnawiają się automatycznie; abonamenty odnawiają się do czasu rezygnacji. Klucz otrzymasz e-mailem. Masz ustawowe prawo do reklamacji oraz co do zasady 14 dni na odstąpienie, z wyjątkami opisanymi w regulaminie.</p><p><a href="/regulamin.html" target="_blank" rel="noopener" style="color:#a8ffb9;text-decoration:underline">Przeczytaj pełny regulamin, licencję i zasady zwrotów ↗</a></p><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-weight:600"><input id="cctvg-terms-read" type="checkbox" style="width:20px;height:20px;flex:none;margin-top:3px"> <span>Zapoznałem/am się z regulaminem sklepu CCTVG, warunkami licencji, zasadami płatności, reklamacji i odstąpienia od umowy.</span></label><p id="cctvg-terms-error" role="alert" hidden style="color:#ffb7a9">Przed przejściem do płatności potwierdź zapoznanie się z regulaminem.</p><small>Na stronie Stripe potwierdzisz akceptację regulaminu i odpowiednie zgody. To pole nie jest zrzeczeniem się praw konsumenta.</small></section><section id="kup-jednorazowo"><h2>Licencja jednorazowa</h2><p class="pay">BLIK, Przelewy24 lub karta • bez automatycznego odnawiania</p><div id="status" class="notice" role="status">Sprawdzanie dostępności sprzedaży…</div><div class="cards" id="once"></div></section>
-<section id="kup-abonament" hidden><h2>Abonament</h2><p class="pay">Karta płatnicza • odnawia się automatycznie, możesz zrezygnować w każdej chwili</p><div class="cards" id="subs"></div></section>
+<section id="cctvg-prepurchase" style="border:1px solid #477c55;border-radius:12px;padding:16px;margin:18px 0;background:#102016;color:#e5f7e8"><h2 style="margin-top:0;font-size:19px">Przed zakupem — ważne informacje</h2><p>Sprawdź funkcje programu, wymagania techniczne, wybraną cenę, okres licencji i liczbę stanowisk. Licencje jednorazowe nie odnawiają się automatycznie; abonamenty odnawiają się do czasu rezygnacji. Klucz otrzymasz e-mailem. Masz ustawowe prawo do reklamacji oraz co do zasady 14 dni na odstąpienie, z wyjątkami opisanymi w regulaminie.</p><p><a href="/regulamin.html" target="_blank" rel="noopener" style="color:#a8ffb9;text-decoration:underline">Przeczytaj pełny regulamin, licencję i zasady zwrotów ↗</a></p><label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-weight:600"><input id="cctvg-terms-read" type="checkbox" style="width:20px;height:20px;flex:none;margin-top:3px"> <span>Zapoznałem/am się z regulaminem sklepu CCTVG, warunkami licencji, zasadami płatności, reklamacji i odstąpienia od umowy.</span></label><p id="cctvg-terms-error" role="alert" hidden style="color:#ffb7a9">Przed przejściem do płatności potwierdź zapoznanie się z regulaminem.</p><small>Na stronie Stripe potwierdzisz akceptację regulaminu i odpowiednie zgody. To pole nie jest zrzeczeniem się praw konsumenta.</small></section><section id="kup-jednorazowo"><h2>Licencje jednorazowe</h2><p class="pay">BLIK, Przelewy24 lub karta • bez automatycznego odnawiania</p><div id="status" class="notice" role="status">Sprawdzanie dostępności sprzedaży…</div><div class="cards" id="once"></div></section>
+<section id="kup-abonament" hidden><h2>Abonament</h2><p class="pay">Karta płatnicza • odnawianie automatyczne co 30, 90, 180 lub 365 dni; możesz zrezygnować</p><div class="cards" id="subs"></div></section>
 <p class="muted"><b>Ceny końcowe – sprzedawca zwolniony z VAT (art. 113 ust. 1 ustawy o VAT).</b> Płatności obsługuje Stripe. Klucz licencyjny przychodzi e-mailem po potwierdzeniu płatności. Przed zakupem wymagana jest akceptacja <a href="/regulamin.html">Regulaminu</a>.</p>
 <section id="pobierz"><h2>Pobierz instalator</h2><div id="checkout" hidden class="notice">Jeżeli płatność została potwierdzona, klucz CD KEY przyjdzie na podany adres e-mail w ciągu kilku minut (sprawdź też SPAM).</div>
 <form id="download"><label for="key">Wpisz CD KEY otrzymany na e-mail</label><div class="inline"><input id="key" type="password" minlength="8" maxlength="160" required autocomplete="off"><button>Pobierz instalator</button></div></form>
@@ -34,13 +34,15 @@ const $=id=>document.getElementById(id),status=$("status");
 if(!/^[a-z0-9][a-z0-9-]{0,63}$/.test(slug)){status.textContent="Nie wybrano programu. Wróć do sklepu.";return;}
 if(slug==="cctvg"){location.replace("/igi.html"+location.search+location.hash);return;}
 const pln=v=>Number(v).toLocaleString("pl-PL",{style:"currency",currency:"PLN"});
+const periods=[[30,"1 miesiąc"],[90,"3 miesiące"],[180,"6 miesięcy"],[365,"12 miesięcy"]];
+const fixedLabel=o=>o.kind==="lifetime"?"Licencja dożywotnia":periods.find(p=>p[0]===o.days)?.[1]||o.label;
 let ready=false;const buttons=[];
 const enable=s=>{ready=s;buttons.forEach(b=>b.disabled=!s);};
 function card(o){
  const c=document.createElement("article");c.className="card";
- const h=document.createElement("h3");h.textContent=o.kind==="subscription"?"Co "+o.label:o.kind==="lifetime"?"Dożywotnia":o.label;
+ const h=document.createElement("h3");h.textContent=fixedLabel(o);
  const p=document.createElement("div");p.className="price";p.textContent=pln(o.amount);
- const d=document.createElement("small");d.textContent=o.kind==="subscription"?"Odnawianie automatyczne co "+o.label+".":o.kind==="lifetime"?"Jednorazowa opłata, licencja bez limitu czasu.":"Licencja na "+o.label+", bez odnawiania.";
+ const d=document.createElement("small");d.textContent=o.kind==="subscription"?"Odnawianie automatyczne co "+o.days+" dni.":o.kind==="lifetime"?"Jednorazowa opłata, licencja bez limitu czasu.":"Licencja na "+o.days+" dni, bez odnawiania." ;
  const b=document.createElement("button");b.textContent=o.kind==="subscription"?"Kup abonament":"Kup – BLIK / przelew / karta";b.disabled=true;
  b.onclick=async()=>{if(!ready)return;if(!document.getElementById("cctvg-terms-read").checked){const e=document.getElementById("cctvg-terms-error");e.hidden=false;document.getElementById("cctvg-terms-read").focus();document.getElementById("cctvg-prepurchase").scrollIntoView({block:"center"});return;}document.getElementById("cctvg-terms-error").hidden=true;enable(false);status.textContent="Przygotowywanie bezpiecznej płatności…";
   try{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product:slug,kind:o.kind,days:o.days,request_id:crypto.randomUUID()})});const x=await r.json();
@@ -48,6 +50,7 @@ function card(o){
   catch{await check();if(ready)status.textContent="Nie udało się rozpocząć płatności. Spróbuj ponownie.";}};
  buttons.push(b);c.append(h,p,d,b);return c;
 }
+function unavailable(kind,days,label){const c=document.createElement("article");c.className="card";const h=document.createElement("h3");h.textContent=label;const p=document.createElement("div");p.className="price";p.style.fontSize="19px";p.textContent="Wycena indywidualna";const a=document.createElement("a");a.href="mailto:konradsensor2@gmail.com?subject="+encodeURIComponent("CCTVG – "+slug+" – "+label+" – "+(kind==="subscription"?"abonament":"licencja"));a.textContent="Zapytaj o cenę";c.append(h,p,a);return c;}
 let rendered=false;
 async function check(){
  try{
@@ -58,9 +61,11 @@ async function check(){
    const a=document.createElement("a");a.className="btn";a.href=d.web;a.textContent="▶ Otwórz "+(d.name||"program");a.style.cssText="display:inline-block;padding:12px 18px;border-radius:9px;background:#39f05a;color:#061009;font-weight:800;text-decoration:none";box.append(a);const dm=document.createElement("a");dm.href=d.web+"demo.html";dm.target="_blank";dm.textContent="🎬 Wypróbuj wersję demo";dm.style.cssText="display:inline-block;margin-left:10px;padding:12px 18px;border-radius:9px;border:1px solid #39f05a;color:#39f05a;font-weight:800;text-decoration:none";box.append(dm);const REL={"cctvg1":["rekrutacja-instalator","CCTVG-Rekrutacja",1],"cctvg-spawacz":["spawacz-instalator","CCTVG-Spawacz-CAD",0]}[slug];if(REL){const RB="https://github.com/konradsensor2-afk/KonradSzewCTVG/releases/download/"+REL[0]+"/"+REL[1];const dx=document.createElement("a");dx.href=RB+"-DEMO-Setup.exe";dx.textContent="⬇ DEMO – Windows EXE";dx.style.cssText=dm.style.cssText;box.append(dx);if(REL[2]){const ins=document.createElement("a");ins.href=RB+"-Setup.exe";ins.textContent="⬇ Instalator Windows";ins.style.cssText=dm.style.cssText;box.append(ins)}}sec.append(box)}
   if(!rendered&&Array.isArray(d.offers)){
    rendered=true;
-   const once=d.offers.filter(o=>o.kind!=="subscription"),subs=d.offers.filter(o=>o.kind==="subscription");
-   once.forEach(o=>$("once").append(card(o)));subs.forEach(o=>$("subs").append(card(o)));
-   $("kup-abonament").hidden=!subs.length;
+   const append=(target,kind,days,label)=>{const o=d.offers.find(x=>x.kind===kind&&x.days===days);$(target).append(o?card(o):unavailable(kind,days,label));};
+   periods.forEach(([days,label])=>append("once","license",days,label));
+   append("once","lifetime",0,"Licencja dożywotnia");
+   periods.forEach(([days,label])=>append("subs","subscription",days,label));
+   $("kup-abonament").hidden=false;
   }
   enable(r.ok&&d.ready===true);
   const c=d.checks||[];
