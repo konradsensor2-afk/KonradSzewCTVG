@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a2c20"/>
+      <stop offset="1" stop-color="#14100c"/>
+    </linearGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1cf94"/>
+      <stop offset="1" stop-color="#d9a961"/>
+    </linearGradient>
+    <linearGradient id="left" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c68c4b"/>
+      <stop offset="1" stop-color="#a56e35"/>
+    </linearGradient>
+    <linearGradient id="right" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#93602d"/>
+      <stop offset="1" stop-color="#6f4520"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#eef2f5"/>
+      <stop offset="1" stop-color="#a9b3bb"/>
+    </linearGradient>
+    <clipPath id="ctop"><path d="M128 56 L206 100 L128 144 L50 100 Z"/></clipPath>
+    <clipPath id="cleft"><path d="M50 100 L128 144 L128 192 L50 148 Z"/></clipPath>
+    <clipPath id="cright"><path d="M128 144 L206 100 L206 148 L128 192 Z"/></clipPath>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bg)"/>
+  <rect x="8.5" y="8.5" width="239" height="239" rx="55.5" fill="none" stroke="#e0a458" stroke-opacity=".35"/>
+  <path d="M40 204 Q128 222 216 204" stroke="#000" stroke-opacity=".35" stroke-width="14" fill="none" stroke-linecap="round"/>
+  <path d="M128 56 L206 100 L128 144 L50 100 Z" fill="url(#top)"/>
+  <g clip-path="url(#ctop)" fill="none" stroke="#a8743a" stroke-opacity=".55" stroke-width="1.6">
+    <path d="M40 112 Q90 92 130 70 T220 30"/>
+    <path d="M52 124 Q100 100 140 82 T230 44"/>
+    <path d="M64 136 Q110 112 150 94 T236 58"/>
+    <path d="M78 146 Q122 122 160 106 T240 72"/>
+    <path d="M96 152 Q134 134 170 118 T246 86"/>
+    <ellipse cx="140" cy="94" rx="11" ry="5" transform="rotate(-28 140 94)"/>
+    <ellipse cx="140" cy="94" rx="5" ry="2.2" transform="rotate(-28 140 94)"/>
+  </g>
+  <path d="M50 100 L128 144 L128 192 L50 148 Z" fill="url(#left)"/>
+  <g clip-path="url(#cleft)" fill="none" stroke="#7a4b1f" stroke-opacity=".45" stroke-width="1.4">
+    <path d="M44 112 Q88 132 134 158"/>
+    <path d="M44 124 Q90 146 134 170"/>
+    <path d="M44 136 Q88 158 134 182"/>
+  </g>
+  <path d="M128 144 L206 100 L206 148 L128 192 Z" fill="url(#right)"/>
+  <g clip-path="url(#cright)" stroke="#4a2c12" stroke-opacity=".55" fill="none" stroke-width="1.3">
+    <circle cx="167" cy="146" r="6"/><circle cx="167" cy="146" r="11"/><circle cx="167" cy="146" r="16"/><circle cx="167" cy="146" r="21"/><circle cx="167" cy="146" r="26"/>
+  </g>
+  <path d="M128 56 L206 100 L128 144 L50 100 Z M128 144 L128 192" fill="none" stroke="#fff3dc" stroke-opacity=".5" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M50 100 L50 148 L128 192 L206 148 L206 100" fill="none" stroke="#2a1a0c" stroke-opacity=".6" stroke-width="1.5" stroke-linejoin="round"/>
+  <g>
+    <path d="M34 58 H50 V206 H150 V222 H34 Z" fill="url(#steel)" stroke="#5d6870" stroke-width="1.5" stroke-linejoin="round"/>
+    <g stroke="#3d464d" stroke-width="1.4">
+      <path d="M50 74 h-8 M50 90 h-5 M50 106 h-8 M50 122 h-5 M50 138 h-8 M50 154 h-5 M50 170 h-8 M50 186 h-5"/>
+      <path d="M66 206 v8 M82 206 v5 M98 206 v8 M114 206 v5 M130 206 v8"/>
+    </g>
+  </g>
+  <circle cx="200" cy="196" r="31" fill="#e0a458" stroke="#14100c" stroke-width="4"/>
+  <text x="200" y="207" text-anchor="middle" font-family="DejaVu Sans, Arial, sans-serif" font-weight="bold" font-size="29" fill="#2a1a0c">3D</text>
+  <path d="M178 40 L218 40" stroke="#e0a458" stroke-width="3" stroke-linecap="round"/>
+  <path d="M178 34 V46 M218 34 V46" stroke="#e0a458" stroke-width="3" stroke-linecap="round"/>
+</svg>
