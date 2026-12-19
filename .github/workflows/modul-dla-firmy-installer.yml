@@ -1,0 +1,57 @@
+name: Instalator Moduł dla Firmy
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, ochrona-patrol]
+    paths: ['installer/modul-dla-firmy/**', 'modul-dla-firmy/index.html', 'scripts/make-modul-firmy-demo.py', '.github/workflows/modul-dla-firmy-installer.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Demo i program do instalatora
+        shell: pwsh
+        run: python scripts/make-modul-firmy-demo.py
+      - name: Program EXE (C#)
+        shell: pwsh
+        working-directory: installer/modul-dla-firmy
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          & $csc /nologo /target:winexe /optimize+ /codepage:65001 /win32icon:CCTVG-Modul-dla-Firmy.ico /reference:System.Windows.Forms.dll "/out:Moduł dla Firmy.exe" Launcher.cs
+          if (-not (Test-Path "Moduł dla Firmy.exe")) { throw "Brak EXE" }
+      - name: Inno Setup
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc installer/modul-dla-firmy/modul-dla-firmy.iss
+          if ($LASTEXITCODE -ne 0) { throw "Błąd instalatora" }
+          & $iscc installer/modul-dla-firmy/modul-dla-firmy-demo.iss
+          if ($LASTEXITCODE -ne 0) { throw "Błąd instalatora DEMO" }
+      - name: Test instalacji (cicha instalacja i sprawdzenie plików)
+        shell: pwsh
+        run: |
+          $p = Start-Process "installer/modul-dla-firmy/Output/CCTVG-Modul-dla-Firmy-Setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Instalacja nie powiodła się: $($p.ExitCode)" }
+          $d = Join-Path $env:LOCALAPPDATA "Programs\CCTVG Modul dla Firmy"
+          foreach ($f in "Moduł dla Firmy.exe","demo.html","program.html","CCTVG-Modul-dla-Firmy.ico") { if (-not (Test-Path (Join-Path $d $f))) { throw "Brak pliku po instalacji: $f" } }
+          if (-not (Select-String -Path (Join-Path $d "demo.html") -Pattern 'data-demo="1"' -Quiet)) { throw "demo.html nie jest wersją DEMO" }
+          $p = Start-Process "installer/modul-dla-firmy/Output/CCTVG-Modul-dla-Firmy-DEMO-Setup.exe" -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Instalacja DEMO nie powiodła się" }
+          Write-Host "Instalatory działają."
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CCTVG-Modul-dla-Firmy-Setup
+          path: installer/modul-dla-firmy/Output/*.exe
+      - name: Publikacja (GitHub Release – stały link do pobrania)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: modul-dla-firmy-instalator
+          name: CCTVG Moduł dla Firmy – instalator Windows
+          body: Instalator CCTVG Moduł dla Firmy (program Renger Ochrona Patrol, Windows) i wersja DEMO. Program wymaga klucza CD KEY Modułu dla Firmy. Demo online - https://konradszewcctvg.org/modul-dla-firmy/demo.html
+          files: |
+            installer/modul-dla-firmy/Output/CCTVG-Modul-dla-Firmy-Setup.exe
+            installer/modul-dla-firmy/Output/CCTVG-Modul-dla-Firmy-DEMO-Setup.exe
+          make_latest: false

@@ -2,8 +2,7 @@
 const BASE="https://asuczudczefjjrubjxzh.supabase.co",KEY="sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85";
 const captions=["Panel główny","Główne funkcje","Szczegóły programu"];
 const STATIC={
- "modul-dla-firmy":[["modul-dla-firmy-1.jpg","Pulpit kierownika – awizacje, auta i zdarzenia"],["modul-dla-firmy-2.jpg","Panel ochrony – ruch na terenie zakładu"],["modul-dla-firmy-3.jpg","Magazyn – wysyłki i dokumenty"]],
- "renger-ochrona":[["renger-ochrona-1.jpg","Pulpit zmiany – awizacje, tablice, patrole i dziennik"],["renger-ochrona-2.jpg","Awizacja – dane odwiedzających, karta ochrony, akceptacja"],["renger-ochrona-3.jpg","Kontrola tablic – wynik z telefonu RengerNFCpatrol"]],
+ "modul-dla-firmy":[["modul-dla-firmy-ochrona-1.jpg","Pulpit zmiany – awizacje, tablice, patrole i dziennik"],["modul-dla-firmy-ochrona-2.jpg","Awizacja – dane odwiedzających, karta ochrony, akceptacja"],["modul-dla-firmy-ochrona-3.jpg","Kontrola tablic – wynik z telefonu RengerNFCpatrol"]],
  "cctvg1":[["cctvg1-1.jpg","Panel rekrutacji – kandydaci i CV"],["cctvg1-2.jpg","Harmonogram rozmów"],["cctvg1-3.jpg","Raporty rekrutacyjne"]],
  "cctvg-budowlanka":[["cctvg-budowlanka-1.jpg","Panel główny – projekty i podsumowanie kosztów"],["cctvg-budowlanka-2.jpg","Projekt i pomiary pomieszczeń"],["cctvg-budowlanka-3.jpg","Kosztorys dla klienta"]],
  "flota":[["flota-1.jpg","Pulpit floty – pojazdy, zlecenia, kierowcy"],["flota-2.jpg","Wystawianie zleceń na giełdy"],["flota-3.jpg","Kalkulator frachtu"]],

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Renger Ochrona Patrol</title>
+<title>Moduł dla Firmy – Renger Ochrona Patrol</title>
 <meta name="claude:search" content="Program dla ochrony obiektu: awizacje osób z firmowych e-maili, rejestr wejść i wyjść, kontrola tablic rejestracyjnych z telefonu, odczyt patroli NFC, ewidencje trzeźwości, wykroczeń, kradzieży i zdarzeń, podgląd kamer, notatki, meldunki, raporty zmiany dziennej i nocnej oraz książka telefoniczna załogi. Ciemny panel z neonowozielonymi akcentami i rozbudowanymi ustawieniami. Przypomina system wartowni lub panel ochroniarza.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -139,10 +139,10 @@ details{margin-top:10px}
 #licMsg{color:var(--red);font-weight:600;min-height:1.2em;margin:0}
 </style>
 <div id="lic" role="dialog" aria-modal="true" aria-labelledby="licH"><form id="licForm"><div class="lg">R</div><h1 id="licH">Aktywacja licencji</h1>
- <p class="note" style="margin:0">Renger Ochrona Patrol – wpisz klucz <b>CD KEY</b>, który dostałeś e-mailem po zakupie.</p>
+ <p class="note" style="margin:0"><b>Moduł dla Firmy</b> (Renger Ochrona Patrol) – wpisz klucz <b>CD KEY</b>, który dostałeś e-mailem po zakupie.</p>
  <input id="licKey" required minlength="8" maxlength="160" autocomplete="off" spellcheck="false" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" aria-label="Klucz licencji CD KEY">
  <button class="go" type="submit">Aktywuj</button><p id="licMsg" role="status"></p>
- <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="https://konradszewcctvg.org/sklep.html#renger-ochrona-patrol" target="_blank" rel="noopener">Kup / zapytaj o licencję</a><a class="btn sm" href="https://konradszewcctvg.org/ochrona-patrol/demo.html" target="_blank" rel="noopener">Zobacz DEMO</a><a class="btn sm" href="tel:+48731263588">☎ 731 263 588</a></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="https://konradszewcctvg.org/sklep.html#modul-dla-firmy" target="_blank" rel="noopener">Kup / zapytaj o licencję</a><a class="btn sm" href="https://konradszewcctvg.org/modul-dla-firmy/demo.html" target="_blank" rel="noopener">Zobacz DEMO</a><a class="btn sm" href="tel:+48731263588">☎ 731 263 588</a></div>
  <p class="note" style="margin:0">Dane z poprzedniej pracy zostają na tym komputerze i wrócą po aktywacji.</p></form></div>
 <div id="ov"><div id="md"></div></div>
 <div id="toast"></div>
@@ -514,13 +514,13 @@ async function sendEvMgr(e){const id=crypto.randomUUID(),hi=e.police==='tak'||/k
 const awToMgr=a=>mgrPushAw(a).then(()=>'Renger Manager (Awizacje)');
 setInterval(async()=>{if(!licOK||!S.cfg.mgrAuto||!mgrReady()||busy)return;busy=true;try{if(await mgrSync())render()}catch(e){}busy=false},Math.max(15,+S.cfg.interval||15)*1000);
 
-/* ---------- licencja CD KEY – generator licencji CCTVG (program: renger-ochrona) ---------- */
-const LIC_API='https://kssagkxicloqifejauvf.supabase.co/functions/v1/validate-license',LIC_PRODUCTS=['renger-ochrona','modul-dla-firmy'],LIC_GRACE=72*3600e3,LIC_KEY='renger_ochrona_lic';
+/* ---------- licencja CD KEY – generator licencji CCTVG (program: modul-dla-firmy) ---------- */
+const LIC_API='https://kssagkxicloqifejauvf.supabase.co/functions/v1/validate-license',LIC_PRODUCTS=['modul-dla-firmy'],LIC_GRACE=72*3600e3,LIC_KEY='renger_ochrona_lic';
 let licOK=DEMO;
 function devId(){let d;try{d=localStorage.getItem('renger_ochrona_dev')}catch(e){}if(!d||d.length<32){d=[...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('renger_ochrona_dev',d)}catch(e){}}return d}
 const getLic=()=>{try{return JSON.parse(localStorage.getItem(LIC_KEY)||'null')}catch(e){return null}};
 const setLic=v=>{try{v?localStorage.setItem(LIC_KEY,JSON.stringify(v)):localStorage.removeItem(LIC_KEY)}catch(e){}};
-/* klucz Renger Ochrona Patrol albo klucz Modułu dla Firmy */
+/* klucz CD KEY Modułu dla Firmy */
 async function checkOne(key,prod){const r=await fetch(LIC_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({license_key:key.trim().toUpperCase(),product_code:prod,device_id:devId(),device_name:('Ochrona Patrol · '+(S.cfg.site||who())).slice(0,120)})});
   let d={};try{d=await r.json()}catch(e){}if(r.status>=500||!('valid' in d))throw 'server';return {...d,product:prod}}
 async function checkLic(key,prod){const order=prod?[prod,...LIC_PRODUCTS.filter(x=>x!==prod)]:LIC_PRODUCTS;let first=null;
@@ -548,9 +548,9 @@ $('#licForm').addEventListener('submit',async e=>{e.preventDefault();e.stopPropa
     setLic({key:k,exp:d.expires_at||null,ok:Date.now(),product:d.product});$('#licKey').value='';hideLic();guardLog(true,'Aktywowano klucz ••••'+k.slice(-4));logE('Aktywowano licencję ••••'+k.slice(-4));render();toast('Licencja aktywna')}
   catch(x){$('#licMsg').textContent='Brak połączenia z serwerem licencji. Sprawdź internet i spróbuj ponownie.'}},true);
 function licBox(){if(DEMO)return '<div class="box"><h3>Licencja</h3><p class="note">Wersja DEMO – działa bez licencji, z danymi przykładowymi.</p></div>';const L=getLic();
-  return `<div class="box"><h3>Licencja</h3>${L?`<div class="row"><div class="t"><b>Klucz ••••${esc(L.key.slice(-4))}</b><small>${L.product==='modul-dla-firmy'?'Moduł dla Firmy · ':'Renger Ochrona Patrol · '}${L.exp?'ważna do '+plD(dStr(L.exp)):'bezterminowa'} · sprawdzono ${dt(L.ok)}</small></div><span class="tag g">aktywna</span></div>`:'<div class="empty">Brak licencji</div>'}
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button data-a="licchk">Sprawdź teraz</button><button data-a="licchg">Zmień klucz</button><a class="btn" href="https://konradszewcctvg.org/sklep.html#renger-ochrona-patrol" target="_blank" rel="noopener">Przedłuż licencję</a></div>
-   <p class="note">Klucz Renger Ochrona Patrol działa na 2 komputerach; działa też klucz Modułu dla Firmy.</p>
+  return `<div class="box"><h3>Licencja</h3>${L?`<div class="row"><div class="t"><b>Klucz ••••${esc(L.key.slice(-4))}</b><small>Moduł dla Firmy · ${L.exp?'ważna do '+plD(dStr(L.exp)):'bezterminowa'} · sprawdzono ${dt(L.ok)}</small></div><span class="tag g">aktywna</span></div>`:'<div class="empty">Brak licencji</div>'}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button data-a="licchk">Sprawdź teraz</button><button data-a="licchg">Zmień klucz</button><a class="btn" href="https://konradszewcctvg.org/sklep.html#modul-dla-firmy" target="_blank" rel="noopener">Przedłuż licencję</a></div>
+   <p class="note">Klucz CD KEY Modułu dla Firmy – liczba komputerów zależy od wykupionej licencji.</p>
    <div class="sec">Strażnik licencji</div><p class="note" style="margin-top:0">Sprawdza licencję na serwerze co 30 minut i co minutę pilnuje programu: blokuje go po wyłączeniu licencji, po 72 h bez internetu i po cofnięciu zegara.</p>
    <div class="feed">${(S.licLog||[]).slice(0,8).map(x=>`<div><time>${dt(x.t)}</time><span class="tag ${x.ok?'g':'r'}">${x.ok?'OK':'blokada'}</span> ${esc(x.txt)}</div>`).join('')||'<div class="empty">Brak sprawdzeń</div>'}</div></div>`}
 
@@ -956,7 +956,7 @@ setInterval(()=>{$('#clock').textContent=new Date().toLocaleTimeString('pl-PL')}
 applyLook();render();startAuto();
 {const L=getLic();if(!DEMO&&!(L?.key&&Date.now()-(L.ok||0)<LIC_GRACE))showLic('');else licOK=true;licGate();setInterval(licGate,30*60e3);setInterval(licGuard,60e3);document.addEventListener('visibilitychange',()=>{const L=getLic();if(document.visibilityState==='visible'&&L&&Date.now()-(L.ok||0)>15*60e3)licGate()})}
 if(S.cfg.mgrUse&&!DEMO)mgrInit().then(ok=>{if(ok)render()}).catch(()=>{});
-if(DEMO){$('#top').insertAdjacentHTML('afterbegin','<div style="background:#14301f;color:var(--neo);text-align:center;font-size:13px;padding:6px 10px">🎬 <b>WERSJA DEMO</b> – dane przykładowe, połączenia z pocztą, Dyskiem i Managerem wyłączone. <a href="https://konradszewcctvg.org/sklep.html#renger-ochrona-patrol" target="_blank" rel="noopener" style="color:#fff">Zapytaj o pełną wersję →</a></div>');if(!S.aw.length&&!S.patrols.length){S.cfg.site=S.cfg.site||'Zakład produkcyjny (demo)';S.cfg.guard=S.cfg.guard||'Jan Nowak';demo()}}
+if(DEMO){$('#top').insertAdjacentHTML('afterbegin','<div style="background:#14301f;color:var(--neo);text-align:center;font-size:13px;padding:6px 10px">🎬 <b>WERSJA DEMO</b> – dane przykładowe, połączenia z pocztą, Dyskiem i Managerem wyłączone. <a href="https://konradszewcctvg.org/sklep.html#modul-dla-firmy" target="_blank" rel="noopener" style="color:#fff">Moduł dla Firmy – zapytaj o pełną wersję →</a></div>');if(!S.aw.length&&!S.patrols.length){S.cfg.site=S.cfg.site||'Zakład produkcyjny (demo)';S.cfg.guard=S.cfg.guard||'Jan Nowak';demo()}}
 }
 </script>
 </body>
