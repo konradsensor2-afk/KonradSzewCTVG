@@ -515,29 +515,44 @@ const awToMgr=a=>mgrPushAw(a).then(()=>'Renger Manager (Awizacje)');
 setInterval(async()=>{if(!licOK||!S.cfg.mgrAuto||!mgrReady()||busy)return;busy=true;try{if(await mgrSync())render()}catch(e){}busy=false},Math.max(15,+S.cfg.interval||15)*1000);
 
 /* ---------- licencja CD KEY – generator licencji CCTVG (program: renger-ochrona) ---------- */
-const LIC_API='https://kssagkxicloqifejauvf.supabase.co/functions/v1/validate-license',LIC_PRODUCT='renger-ochrona',LIC_GRACE=72*3600e3,LIC_KEY='renger_ochrona_lic';
+const LIC_API='https://kssagkxicloqifejauvf.supabase.co/functions/v1/validate-license',LIC_PRODUCTS=['renger-ochrona','modul-dla-firmy'],LIC_GRACE=72*3600e3,LIC_KEY='renger_ochrona_lic';
 let licOK=DEMO;
 function devId(){let d;try{d=localStorage.getItem('renger_ochrona_dev')}catch(e){}if(!d||d.length<32){d=[...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('renger_ochrona_dev',d)}catch(e){}}return d}
 const getLic=()=>{try{return JSON.parse(localStorage.getItem(LIC_KEY)||'null')}catch(e){return null}};
 const setLic=v=>{try{v?localStorage.setItem(LIC_KEY,JSON.stringify(v)):localStorage.removeItem(LIC_KEY)}catch(e){}};
-async function checkLic(key){const r=await fetch(LIC_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({license_key:key.trim().toUpperCase(),product_code:LIC_PRODUCT,device_id:devId(),device_name:('Ochrona Patrol · '+(S.cfg.site||who())).slice(0,120)})});
-  let d={};try{d=await r.json()}catch(e){}if(r.status>=500||!('valid' in d))throw 'server';return d}
+/* klucz Renger Ochrona Patrol albo klucz Modułu dla Firmy */
+async function checkOne(key,prod){const r=await fetch(LIC_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({license_key:key.trim().toUpperCase(),product_code:prod,device_id:devId(),device_name:('Ochrona Patrol · '+(S.cfg.site||who())).slice(0,120)})});
+  let d={};try{d=await r.json()}catch(e){}if(r.status>=500||!('valid' in d))throw 'server';return {...d,product:prod}}
+async function checkLic(key,prod){const order=prod?[prod,...LIC_PRODUCTS.filter(x=>x!==prod)]:LIC_PRODUCTS;let first=null;
+  for(const p of order){const d=await checkOne(key,p);if(d.valid)return d;if(!/nieprawid/i.test(d.message||''))return d;first=first||d}return first}
+/* strażnik licencji: dziennik sprawdzeń, kontrola zegara, blokada przy usunięciu ekranu aktywacji */
+function guardLog(ok,txt){S.licLog=[{t:Date.now(),ok,txt},...(S.licLog||[])].slice(0,30);save()}
 function showLic(msg){licOK=false;$('#lic').style.display='flex';$('#licMsg').textContent=msg||'';setTimeout(()=>$('#licKey').focus(),50)}
 function hideLic(){licOK=true;$('#lic').style.display='none'}
 async function licGate(){
   if(DEMO){hideLic();return true}
   const L=getLic();if(!L?.key){showLic('');return false}
-  try{const d=await checkLic(L.key);if(d.valid){setLic({key:L.key,exp:d.expires_at||null,ok:Date.now()});hideLic();return true}
-    setLic(null);showLic(d.message||'Licencja wygasła lub została wyłączona.');logE('Licencja nieaktywna: '+(d.message||''),'alarm');return false}
-  catch(e){if(Date.now()-(L.ok||0)<LIC_GRACE){hideLic();return true}showLic('Brak połączenia z serwerem licencji od ponad 72 godzin. Połącz się z internetem.');return false}}
+  try{const d=await checkLic(L.key,L.product);if(d.valid){setLic({key:L.key,exp:d.expires_at||null,ok:Date.now(),product:d.product});guardLog(true,'Licencja aktywna');hideLic();return true}
+    setLic(null);guardLog(false,d.message||'Licencja nieaktywna');showLic(d.message||'Licencja wygasła lub została wyłączona.');logE('Licencja nieaktywna: '+(d.message||''),'alarm');return false}
+  catch(e){const off=Date.now()-(L.ok||0);
+    if(off<0){guardLog(false,'Zegar komputera cofnięty – wymagane połączenie z serwerem');showLic('Zegar komputera jest cofnięty. Ustaw poprawną datę i połącz się z internetem.');return false}
+    if(off<LIC_GRACE){guardLog(true,'Brak internetu – praca offline (zostało '+Math.ceil((LIC_GRACE-off)/36e5)+' h)');hideLic();return true}
+    guardLog(false,'Ponad 72 h bez połączenia');showLic('Brak połączenia z serwerem licencji od ponad 72 godzin. Połącz się z internetem.');return false}}
+function licGuard(){if(DEMO)return;const L=getLic(),el=$('#lic');
+  if(!el){location.reload();return}
+  if(!licOK&&getComputedStyle(el).display==='none')el.style.display='flex';
+  if(licOK&&(!L?.key||Date.now()-(L.ok||0)>LIC_GRACE||Date.now()<(L.ok||0)-6e5))licGate()}
+document.addEventListener('click',e=>{if(!licOK&&!e.target.closest('#lic')){e.stopImmediatePropagation();e.preventDefault();showLic($('#licMsg').textContent)}},true);
 $('#licForm').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const k=$('#licKey').value.trim().toUpperCase();$('#licMsg').textContent='Sprawdzanie klucza…';
   try{const d=await checkLic(k);if(!d.valid){$('#licMsg').textContent=d.message||'Klucz nieprawidłowy.';return}
-    setLic({key:k,exp:d.expires_at||null,ok:Date.now()});$('#licKey').value='';hideLic();logE('Aktywowano licencję ••••'+k.slice(-4));render();toast('Licencja aktywna')}
+    setLic({key:k,exp:d.expires_at||null,ok:Date.now(),product:d.product});$('#licKey').value='';hideLic();guardLog(true,'Aktywowano klucz ••••'+k.slice(-4));logE('Aktywowano licencję ••••'+k.slice(-4));render();toast('Licencja aktywna')}
   catch(x){$('#licMsg').textContent='Brak połączenia z serwerem licencji. Sprawdź internet i spróbuj ponownie.'}},true);
 function licBox(){if(DEMO)return '<div class="box"><h3>Licencja</h3><p class="note">Wersja DEMO – działa bez licencji, z danymi przykładowymi.</p></div>';const L=getLic();
-  return `<div class="box"><h3>Licencja</h3>${L?`<div class="row"><div class="t"><b>Klucz ••••${esc(L.key.slice(-4))}</b><small>${L.exp?'ważna do '+plD(dStr(L.exp)):'bezterminowa'} · sprawdzono ${dt(L.ok)}</small></div><span class="tag g">aktywna</span></div>`:'<div class="empty">Brak licencji</div>'}
+  return `<div class="box"><h3>Licencja</h3>${L?`<div class="row"><div class="t"><b>Klucz ••••${esc(L.key.slice(-4))}</b><small>${L.product==='modul-dla-firmy'?'Moduł dla Firmy · ':'Renger Ochrona Patrol · '}${L.exp?'ważna do '+plD(dStr(L.exp)):'bezterminowa'} · sprawdzono ${dt(L.ok)}</small></div><span class="tag g">aktywna</span></div>`:'<div class="empty">Brak licencji</div>'}
    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button data-a="licchk">Sprawdź teraz</button><button data-a="licchg">Zmień klucz</button><a class="btn" href="https://konradszewcctvg.org/sklep.html#renger-ochrona-patrol" target="_blank" rel="noopener">Przedłuż licencję</a></div>
-   <p class="note">Jeden klucz działa na 2 komputerach. Program sprawdza licencję co 30 minut; bez internetu działa do 72 godzin.</p></div>`}
+   <p class="note">Klucz Renger Ochrona Patrol działa na 2 komputerach; działa też klucz Modułu dla Firmy.</p>
+   <div class="sec">Strażnik licencji</div><p class="note" style="margin-top:0">Sprawdza licencję na serwerze co 30 minut i co minutę pilnuje programu: blokuje go po wyłączeniu licencji, po 72 h bez internetu i po cofnięciu zegara.</p>
+   <div class="feed">${(S.licLog||[]).slice(0,8).map(x=>`<div><time>${dt(x.t)}</time><span class="tag ${x.ok?'g':'r'}">${x.ok?'OK':'blokada'}</span> ${esc(x.txt)}</div>`).join('')||'<div class="empty">Brak sprawdzeń</div>'}</div></div>`}
 
 /* ---------- raport zmiany ---------- */
 function rWin(){if(R_.mode==='zmiana')return shiftWin(R_.date,R_.type);return [new Date(R_.from+'T00:00').getTime(),new Date(R_.to+'T23:59:59').getTime()+1000]}
@@ -939,7 +954,7 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(V[h]&&h!==v
 setInterval(()=>{$('#clock').textContent=new Date().toLocaleTimeString('pl-PL')},1000);
 {const c=curShift();R_={mode:'zmiana',date:c.date,type:c.type,from:today(),to:today(),uwagi:''}}
 applyLook();render();startAuto();
-{const L=getLic();if(!DEMO&&!(L?.key&&Date.now()-(L.ok||0)<LIC_GRACE))showLic('');else licOK=true;licGate();setInterval(licGate,30*60e3);document.addEventListener('visibilitychange',()=>{const L=getLic();if(document.visibilityState==='visible'&&L&&Date.now()-(L.ok||0)>15*60e3)licGate()})}
+{const L=getLic();if(!DEMO&&!(L?.key&&Date.now()-(L.ok||0)<LIC_GRACE))showLic('');else licOK=true;licGate();setInterval(licGate,30*60e3);setInterval(licGuard,60e3);document.addEventListener('visibilitychange',()=>{const L=getLic();if(document.visibilityState==='visible'&&L&&Date.now()-(L.ok||0)>15*60e3)licGate()})}
 if(S.cfg.mgrUse&&!DEMO)mgrInit().then(ok=>{if(ok)render()}).catch(()=>{});
 if(DEMO){$('#top').insertAdjacentHTML('afterbegin','<div style="background:#14301f;color:var(--neo);text-align:center;font-size:13px;padding:6px 10px">🎬 <b>WERSJA DEMO</b> – dane przykładowe, połączenia z pocztą, Dyskiem i Managerem wyłączone. <a href="https://konradszewcctvg.org/sklep.html#renger-ochrona-patrol" target="_blank" rel="noopener" style="color:#fff">Zapytaj o pełną wersję →</a></div>');if(!S.aw.length&&!S.patrols.length){S.cfg.site=S.cfg.site||'Zakład produkcyjny (demo)';S.cfg.guard=S.cfg.guard||'Jan Nowak';demo()}}
 }
