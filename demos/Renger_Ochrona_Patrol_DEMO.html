@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; media-src data: blob:; frame-src 'none'">
+<meta name="robots" content="noindex">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Renger Ochrona Patrol — Interaktywne DEMO | CCTVG</title>
+<style>
+:root{color-scheme:dark;--bg:#0a1311;--p:#0f1a17;--p2:#13201c;--ln:#1f302a;--ink:#e3efe9;--mut:#8ba69a;--neo:#5fe08f;--glow:color-mix(in srgb,var(--neo) 35%,transparent);--neoD:color-mix(in srgb,var(--neo) 40%,#000);--red:#ff4060;--amb:#ffc83c;--cy:#3ce8ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(1200px 600px at 70% 110%,#10302299,transparent 70%),radial-gradient(900px 500px at 0% 0%,#0f2a1f88,transparent 70%),var(--bg);background-attachment:fixed;min-height:100vh;color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Inter,system-ui,sans-serif;margin:0;line-height:1.15;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:#0b1512;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;width:100%}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--neo);outline-offset:1px}
+button,.btn{cursor:pointer;border:1px solid var(--ln);background:var(--p2);border-radius:10px;padding:9px 14px;min-height:42px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit}
+button.go,.btn.go{background:var(--neo);color:#04170c;border-color:var(--neo)}
+button.red{border-color:#5a1a26;color:var(--red)}button.sm,.btn.sm{min-height:34px;padding:5px 10px;font-size:13px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#top{position:sticky;top:0;z-index:20;background:#0a1311ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--neoD)}
+#top .in{max-width:1320px;margin:auto;padding:10px 16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px}
+.logo b{font-size:16px;font-weight:700;letter-spacing:.12em;color:var(--ink)}
+.logo small{display:block;color:var(--mut);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.lg{width:40px;height:40px;border:2px solid var(--neo);border-radius:10px;display:grid;place-items:center;color:var(--neo);font-weight:800}
+#clock{margin-left:auto;font-size:18px;font-weight:600;color:var(--neo);font-variant-numeric:tabular-nums}
+#sync{font-size:12px;color:var(--ink);display:flex;align-items:center;gap:6px;border:1px solid var(--ln);border-radius:999px;padding:6px 12px;background:#0d1815}
+.dot{width:9px;height:9px;border-radius:50%;background:#444;display:inline-block}.dot.on{background:var(--neo);box-shadow:0 0 10px var(--neo)}
+nav{max-width:1320px;margin:auto;padding:4px 16px 10px;display:flex;gap:6px;overflow-x:auto}
+nav button{border:1px solid var(--ln);border-radius:10px;background:#0f1a17;color:var(--ink);white-space:nowrap;padding:8px 13px;font-weight:500}
+nav button.on{color:var(--neo);border-color:var(--neoD);background:#14301f}
+.badge{background:var(--neo);color:#031a02;border-radius:9px;padding:0 6px;font-size:12px;margin-left:4px}.badge.r{background:var(--red);color:#fff}
+</style>
+<header id="top">
+  <div class="in">
+    <div class="logo">
+      <div class="lg">R</div>
+      <div><b>RENGER OCHRONA PATROL</b><small id="sitename">Ochrona · NFC patrol · awizacje</small></div>
+    </div>
+    <div id="sync"><span class="dot" id="sdot"></span><span id="stxt">Google: niepołączone</span></div>
+    <div id="clock">--:--:--</div>
+    <button class="sm" id="who" data-v="ustawienia">Na zmianie: —</button>
+  </div>
+  <nav id="nav" aria-label="Główne moduły"></nav>
+  <nav id="subnav" aria-label="Funkcje wybranego modułu"></nav>
+</header>
+<div class="demo-info"><strong>DEMO · bez logowania</strong><span>Przykładowe dane, zapis lokalny. Integracje, NFC i kamery są symulowane. Nie wprowadzaj rzeczywistych danych.</span><button class="sm" data-a="resetdemo">Reset demo</button></div>
+<style>
+.demo-info{max-width:1288px;margin:12px auto 0;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--neoD);border-radius:10px;background:var(--p);font-size:13px;color:var(--mut)}
+.demo-info strong{color:var(--neo)}.demo-info button{margin-left:auto}
+#subnav{padding-top:0;padding-bottom:8px}#subnav:empty{display:none}#subnav button{min-height:32px;padding:4px 11px;font-size:13px;background:transparent}#subnav button.on{background:#14301f}
+.set-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 16px}.set-tabs button{min-height:48px;text-align:center;padding:8px;line-height:1.2}.set-tabs button.on{color:var(--neo);border-color:var(--neo);background:#14301f}
+.settings-grid .box h3{margin-bottom:10px}.cam-placeholder{height:160px;display:grid;place-items:center;text-align:center;background:repeating-linear-gradient(0deg,#0d1915 0,#0d1915 3px,#101f1a 3px,#101f1a 6px);color:var(--mut);padding:16px}.cam-placeholder b{color:var(--neo);display:block}
+@media(max-width:650px){.demo-info{margin:8px 12px}.demo-info button{margin-left:0}.set-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<style>
+main{max-width:1320px;margin:auto;padding:18px 16px 60px}
+.hd{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.hd h2{font-size:30px}.hd .sp{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.grid{display:grid;gap:14px}
+.stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.st{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:16px}
+.st b{display:block;font-size:34px;font-weight:600;line-height:1.1;color:var(--ink);margin:6px 0 2px}
+.st b.r{color:var(--red)}.st span{color:var(--neo);font-size:11px;letter-spacing:.06em;text-transform:uppercase}
+.two{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.box{background:var(--p);border:1px solid var(--ln);border-radius:14px;padding:16px}
+.box h3{font-size:18px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--ln);flex-wrap:wrap}
+.row:first-of-type{border-top:0}
+.row .t{flex:1 1 200px}.row .t small{display:block;color:var(--mut);font-size:13px}
+.pass{color:var(--neo);font-size:16px;font-weight:700;border:1px solid var(--neoD);border-radius:8px;padding:2px 8px;background:#0a2a06}
+.tag{font-size:12px;border-radius:999px;padding:2px 10px;background:#0d1815;border:1px solid var(--ln);color:var(--mut);white-space:nowrap}
+.tag.g{color:var(--neo);border-color:var(--neoD)}.tag.r{color:var(--red);border-color:#5a1a26}.tag.a{color:var(--amb);border-color:#5a4a16}.tag.c{color:var(--cy);border-color:#16505a}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:36px;border-radius:999px;font-size:14px}.chips button.on{background:#14301f;color:var(--neo);border-color:var(--neoD)}
+.empty{color:var(--mut);padding:18px 0;text-align:center}
+.bar{height:8px;background:#132017;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--neo);box-shadow:0 0 10px var(--neo)}
+.feed div{font-size:14px;padding:6px 0;border-top:1px dashed var(--ln)}.feed time{color:var(--neo);font-family:Inter;margin-right:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--ln);vertical-align:top}th{color:var(--mut);font-weight:600;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
+.form label,.lb{font-size:13px;color:var(--mut);display:grid;gap:4px}.form .full{grid-column:1/-1}
+.ck{display:flex!important;gap:10px;align-items:center;font-size:15px!important;color:var(--ink)!important;padding:6px 0}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--neo);flex:none}
+.inl{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.inl input,.inl select{flex:1 1 160px;width:auto}
+.note{font-size:13px;color:var(--mut)}
+.tl{border-left:2px solid var(--neoD);margin-left:6px;padding-left:14px}
+.tl div{position:relative;padding:5px 0}.tl div::before{content:"";position:absolute;left:-20px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--neo)}
+.tl div.miss::before{background:var(--red)}
+pre{background:#06100a;border:1px solid var(--ln);border-radius:10px;padding:12px;overflow-x:auto;font-size:13px;white-space:pre-wrap}
+.sec{color:var(--neo);font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin:16px 0 6px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+/* telefon i tablica */
+.phone{width:min(310px,100%);margin:auto;border:2px solid #24352a;border-radius:36px;padding:18px 14px;background:#020503;box-shadow:0 0 30px var(--glow)}
+.phone .scr{border-radius:22px;background:#07110a;padding:14px;min-height:360px;display:grid;gap:12px;align-content:start}
+.phone .ttl{font-family:Inter;color:var(--neo);font-size:14px;text-align:center}
+.plate{display:flex;border:3px solid #111;border-radius:8px;background:#f4f4f4;color:#111;overflow:hidden;font:700 30px Inter;justify-content:flex-start}
+.plate i{background:#0b3aa8;color:#fff;font:600 12px Inter;padding:4px 7px;display:flex;align-items:flex-end;font-style:normal}
+.plate span{padding:4px 12px;letter-spacing:.05em}
+.verd{border-radius:14px;padding:14px;text-align:center;font-family:Inter;font-size:22px}
+.verd.ok{background:#0a2a06;border:2px solid var(--neo);color:var(--neo)}.verd.no{background:#2a0610;border:2px solid var(--red);color:var(--red)}
+.cams{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.cam{background:#000;border:1px solid var(--ln);border-radius:12px;overflow:hidden}
+.cam .v{aspect-ratio:16/9;display:grid;place-items:center;color:var(--mut);font-size:13px;text-align:center;padding:8px;background:repeating-linear-gradient(45deg,#050a07 0 10px,#07100a 10px 20px)}
+.cam img{width:100%;height:100%;object-fit:cover;display:block}
+.cam .c{padding:8px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.cam .c b{flex:1}
+.rec{color:var(--red);font-size:12px}
+.sos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
+.sos a{display:block;background:#2a0610;border:1px solid #5a1a26;border-radius:12px;padding:10px;color:var(--ink);text-decoration:none}.sos b{font-family:Inter;font-size:24px;color:var(--red);display:block}
+</style>
+<main id="main"></main>
+
+<style>
+#ov{position:fixed;inset:0;background:#000c;z-index:50;display:none;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto}
+#ov.on{display:flex}
+#md{background:var(--p);border:1px solid var(--ln);border-radius:16px;padding:20px;width:min(760px,100%)}#md.wide{width:min(980px,100%)}
+.doc{border:1px solid var(--ln);border-radius:12px;background:#0b1512;padding:14px;font-size:14px}
+.dh{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;border-bottom:1px solid var(--ln);padding-bottom:10px;margin-bottom:8px}
+.dh small{display:block;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.1em}.dh b{font-weight:600}
+.ds{color:var(--neo);font-size:12px;font-weight:600;letter-spacing:.06em;margin:14px 0 4px}
+.dt th{width:20%;font-size:11px}.dt td{font-size:14px}.dt input{padding:6px 8px;font-size:15px}
+.phs{display:flex;gap:8px;flex-wrap:wrap}.phs img{width:120px;height:90px;object-fit:cover;border-radius:8px;border:1px solid var(--ln);cursor:zoom-in}
+.phw{position:relative}.phw button{position:absolute;top:4px;right:4px;min-height:28px;padding:2px 8px;background:#0b1512}
+.ed{grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));align-items:start}
+@media(min-width:960px){.stick{position:sticky;top:130px;max-height:calc(100vh - 150px);overflow:auto}}
+.role{flex:0 0 120px;color:var(--mut);font-size:13px;align-self:center}
+.chip{border:1px solid var(--ln);border-radius:999px;padding:4px 12px!important;font-size:14px!important}
+details{margin-top:10px}
+#md h2{font-size:24px;margin-bottom:14px;color:var(--neo)}
+.act{display:flex;gap:8px;justify-content:flex-end;margin-top:16px;flex-wrap:wrap}
+#toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0a2a06;border:1px solid var(--neo);color:var(--neo);padding:10px 16px;border-radius:12px;z-index:60;display:none;max-width:92vw}
+#toast.r{background:#2a0610;border-color:var(--red);color:#fff}
+</style>
+<div id="ov"><div id="md"></div></div>
+<div id="toast"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const KEY='cctvg_renger_ochrona_patrol_demo_202612_v1';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const dStr=d=>{d=new Date(d);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const today=()=>dStr(new Date());
+const hm=d=>{if(!d)return '—';d=new Date(d);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const fmtD=s=>s;const plD=s=>{if(!s)return '—';const [y,m,d]=s.split('-');return d+'.'+m+'.'+y};
+const dt=t=>plD(dStr(t))+' '+hm(t);
+const nowLocal=()=>{const d=new Date();return dStr(d)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const dayDiff=(a,b)=>Math.round((new Date(b+'T12:00')-new Date(a+'T12:00'))/864e5);
+const np=p=>String(p||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+
+const DEF_CFG={site:'Zakład demonstracyjny',guard:'Pracownik DEMO',dayStart:'06:00',nightStart:'18:00',
+ mods:{awizacje:true,kreator:true,zaklad:true,tablice:true,patrole:true,ewidencje:true,kamery:true,notatki:true,meldunki:true,raporty:true,telefony:true},
+ senders:[],subject:'AWIZACJA',interval:15,sound:true,auto:false,clientId:'',folder:'RENGER',points:[],processed:[],driveFiles:[],gap:45,
+ reportTo:['kierownik@demo.example'],signature:'Pracownik DEMO',plateAlarm:true,plateAutoIn:false,plateExport:true,
+ alcUnit:'‰',alcLimit:0.2,alcDevice:'',alcSecond:true,cams:[],camRefresh:5,
+ areas:['Biuro','Produkcja','Magazyn','Rampa','Parking','Hala','Dach'],awTo:['ochrona@demo.example'],
+ cats:['Wykroczenie','Kradzież','Zdarzenie na parkingu','Zdarzenie na zakładzie'],
+ patrolRemind:0,font:16,accent:'#5fe08f',noteToReport:true,logDays:90};
+const DEF={aw:[],log:[],patrols:[],plates:[],ev:[],notes:[],mel:[],reports:[],phones:[]};
+let S;
+try{const o=JSON.parse(localStorage.getItem(KEY))||{};S={...structuredClone(DEF),...o};S.cfg={...DEF_CFG,...(o.cfg||{}),mods:{...DEF_CFG.mods,...(o.cfg?.mods||{})}}}
+catch(e){S={...structuredClone(DEF),cfg:structuredClone(DEF_CFG)}}
+delete S.users;
+if(S.cfg.accent==='#39ff14'&&!S.cfg.accentSet)S.cfg.accent='#5fe08f';
+S.log=S.log.filter(l=>Date.now()-l.t<S.cfg.logDays*864e5);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Brak miejsca na dane – zrób kopię i wyczyść stare wpisy',1)}};
+const who=()=>S.cfg.guard||'Ochrona';
+let view=(location.hash||'#pulpit').slice(1),awF='dzis',awQ='',evF='all',phQ='',lastPlate=null;
+let R_;
+let settingsGroup='ogolne';
+
+function toast(t,bad){const e=$('#toast');e.textContent=t;e.className=bad?'r':'';e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4000)}
+function logE(text,kind='info'){S.log.unshift({t:Date.now(),text,kind});S.log=S.log.slice(0,5000);save()}
+let AC;function beep(n=2,hi){if(!S.cfg.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();for(let i=0;i<n;i++){const o=AC.createOscillator(),g=AC.createGain(),d=i*.2;o.frequency.value=hi?(i%2?600:440):(i%2?1320:880);o.type=hi?'square':'sine';o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.15,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d+.18);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.19)}}catch(e){}}
+function copy(t){try{navigator.clipboard.writeText(t).then(()=>toast('Skopiowano do schowka'),()=>toast('Nie udało się skopiować',1))}catch(e){toast('Nie udało się skopiować',1)}}
+function applyLook(){document.documentElement.style.setProperty('--neo',S.cfg.accent);document.body.style.fontSize=S.cfg.font+'px';$('#sitename').textContent=S.cfg.site||'współpracuje z RengerNFCpatrol i Renger Manager';$('#who').textContent='Na zmianie: '+who()}
+
+/* ---------- zmiany ---------- */
+const tm=s=>{const [h,m]=(s||'0:0').split(':');return +h*60+ +m};
+function shiftWin(date,type){const ds=tm(S.cfg.dayStart),ns=tm(S.cfg.nightStart),b=new Date(date+'T00:00').getTime();return type==='dzienna'?[b+ds*6e4,b+ns*6e4]:[b+ns*6e4,b+864e5+ds*6e4]}
+function curShift(){const n=new Date(),m=n.getHours()*60+n.getMinutes(),ds=tm(S.cfg.dayStart),ns=tm(S.cfg.nightStart);if(m>=ds&&m<ns)return {date:today(),type:'dzienna'};if(m>=ns)return {date:today(),type:'nocna'};const y=new Date();y.setDate(y.getDate()-1);return {date:dStr(y),type:'nocna'}}
+
+/* ---------- awizacje ---------- */
+const blankAw=()=>({type:'Gość',subject:'',dept:'',host:'',hostPhone:'',company:'',email:'',phone:'',from:today(),to:today(),persons:[{name:'',phone:'',card:''}],
+  vehicle:'Nie',vtype:'—',plate:'',cargo:'',doc:'',areas:[],it:'Nie',itList:'',purpose:'',photos:[],
+  approvals:[{role:'Złożył',name:'',dept:'',time:''},{role:'Zatwierdzający',name:'',dept:'',time:''},{role:'Akceptacja',name:'',dept:'',time:''}]});
+let ED=blankAw();
+const prs=a=>a.persons?.length?a.persons:[{name:a.name||'',phone:a.phone||'',card:a.pass||''}];
+const platesOf=a=>String(a.plate||'').split(/[,;+\/]/).map(s=>s.replace(/\(.*?\)/g,'').trim()).filter(Boolean);
+function nextNo(){S.cfg.awSeq=(S.cfg.awSeq||0)+1;return 'AW-'+new Date().getFullYear()+'-'+String(S.cfg.awSeq).padStart(4,'0')}
+function fin(a){const P=(a.persons||[]).filter(p=>p.name&&p.name.trim());if(P.length){a.persons=P;a.name=P.map(p=>p.name).join(', ');a.pass=P.map(p=>p.card).filter(Boolean).join(', ')}
+  a.plate=(a.plate||'').toUpperCase();if(!a.no)a.no=nextNo();if(!a.subject)a.subject=a.type;return a}
+function termOf(a){const d=dayDiff(a.from,a.to);return d<=0?'Jednodniowa':d<=7?'Krótkoterminowa':'Długoterminowa'}
+function activeToday(a){const t=today();return a.from<=t&&a.to>=t&&a.status!=='odrzucona'}
+function normDate(s){if(!s)return '';s=s.trim();let m=s.match(/(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);m=s.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/);if(m)return m[3]+'-'+pad(m[2])+'-'+pad(m[1]);if(/dzi[sś]/i.test(s))return today();return ''}
+/* etykiety pól: polski wzór e-maila oraz formularz typu „Visitor Information” */
+const LBL={name:'visitor name|imi[eę] i nazwisko|osoba(?! przyj)|go[sś][cć]|nazwisko|kierowca',company:'affiliated compa\\s?ny|nazwa firmy|firma',email:'email address|e-mail firmy|e-mail|email',
+ phone:'mobile number|telefon kontaktowy|telefon|nr tel(?:efonu)?|tel\\.?',period:'access period|okres dost[eę]pu|okres|termin',from:'data od|od dnia',to:'data do|do dnia',
+ it:'it equipment ca\\s?rried in|sprz[eę]t it',itList:'list of it equipme\\s?nt|lista sprz[eę]tu(?: it)?',vtype:'rodzaj pojazdu',vehicle:'vehicle access|wjazd pojazdem',
+ plates:'vehicle license pla\\s?te number|license plate|nr rej(?:estracyjny|estracyjne)?|tablice|rejestracja',areas:'an access area|access area|strefy dost[eę]pu|strefy|strefa',
+ card:'access card no|nr karty(?: dost[eę]pu)?|nr przepustki|przepustka',subject:'subject|temat',type:'typ(?: wizyty)?|rodzaj wizyty',host:'do kogo|osoba przyjmuj[aą]ca|przyjmuj[aą]cy',
+ hostPhone:'telefon osoby przyjmuj[aą]cej',dept:'ownerdept|dzia[lł] zg[lł]aszaj[aą]cy',purpose:'cel wizyty|cel|uwagi|opis',cargo:'[lł]adunek|materia[lł]',doc:'nr wz\\s?/\\s?cmr|nr wz|cmr'};
+const ALL=Object.values(LBL).join('|'),END='(?=[\\s:=*|]|$)';
+function grab(lines,key,all){const re=new RegExp('(?:^|[\\s|*•])(?:'+LBL[key]+')'+END+'\\s*[:=*]?\\s*(.*)$','i'),cut=new RegExp('(?:\\s+|\\|)[*•]?\\s*(?:'+ALL+')'+END,'i'),out=[];
+  for(const l of lines){const m=l.match(re);if(!m)continue;let v=m[1];const c=v.search(cut);if(c>=0)v=v.slice(0,c);v=v.replace(/^[\s:|*]+|[\s|*]+$/g,'');if(v){if(!all)return v;if(!out.includes(v))out.push(v)}}
+  return all?out:''}
+function parseAw(txt,sender,src){
+  const lines=String(txt||'').split(/\r?\n/).map(l=>l.replace(/\t/g,'  ')).filter(l=>l.trim()),g=k=>grab(lines,k);
+  const names=grab(lines,'name',1).filter(n=>!LBL.name.split('|').some(x=>new RegExp('^'+x+'$','i').test(n)));if(!names.length)return null;
+  const per=g('period'),dts=(per.match(/\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[.\/]\d{1,2}[.\/]\d{4}/g)||[]).map(normDate);
+  const from=dts[0]||normDate(g('from'))||today(),to=dts[1]||normDate(g('to'))||from;
+  const yes=v=>/^(yes|tak|y)\b/i.test(v)?'Tak':v?'Nie':'';
+  const phone=g('phone'),card=g('card'),subject=g('subject'),purpose=g('purpose'),plates=g('plates');
+  let type=g('type');if(!/^(gość|gosc|usługa|usluga|serwis|dostawa)/i.test(type))type=/dostaw|delivery|ładun|materia/i.test(subject+purpose+txt.slice(0,300))?'Dostawa':/serwis|maintenance|przegl|naprawa|service|usług/i.test(subject+purpose)?'Usługa':'Gość';
+  const ap=[],AP=[[/^(submit|z[łl]o[żz]y[łl]|zg[łl]osi[łl])\b/i,'Złożył'],[/^(approver|zatwierdzaj[aą]cy)\b/i,'Zatwierdzający'],[/^(approval|akceptacja|akceptuj[aą]cy)\b/i,'Akceptacja']];
+  lines.forEach(l=>{const t=l.trim();for(const [re,role] of AP){const m=t.match(re);if(m){const r=t.slice(m[0].length).replace(/^[\s:]+/,''),time=(r.match(/\d{1,2}:\d{2}/)||[''])[0],nm=r.replace(/\d{1,2}:\d{2}/,'').replace(/[\s/]+$/,'').trim();if(nm)ap.push({role,name:nm,dept:'',time})}}});
+  return fin({id:uid(),type:type.charAt(0).toUpperCase()+type.slice(1).toLowerCase(),subject,dept:g('dept'),host:g('host'),hostPhone:g('hostPhone'),company:g('company'),
+    email:g('email')||(txt.match(/[\w.+-]+@[\w-]+\.[\w.]+/)||[''])[0],phone,from,to:to<from?from:to,
+    persons:names.map((n,i)=>({name:n,phone:names.length===1?phone:'',card:i?'':card})),vehicle:yes(g('vehicle'))||(plates?'Tak':'Nie'),vtype:g('vtype')||'—',plate:plates,
+    cargo:g('cargo'),doc:g('doc'),areas:g('areas').split(/[,;]/).map(s=>s.trim()).filter(Boolean),it:yes(g('it'))||'Nie',itList:g('itList'),purpose,
+    approvals:ap,photos:[],note:'',src,sender:sender||'',status:'oczekuje',created:Date.now()});
+}
+function awText(a){const P=prs(a),L=[['Temat',a.subject],['Typ',a.type],['Dział zgłaszający',a.dept],['Osoba przyjmująca',a.host],['Telefon osoby przyjmującej',a.hostPhone],['Firma',a.company],['E-mail firmy',a.email],['Telefon kontaktowy',a.phone],['Okres dostępu',a.from+' ~ '+a.to]];
+  P.forEach(p=>L.push(['Imię i nazwisko',p.name+(p.phone?' ('+p.phone+')':'')]));
+  L.push(['Wjazd pojazdem',a.vehicle],['Rodzaj pojazdu',a.vtype],['Nr rej',a.plate],['Ładunek',a.cargo],['Nr WZ/CMR',a.doc],['Strefy dostępu',(a.areas||[]).join(', ')],['Sprzęt IT',a.it],['Lista sprzętu IT',a.itList],['Cel wizyty',a.purpose]);
+  (a.approvals||[]).filter(x=>x.name).forEach(x=>L.push([x.role,x.name+(x.dept?' / '+x.dept:'')+(x.time?' '+x.time:'')]));
+  return L.filter(([k,v])=>v&&v!=='—').map(([k,v])=>k+': '+v).join('\n')}
+function addAw(a,silent){S.aw.unshift(a);logE('Nowa awizacja '+(a.no||'')+': '+a.name+(a.company?' ('+a.company+')':'')+' – '+a.src,'aw');save();if(!silent){beep();toast('Nowa awizacja: '+a.name)}}
+function setStatus(id,st,silent){
+  const a=S.aw.find(x=>x.id===id);if(!a)return;
+  if(st==='in'){a.status='na zakładzie';a.inAt=Date.now();a.outAt=null;logE('WEJŚCIE: '+a.name+(a.pass?' · karta '+a.pass:'')+(a.plate?' · '+a.plate:''),'in')}
+  if(st==='out'){a.status=a.to>today()?'oczekuje':'wyszedł';a.outAt=Date.now();logE('WYJŚCIE: '+a.name,'out')}
+  if(st==='rej'){a.status='odrzucona';logE('Odrzucono awizację: '+a.name,'warn')}
+  save();if(!silent)render();
+}
+function awRow(a,short){
+  const st={'oczekuje':'a','na zakładzie':'g','wyszedł':'c','odrzucona':'r'}[a.status]||'',P=prs(a);
+  return `<div class="row"><div class="t"><b>${esc(a.name)}</b>${a.company?' · '+esc(a.company):''}
+   <small>${esc(a.no||'')} · ${esc(a.type)}${a.subject&&a.subject!==a.type?' – '+esc(a.subject):''} · ${termOf(a)} ${plD(a.from)}${a.to!==a.from?' – '+plD(a.to):''}${P.length>1?' · osób: '+P.length:''}</small>
+   <small>${a.plate?'🚗 '+esc(a.plate)+' · ':''}${a.cargo?'📦 '+esc(a.cargo)+' · ':''}${a.phone?'☎ '+esc(a.phone)+' · ':''}${a.src==='e-mail'?'✉ '+esc(a.sender):esc(a.src)}${a.inAt?' · wszedł '+hm(a.inAt):''}${a.outAt?' · wyszedł '+hm(a.outAt):''}</small></div>
+   ${a.sample?'<span class="tag">przykład</span>':''}${a.needsCheck?'<span class="tag a">do sprawdzenia</span>':''}${a.photos?.length?'<span class="tag c">📷 '+a.photos.length+'</span>':''}
+   ${a.pass?`<span class="pass">${esc(a.pass)}</span>`:''}<span class="tag ${st}">${esc(a.status)}</span>
+   ${a.status==='na zakładzie'?`<button class="sm" data-a="out" data-id="${a.id}">Wypuść</button>`:a.status==='oczekuje'?`<button class="sm go" data-a="in" data-id="${a.id}">Wpuść</button>`:''}
+   ${short?'':`<button class="sm" data-a="view" data-id="${a.id}">Awizacja</button>`}</div>`;
+}
+/* wygląd dokumentu awizacji – układ formularza: dane odwiedzających, część dla ochrony, ścieżka akceptacji */
+function docHTML(a,ed){const P=prs(a),ap=(a.approvals||[]).filter(x=>x.name),v=x=>esc(x||'—');
+  return `<div class="doc"><div class="dh"><div><small>Awizacja</small><b>${v(a.no||'nowa')}</b></div><div><small>Temat</small><b>${v(a.subject||a.type)}</b></div><div><small>Status</small><b>${v(a.status||'szkic')}</b></div></div>
+  <table class="dt"><tr><th>Dział zgłaszający</th><td>${v(a.dept)}</td><th>Osoba przyjmująca</th><td>${v(a.host)}${a.hostPhone?'<br>☎ '+esc(a.hostPhone):''}</td></tr>
+  <tr><th>Rodzaj</th><td>${v(a.type)} · ${termOf(a)}</td><th>Źródło</th><td>${v(a.src||'kreator')}${a.sender?'<br>'+esc(a.sender):''}</td></tr></table>
+  <div class="ds">[ Dane odwiedzających ]</div>
+  <table class="dt"><tr><th>Firma</th><td>${v(a.company)}</td><th>E-mail</th><td>${v(a.email)}</td></tr>
+  <tr><th>Telefon kontaktowy</th><td>${v(a.phone)}</td><th>Okres dostępu</th><td><b>${plD(a.from)} ~ ${plD(a.to)}</b></td></tr>
+  <tr><th>Sprzęt IT</th><td>${v(a.it)}</td><th>Lista sprzętu IT</th><td>${v(a.itList)}</td></tr>
+  <tr><th>Wjazd pojazdem</th><td>${v(a.vehicle)}${a.vtype&&a.vtype!=='—'?' · '+esc(a.vtype):''}</td><th>Nr rejestracyjne</th><td><b>${v(a.plate)}</b></td></tr>
+  ${a.cargo||a.doc?`<tr><th>Ładunek</th><td>${v(a.cargo)}</td><th>Nr WZ / CMR</th><td>${v(a.doc)}</td></tr>`:''}
+  <tr><th>Strefy dostępu</th><td colspan="3">${v((a.areas||[]).join(', '))}</td></tr><tr><th>Cel wizyty</th><td colspan="3">${v(a.purpose)}</td></tr></table>
+  <div class="ds">[ Wypełnia ochrona ] · osób: ${P.filter(p=>p.name).length}</div>
+  <table class="dt"><tr><th>#</th><th>Imię i nazwisko</th><th>Telefon</th><th>Nr karty dostępu</th></tr>
+  ${P.map((p,i)=>`<tr><td>${i+1}</td><td>${v(p.name)}</td><td>${v(p.phone)}</td><td>${ed?`<input data-card="${i}" value="${esc(p.card||'')}" placeholder="np. zielona 031">`:p.card?`<span class="pass">${esc(p.card)}</span>`:'—'}</td></tr>`).join('')}</table>
+  ${ap.length?`<div class="ds">[ Ścieżka akceptacji ]</div><table class="dt">${ap.map(x=>`<tr><th>${esc(x.role)}</th><td>${esc(x.name)}${x.dept?' / '+esc(x.dept):''}</td><td style="text-align:right">${esc(x.time||'')}</td></tr>`).join('')}</table>`:''}
+  ${a.photos?.length?`<div class="ds">[ Zdjęcia i skany ]</div><div class="phs">${a.photos.map((s,i)=>`<img src="${s}" alt="Zdjęcie ${i+1}" data-a="photo" data-i="${i}" data-id="${esc(a.id||'')}">`).join('')}</div>`:''}
+  ${a.raw?`<details><summary class="note">Tekst odczytany z pliku</summary><pre>${esc(a.raw)}</pre></details>`:''}</div>`}
+/* PDF i zdjęcia awizacji */
+const loadJS=(src,test)=>new Promise((res,rej)=>{if(test())return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej('Nie można wczytać biblioteki (w podglądzie Claude jest zablokowana – uruchom plik w przeglądarce)');document.head.appendChild(s)});
+async function pdfRead(buf){
+  await loadJS('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',()=>window.pdfjsLib);
+  pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const doc=await pdfjsLib.getDocument({data:buf}).promise;let text='';
+  for(let i=1;i<=Math.min(doc.numPages,5);i++){const pg=await doc.getPage(i),c=await pg.getTextContent(),rows={};
+    c.items.forEach(it=>{const y=Math.round(it.transform[5]/4);(rows[y]=rows[y]||[]).push(it)});
+    text+=Object.keys(rows).sort((a,b)=>b-a).map(y=>{let s='',prev=null;for(const it of rows[y].sort((a,b)=>a.transform[4]-b.transform[4])){if(prev)s+=it.transform[4]-(prev.transform[4]+prev.width)>8?'  ':' ';s+=it.str;prev=it}return s}).join('\n')+'\n'}
+  const pg=await doc.getPage(1),vp=pg.getViewport({scale:2}),cv=document.createElement('canvas');cv.width=vp.width;cv.height=vp.height;await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+  return {text,canvas:cv};
+}
+async function ocr(src,prog){
+  await loadJS('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',()=>window.Tesseract);
+  const w=await Tesseract.createWorker(['pol','eng'],1,{logger:m=>m.status==='recognizing text'&&prog&&prog(Math.round(m.progress*100))});
+  const {data}=await w.recognize(src);await w.terminate();return data.text;
+}
+const fileURL=f=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(f)});
+const toImg=src=>new Promise((r,j)=>{const i=new Image();i.onload=()=>r(i);i.onerror=j;i.src=src});
+async function shrink(src,max=900,q=.6){let c=src;if(!(c instanceof HTMLCanvasElement)){const i=await toImg(src);c=document.createElement('canvas');c.width=i.naturalWidth;c.height=i.naturalHeight;c.getContext('2d').drawImage(i,0,0)}
+  const s=Math.min(1,max/Math.max(c.width,c.height)),o=document.createElement('canvas');o.width=Math.round(c.width*s);o.height=Math.round(c.height*s);o.getContext('2d').drawImage(c,0,0,o.width,o.height);return o.toDataURL('image/jpeg',q)}
+async function readAwFile(f,sender,src,prog=()=>{}){
+  let text='',thumb='',oc='';
+  if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){prog('Czytam PDF…');const r=await pdfRead(await f.arrayBuffer());text=r.text;thumb=await shrink(r.canvas);if(text.replace(/\s/g,'').length<40)oc=r.canvas.toDataURL('image/png')}
+  else{const u=await fileURL(f);thumb=await shrink(u);oc=await shrink(u,2200,.92)}
+  if(oc){prog('Odczytuję tekst ze zdjęcia…');text=await ocr(oc,p=>prog('Odczyt tekstu '+p+'%'))}
+  const a=parseAw(text,sender,src+': '+f.name);
+  if(!a)return {fail:true,text,thumb,name:f.name};
+  a.needsCheck=true;a.photos=[thumb];a.raw=text.slice(0,4000);addAw(a,true);return a;
+}
+
+/* ---------- tablice (RengerNFCpatrol) ---------- */
+const matchPlate=p=>{const n=np(p);return n?S.aw.find(a=>activeToday(a)&&platesOf(a).some(x=>np(x)===n)):null};
+function checkPlate(plate,src,extra={},silent){
+  const n=np(plate);if(!n)return null;const a=matchPlate(n);
+  const r={id:uid(),plate:n,time:extra.time||Date.now(),src,guard:extra.guard||'',device:extra.device||'',awId:a?.id||null,ok:!!a};
+  S.plates.unshift(r);S.plates=S.plates.slice(0,3000);lastPlate=r;
+  if(a){logE(`TABLICA ${n}: ma awizację – ${a.name}${a.company?' ('+a.company+')':''}`,'plate');if(S.cfg.plateAutoIn&&a.status==='oczekuje')setStatus(a.id,'in',true)}
+  else{logE(`TABLICA ${n}: BRAK AWIZACJI (${src})`,'alarm');if(S.cfg.plateAlarm&&!silent){beep(4,1);toast('Brak awizacji dla '+n,1)}}
+  save();return r;
+}
+const activePlates=()=>S.aw.filter(a=>platesOf(a).length&&activeToday(a));
+const platesExport=()=>({app:'Renger Ochrona Patrol',typ:'aktywne_tablice',obiekt:S.cfg.site,utworzono:new Date().toISOString(),
+  tablice:activePlates().flatMap(a=>platesOf(a).map(x=>({nr_rej:np(x),awizacja:a.no,osoby:a.name,firma:a.company,telefon:a.phone,karta:a.pass,typ:a.type,ladunek:a.cargo||'',od:a.from,do:a.to,status:a.status})))});
+
+/* ---------- patrole ---------- */
+function pointName(s){const t=(s.tag||'').toUpperCase();const p=S.cfg.points.find(p=>t&&p.tag.toUpperCase()===t)||S.cfg.points.find(p=>p.name.toLowerCase()===(s.point||'').toLowerCase());return p?p.name:(s.point||s.tag||'?')}
+function normPatrol(p,src){
+  const scans=(p.scans||p.punkty||p.points||[]).map(s=>({point:s.point||s.name||s.punkt||'',tag:s.tag||s.uid||s.nfc||'',time:new Date(s.time||s.czas||s.t).getTime()})).filter(s=>!isNaN(s.time)).sort((a,b)=>a.time-b.time);
+  scans.forEach(s=>s.point=pointName(s));
+  return {id:String(p.id||uid()),guard:p.guard||p.pracownik||p.user||p.ochroniarz||'—',device:p.device||p.urzadzenie||'',start:scans[0]?.time,end:scans.at(-1)?.time,scans,
+    events:(p.events||p.zdarzenia||[]).map(e=>({type:e.type||e.typ||'zdarzenie',note:e.note||e.opis||'',time:new Date(e.time||e.czas).getTime(),photo:!!(e.photo||e.zdjecie)})),src};
+}
+function summ(p){
+  const names=S.cfg.points.length?S.cfg.points.map(x=>x.name):[...new Set(p.scans.map(s=>s.point))];
+  const done=names.filter(n=>p.scans.some(s=>s.point===n)),pct=names.length?Math.round(done.length/names.length*100):0;
+  return {total:names.length,done:done.length,pct,missing:names.filter(n=>!done.includes(n)),min:Math.max(0,Math.round((p.end-p.start)/6e4)),cls:pct>=100?'g':pct>=60?'a':'r',label:pct>=100?'Kompletny':pct>=60?'Niepełny':'Nieudany'};
+}
+function importPatrols(data,src){
+  const arr=Array.isArray(data)?data:data.patrols||data.patrole||(data.patrol?[data.patrol]:[data]);let n=0;
+  for(const p of arr){
+    for(const t of (p.tablice||p.plates||[]))checkPlate(t.nr_rej||t.plate||t,src,{time:new Date(t.czas||t.time||Date.now()).getTime(),guard:p.guard||p.pracownik});
+    const x=normPatrol(p,src);if(!x.scans.length||S.patrols.some(y=>y.id===x.id))continue;S.patrols.unshift(x);n++;
+    const s=summ(x);logE(`Patrol ${x.guard}: ${s.done}/${s.total} punktów (${s.label})`,s.cls==='g'?'pat':'warn')}
+  S.patrols.sort((a,b)=>b.start-a.start);save();return n;
+}
+function parseCSV(txt){
+  const lines=txt.replace(/^\uFEFF/,'').split(/\r?\n/).filter(l=>l.trim());if(lines.length<2)return [];
+  const h0=lines[0],dl=h0.includes('\t')?'\t':(h0.match(/;/g)||[]).length>=(h0.match(/,/g)||[]).length?';':',';
+  const H=h0.split(dl).map(h=>h.trim().toLowerCase().replace(/"/g,'')),f=re=>H.findIndex(h=>re.test(h));
+  const ci={d:f(/data|date|dzie/),t:f(/godz|czas|time/),g:f(/prac|osob|ochron|user|guard|nazw/),p:f(/punkt|point|miejsc|lokal/),tag:f(/tag|uid|nfc|kod/)};
+  const rows=lines.slice(1).map(l=>l.split(dl).map(c=>c.trim().replace(/^"|"$/g,''))).map(c=>{
+    const full=((ci.d>=0?c[ci.d]:'')+' '+(ci.t>=0?c[ci.t]:'')).trim(),D=normDate(full)||today(),T=full.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/)||[0,0,'00'];
+    return {guard:ci.g>=0?c[ci.g]:'—',point:ci.p>=0?c[ci.p]:'',tag:ci.tag>=0?c[ci.tag]:'',time:new Date(`${D}T${pad(T[1])}:${T[2]}:${T[3]||'00'}`).getTime()}}).filter(r=>!isNaN(r.time)).sort((a,b)=>a.time-b.time);
+  const out=[],open={};
+  for(const r of rows){let p=open[r.guard];if(!p||r.time-p.last>S.cfg.gap*6e4){p=open[r.guard]={id:'csv-'+r.guard+'-'+r.time,guard:r.guard,scans:[],last:0};out.push(p)}p.scans.push(r);p.last=r.time}
+  return out;
+}
+
+/* ---------- ewidencje ---------- */
+function alcVerdict(e){const v=(e.val2!==''&&e.val2!=null&&!isNaN(+e.val2))?+e.val2:+e.val;return v<=0?{t:'Trzeźwy – dopuszczony',c:'g'}:v<+S.cfg.alcLimit?{t:'Dopuszczony (poniżej progu)',c:'a'}:{t:'NIEDOPUSZCZONY',c:'r'}}
+function evSummary(e){return e.cat==='Trzeźwość'?`${e.person}${e.dept?' · '+e.dept:''} – wynik ${e.val} ${e.unit}${e.val2!==''&&e.val2!=null?' / '+e.val2+' '+e.unit:''} · ${alcVerdict(e).t}`:`${e.place?e.place+' – ':''}${e.desc}`}
+
+/* ---------- DEMO: integracje lokalne ---------- */
+const gOn=()=>false;
+async function token(){toast('DEMO: połączenie z Google jest symulowane.');return 'demo'}
+async function fetchMail(){
+ const d=today(), x=fin({...blankAw(),id:uid(),no:'DEMO-'+Date.now().toString().slice(-6),type:'Gość',subject:'Przykładowa awizacja z poczty',dept:'Biuro',company:'Firma demonstracyjna',email:'awizacje@demo.example',persons:[{name:'Gość demonstracyjny',phone:'',card:'D-001'}],from:d,to:d,status:'oczekuje',src:'Symulacja Gmail',sample:true,created:Date.now()});
+ addAw(x,true);toast('DEMO: pobrano 1 fikcyjną awizację (bez połączenia z Gmail)');return 1
+}
+function simPatrol(){
+ if(!S.cfg.points.length)return toast('Dodaj punkt kontrolny, aby rozpocząć symulację',1);
+ const now=Date.now();
+ const n=importPatrols([{id:uid(),guard:who(),device:'Symulator NFC',scans:S.cfg.points.map((p,i)=>({point:p.name,tag:p.tag,time:now-(S.cfg.points.length-i)*60000}))}],'Symulacja NFC');
+ render();toast('DEMO: zasymulowano odczyt '+S.cfg.points.length+' punktów NFC');return n
+}
+async function syncDrive(){return simPatrol()}
+async function sendMail(to,subject,text){logE('DEMO: symulacja wysyłki e-mail — '+subject);return true}
+async function dSub(sub){return sub}
+async function dUpload(folder,name,obj){logE('DEMO: symulacja zapisu w Renger Manager — '+folder);return true}
+const exportPlates=async()=>{logE('DEMO: symulacja eksportu listy tablic');return true};
+function setSync(){$('#sdot').className='dot on';$('#stxt').textContent='DEMO · tryb lokalny'}
+function startAuto(){}
+let lastRemind=0;
+setInterval(()=>{const h=+S.cfg.patrolRemind;if(!h||!S.cfg.mods.patrole)return;const last=S.patrols[0]?.end||0;if(Date.now()-last>h*36e5&&Date.now()-lastRemind>36e5){lastRemind=Date.now();beep(3);toast('DEMO: przypomnienie o patrolu');logE('DEMO: przypomnienie o patrolu','warn')}},60000);
+async function run(fn,msg){try{const r=await fn();render();return r}catch(e){toast(String(e.message||e),1)}}
+/* ---------- raport zmiany ---------- */
+function rWin(){if(R_.mode==='zmiana')return shiftWin(R_.date,R_.type);return [new Date(R_.from+'T00:00').getTime(),new Date(R_.to+'T23:59:59').getTime()+1000]}
+function rTitle(){return R_.mode==='zmiana'?`Raport zmiany ${R_.type} – ${plD(R_.date)} (${R_.type==='dzienna'?S.cfg.dayStart+'–'+S.cfg.nightStart:S.cfg.nightStart+'–'+S.cfg.dayStart})`:`Raport ${plD(R_.from)} – ${plD(R_.to)}`}
+function collect(){
+  const w=rWin(),inW=t=>t>=w[0]&&t<w[1],d0=dStr(w[0]),d1=dStr(w[1]-1);
+  const logs=S.log.filter(l=>inW(l.t));
+  return {w,ins:logs.filter(l=>l.kind==='in'),outs:logs.filter(l=>l.kind==='out'),aw:S.aw.filter(a=>a.from<=d1&&a.to>=d0),pat:S.patrols.filter(p=>inW(p.start)),
+    plates:S.plates.filter(p=>inW(p.time)),ev:S.ev.filter(e=>inW(e.time)),notes:S.notes.filter(n=>inW(n.t)&&n.rep!==false),mel:S.mel.filter(m=>inW(m.t))};
+}
+function reportTxt(){
+  const C=collect(),L=[];const bad=C.plates.filter(p=>!p.ok);
+  L.push(rTitle().toUpperCase(),'Obiekt: '+(S.cfg.site||'—'),'Sporządził: '+who(),'');
+  L.push(`1. RUCH OSÓB: wejścia ${C.ins.length}, wyjścia ${C.outs.length}, obecnie na zakładzie ${S.aw.filter(a=>a.status==='na zakładzie').length}`);
+  L.push(`2. AWIZACJE w okresie: ${C.aw.length}`);
+  L.push(`3. PATROLE: ${C.pat.length}`);C.pat.forEach(p=>{const s=summ(p);L.push(`   - ${hm(p.start)}–${hm(p.end)} ${p.guard}: ${s.done}/${s.total} ${s.label}${s.missing.length?' · pominięte: '+s.missing.join(', '):''}`)});
+  L.push(`4. KONTROLA TABLIC: odczytów ${C.plates.length}, bez awizacji ${bad.length}`);bad.forEach(p=>L.push(`   - ${hm(p.time)} ${p.plate} – BRAK AWIZACJI`));
+  L.push(`5. EWIDENCJE: ${C.ev.length}`);C.ev.forEach(e=>L.push(`   - ${hm(e.time)} [${e.cat}] ${evSummary(e)}${e.status?' · '+e.status:''}`));
+  L.push(`6. MELDUNKI: ${C.mel.length}`);C.mel.forEach(m=>L.push(`   - ${hm(m.t)} ${m.type}: ${m.text.split('\n')[0]}`));
+  L.push(`7. NOTATKI: ${C.notes.length}`);C.notes.forEach(n=>L.push(`   - ${hm(n.t)} [${n.cat}] ${n.text}`));
+  L.push('','8. UWAGI KOŃCOWE:',R_.uwagi||'Bez uwag.');if(S.cfg.signature)L.push('',S.cfg.signature);
+  return L.join('\n');
+}
+const reportJSON=()=>{const C=collect();return {app:'Renger Ochrona Patrol',typ:'raport_zmiany',tytul:rTitle(),obiekt:S.cfg.site,od:new Date(C.w[0]).toISOString(),do:new Date(C.w[1]).toISOString(),sporzadzil:who(),utworzono:new Date().toISOString(),
+  wejscia:C.ins.map(l=>({czas:new Date(l.t).toISOString(),wpis:l.text})),wyjscia:C.outs.map(l=>({czas:new Date(l.t).toISOString(),wpis:l.text})),
+  patrole:C.pat.map(p=>{const s=summ(p);return {pracownik:p.guard,start:new Date(p.start).toISOString(),koniec:new Date(p.end).toISOString(),punkty:s.done+'/'+s.total,pominiete:s.missing,status:s.label,zdarzenia:p.events}}),
+  tablice:C.plates.map(p=>({czas:new Date(p.time).toISOString(),nr_rej:p.plate,awizacja:p.ok})),ewidencje:C.ev,meldunki:C.mel,notatki:C.notes,uwagi:R_.uwagi,tekst:reportTxt()}};
+function sendFlow(subject,text,after,to=S.cfg.reportTo){
+  if(!to.length)return toast('Dodaj adresy odbiorców w Ustawieniach',1);
+  modal(`<h2>Symulacja wysyłki e-mail</h2><p class="note">Wiadomość nie opuści tej przeglądarki.</p><p><b>Do:</b> ${to.map(esc).join(', ')}<br><b>Temat:</b> ${esc(subject)}</p><pre>${esc(text)}</pre><div class="act"><button data-a="close">Anuluj</button><button class="go" id="dosend">Symuluj wysłanie</button></div>`);
+  $('#dosend').onclick=()=>run(async()=>{await sendMail(to,subject,text);close();after&&after();save();toast('DEMO: zasymulowano wysłanie do: '+to.join(', '))},'Wysyłam');
+}
+
+/* ---------- widoki ---------- */
+const VIEWS=[['pulpit','Pulpit'],['awizacje','Awizacje'],['kreator','Kreator awizacji'],['zaklad','Na zakładzie'],['tablice','Tablice'],['patrole','Patrole'],['ewidencje','Ewidencje'],['kamery','Kamery'],['notatki','Notatki'],['meldunki','Meldunki'],['raporty','Raport zmiany'],['telefony','Telefony'],['ustawienia','Ustawienia']];
+const on=k=>k==='pulpit'||k==='ustawienia'||S.cfg.mods[k];
+const NAVGROUPS=[['Pulpit',['pulpit']],['Awizacje',['awizacje','kreator','zaklad','tablice']],['Ochrona',['patrole','ewidencje','kamery']],['Zmiana',['notatki','meldunki','raporty']],['Kontakty',['telefony']],['Ustawienia',['ustawienia']]];
+function nav(){
+ const waits=S.aw.filter(a=>a.status==='oczekuje'&&activeToday(a)).length,bad=S.plates.filter(p=>!p.ok&&dStr(p.time)===today()).length,openEv=S.ev.filter(e=>e.status==='otwarte').length;
+ const counts={awizacje:waits,tablice:bad,ewidencje:openEv};
+ const groups=NAVGROUPS.map(([l,ks])=>[l,ks.filter(on)]).filter(x=>x[1].length);
+ const g=groups.find(x=>x[1].includes(view))||groups[0];
+ $('#nav').innerHTML=groups.map(([l,ks])=>`<button data-v="${ks.includes(view)?view:ks[0]}" class="${ks.includes(view)?'on':''}">${l}</button>`).join('');
+ $('#subnav').innerHTML=g[1].length>1?g[1].map(k=>`<button data-v="${k}" class="${view===k?'on':''}">${VIEWS.find(v=>v[0]===k)[1]}${counts[k]?` <span class="badge">${counts[k]}</span>`:''}</button>`).join(''):'';
+}
+function render(){if(!on(view))view='pulpit';nav();$('#main').innerHTML=(V[view]||V.pulpit)();setSync();applyLook();if(view==='kamery')camTick()}
+const inside=()=>S.aw.filter(a=>a.status==='na zakładzie');
+const isToday=t=>dStr(t)===today();
+const plateRow=p=>{const a=S.aw.find(x=>x.id===p.awId);return `<div class="row"><div class="t"><b style="font-family:Inter;font-size:18px">${esc(p.plate)}</b><small>${dt(p.time)} · ${esc(p.src)}${p.guard?' · '+esc(p.guard):''}${a?' · '+esc(a.name)+(a.company?' ('+esc(a.company)+')':''):''}</small></div><span class="tag ${p.ok?'g':'r'}">${p.ok?'✓ ma awizację':'✗ brak awizacji'}</span></div>`};
+const sel=(id,opts,val,attr='')=>`<select id="${id}" ${attr}>${opts.map(o=>`<option ${o==val?'selected':''}>${esc(o)}</option>`).join('')}</select>`;
+
+const V={
+pulpit(){
+  const t=today(),wait=S.aw.filter(a=>a.status==='oczekuje'&&activeToday(a)),pt=S.patrols.filter(p=>isToday(p.start)),c=curShift();
+  const avg=pt.length?Math.round(pt.reduce((s,p)=>s+summ(p).pct,0)/pt.length):0,bad=S.plates.filter(p=>!p.ok&&isToday(p.time)),evT=S.ev.filter(e=>isToday(e.time)),pin=S.notes.filter(n=>n.pin);
+  return `<div class="hd"><h2>Zmiana ${c.type} · ${plD(c.date)}</h2><div class="sp"><button class="go" data-a="mail">✉ Symuluj pocztę</button><button data-a="drive">⟳ Symuluj synchronizację</button><button data-v="raporty">Raport zmiany</button></div></div>
+  <div class="grid stats">
+   <div class="st"><b>${inside().length}</b><span>osób na zakładzie</span></div>
+   <div class="st"><b>${wait.length}</b><span>awizacji oczekuje dziś</span></div>
+   <div class="st"><b class="${bad.length?'r':''}">${bad.length}</b><span>tablic bez awizacji dziś</span></div>
+   <div class="st"><b>${pt.length}</b><span>patroli dziś · śr. ${avg}%</span><div class="bar" style="margin-top:8px"><i style="width:${avg}%"></i></div></div>
+   <div class="st"><b>${evT.length}</b><span>wpisów w ewidencjach dziś</span></div>
+  </div>
+  <div class="grid two" style="margin-top:14px">
+   ${pin.length?`<div class="box"><h3>Przypięte notatki</h3>${pin.map(n=>`<div class="row"><div class="t">${esc(n.text)}<small>${dt(n.t)} · ${esc(n.cat)}</small></div></div>`).join('')}</div>`:''}
+   <div class="box"><h3>Oczekujące na wejście</h3>${wait.slice(0,8).map(a=>awRow(a,1)).join('')||'<div class="empty">Brak oczekujących awizacji na dziś</div>'}</div>
+   <div class="box"><h3>Ostatnie odczyty tablic</h3>${S.plates.slice(0,6).map(plateRow).join('')||'<div class="empty">Brak odczytów z RengerNFCpatrol</div>'}</div>
+   <div class="box"><h3>Ostatnie patrole</h3>${S.patrols.slice(0,5).map(patRow).join('')||'<div class="empty">Brak patroli</div>'}</div>
+   <div class="box"><h3>Dziennik zmiany</h3><div class="feed">${S.log.filter(l=>isToday(l.t)).slice(0,14).map(l=>`<div><time>${hm(l.t)}</time>${l.kind==='alarm'?'<span class="tag r">alarm</span> ':''}${esc(l.text)}</div>`).join('')||'<div class="empty">Brak wpisów dziś</div>'}</div></div>
+  </div>`;
+},
+awizacje(){
+  const t=today(),q=awQ.toLowerCase();
+  const L=S.aw.filter(a=>{
+    if(awF==='dzis'&&!activeToday(a))return false;if(awF==='jedn'&&termOf(a)!=='Jednodniowa')return false;if(awF==='krot'&&termOf(a)!=='Krótkoterminowa')return false;
+    if(awF==='dlug'&&termOf(a)!=='Długoterminowa')return false;if(awF==='arch'&&a.to>=t&&a.status!=='odrzucona')return false;
+    return !q||[a.no,a.name,a.company,a.plate,a.pass,a.sender,a.host,a.phone,a.cargo].join(' ').toLowerCase().includes(q)});
+  const F=[['dzis','Dziś'],['jedn','Jednodniowe'],['krot','Krótkoterminowe'],['dlug','Długoterminowe'],['arch','Archiwum'],['all','Wszystkie']];
+  return `<div class="hd"><h2>Awizacje</h2><div class="sp"><button class="go" data-a="mail">✉ Pobierz z poczty</button><button class="go" data-a="imp">📄 Przyjmij PDF / zdjęcie</button><button data-a="paste">Wklej e-mail</button><button data-a="ednew" data-go="1">+ Nowa w kreatorze</button></div></div>
+  <div class="box"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><div class="chips">${F.map(([k,l])=>`<button data-f="${k}" class="${awF===k?'on':''}">${l}</button>`).join('')}</div>
+  <input id="awq" placeholder="Szukaj: nazwisko, firma, rejestracja, przepustka" value="${esc(awQ)}" style="flex:1 1 240px;width:auto"></div>
+  ${L.map(a=>awRow(a)).join('')||'<div class="empty">Brak awizacji w tym widoku</div>'}</div>
+  <p class="note">Przyjmowane są tylko e-maile z adresów dodanych w Ustawieniach, z tematem zawierającym „${esc(S.cfg.subject)}”. Awizacja może być w treści e-maila albo w załączniku PDF / zdjęciu – program odczyta pola sam i oznaczy ją „do sprawdzenia”.</p>`;
+},
+kreator(){
+  const e=ED,ei=(k,l,t='text',ph='')=>`<label>${l}<input type="${t}" data-e="${k}" value="${esc(e[k]||'')}" placeholder="${ph}"></label>`,
+    es=(k,l,o)=>`<label>${l}<select data-e="${k}">${o.map(x=>`<option ${x===e[k]?'selected':''}>${x}</option>`).join('')}</select></label>`;
+  return `<div class="hd"><h2>Kreator awizacji${e.id?' · edycja '+esc(e.no||''):''}</h2><div class="sp"><button data-a="edp" data-p="Gość">Wzór: osoba</button><button data-a="edp" data-p="Usługa">Wzór: usługa</button><button data-a="edp" data-p="Dostawa">Wzór: dostawa ciężarówką</button><button data-a="ednew">Wyczyść</button></div></div>
+  <div class="grid ed"><div class="box">
+   <div class="sec">Dane ogólne</div><div class="form">${ei('subject','Temat')}${es('type','Typ',['Gość','Usługa','Serwis','Dostawa'])}${ei('dept','Dział zgłaszający')}${ei('host','Osoba przyjmująca')}${ei('hostPhone','Telefon osoby przyjmującej','tel')}${ei('from','Dostęp od','date')}${ei('to','Dostęp do','date')}</div>
+   <div class="sec">Firma</div><div class="form">${ei('company','Nazwa firmy')}${ei('email','E-mail firmy','email')}${ei('phone','Telefon kontaktowy','tel')}</div>
+   <div class="sec">Osoby (${e.persons.length})</div>${e.persons.map((p,i)=>`<div class="inl"><input data-ep="${i}:name" placeholder="Imię i nazwisko" value="${esc(p.name)}"><input data-ep="${i}:phone" type="tel" placeholder="Telefon" value="${esc(p.phone)}"><input data-ep="${i}:card" placeholder="Nr karty (ochrona)" value="${esc(p.card)}"><button class="sm red" data-a="edpdel" data-i="${i}" aria-label="Usuń osobę">✕</button></div>`).join('')}
+   <button class="sm" data-a="edpadd" style="margin-top:8px">+ Dodaj osobę</button>
+   <div class="sec">Pojazd i ładunek</div><div class="form">${es('vehicle','Wjazd pojazdem',['Nie','Tak'])}${es('vtype','Rodzaj pojazdu',['—','Osobowy','Dostawczy','Ciężarowy','Ciężarowy z naczepą','Bus'])}${ei('plate','Nr rejestracyjne','text','po przecinku, np. ciągnik, naczepa')}${ei('cargo','Ładunek / materiał')}${ei('doc','Nr WZ / CMR')}</div>
+   <div class="sec">Dostęp i sprzęt</div><div class="chips">${S.cfg.areas.map(x=>`<label class="ck chip"><input type="checkbox" data-ea="${esc(x)}" ${e.areas.includes(x)?'checked':''}> ${esc(x)}</label>`).join('')}</div>
+   <div class="form" style="margin-top:8px">${es('it','Wnoszony sprzęt IT',['Nie','Tak'])}${ei('itList','Lista sprzętu IT')}<label class="full">Cel wizyty / opis prac<textarea data-e="purpose" rows="2">${esc(e.purpose)}</textarea></label></div>
+   <div class="sec">Ścieżka akceptacji</div>${e.approvals.map((x,i)=>`<div class="inl"><span class="role">${esc(x.role)}</span><input data-eap="${i}:name" placeholder="Imię i nazwisko" value="${esc(x.name)}"><input data-eap="${i}:dept" placeholder="Dział" value="${esc(x.dept)}"><input data-eap="${i}:time" type="time" value="${esc(x.time)}"></div>`).join('')}
+   <div class="sec">Zdjęcia (dokument, pojazd, ładunek) · ${e.photos.length}/6</div><div class="phs">${e.photos.map((s,i)=>`<div class="phw"><img src="${s}" alt="Zdjęcie ${i+1}"><button class="sm red" data-a="edphdel" data-i="${i}" aria-label="Usuń zdjęcie">✕</button></div>`).join('')}</div>
+   <label class="btn sm" style="margin-top:8px">+ Dodaj zdjęcie<input type="file" id="edph" accept="image/*" multiple hidden></label>
+   <div class="act"><button class="go" data-a="edsave">Zapisz w programie</button><button data-a="edmail">Wyślij do ochrony e-mailem</button><button data-a="edcopy">Kopiuj jako e-mail</button><button data-a="edprint">Drukuj</button></div>
+  </div><div><div class="box stick"><h3>Podgląd awizacji</h3><div id="edprev">${docHTML(e)}</div></div></div></div>`;
+},
+zaklad(){
+  const L=S.log.filter(l=>isToday(l.t)&&(l.kind==='in'||l.kind==='out'));
+  return `<div class="hd"><h2>Na zakładzie: <span style="color:var(--neo)">${inside().length}</span></h2></div>
+  <div class="grid two"><div class="box"><h3>Osoby obecnie na terenie</h3>${inside().map(a=>awRow(a,1)).join('')||'<div class="empty">Nikogo</div>'}</div>
+  <div class="box"><h3>Ruch osób dziś (${L.length})</h3><div class="feed">${L.map(l=>`<div><time>${hm(l.t)}</time><span class="tag ${l.kind==='in'?'g':'c'}">${l.kind==='in'?'wejście':'wyjście'}</span> ${esc(l.text.replace(/^(WEJŚCIE|WYJŚCIE): /,''))}</div>`).join('')||'<div class="empty">Brak ruchu</div>'}</div></div></div>`;
+},
+tablice(){
+  const p=lastPlate||S.plates[0],a=p&&S.aw.find(x=>x.id===p.awId);
+  return `<div class="hd"><h2>Kontrola tablic</h2><div class="sp"><button class="go" data-a="drive">⟳ Pobierz odczyty z telefonu</button><button data-a="pexp">Wyślij listę tablic do RengerNFCpatrol</button></div></div>
+  <div class="grid two">
+   <div class="box"><h3>Podgląd: RengerNFCpatrol na telefonie</h3>
+    <div class="phone"><div class="scr"><div class="ttl">RengerNFCpatrol · Odczyt tablicy</div>
+     ${p?`<div class="plate"><i>PL</i><span>${esc(p.plate)}</span></div>
+     <div class="verd ${p.ok?'ok':'no'}">${p.ok?'✓ MA AWIZACJĘ':'✗ BRAK AWIZACJI'}</div>
+     ${a?`<div class="note" style="color:var(--ink)"><b>${esc(a.name)}</b><br>${esc(a.company||'')} · ${esc(a.type)}<br>Przepustka: <span class="pass">${esc(a.pass||'—')}</span><br>Ważna: ${plD(a.from)} – ${plD(a.to)}</div>`:'<div class="note" style="color:var(--ink)">Pojazd nie jest awizowany na dziś. Zatrzymaj i powiadom ochronę na bramie.</div>'}
+     <div class="note">${dt(p.time)} · ${esc(p.src)}</div>`:'<div class="empty">Zrób zdjęcie tablicy w telefonie – wynik pojawi się tutaj</div>'}
+    </div></div>
+    <div class="inl"><input id="pcheck" placeholder="Wpisz nr rejestracyjny" style="text-transform:uppercase"><button class="go" data-a="pcheck">Sprawdź</button><button data-a="psim">Symuluj odczyt z telefonu</button></div>
+    <p class="note">Telefon robi zdjęcie, odczytuje numer i porównuje go z listą <b>${esc(S.cfg.folder)}/tablice/aktywne_tablice.json</b>. Wynik zapisuje do <b>${esc(S.cfg.folder)}/odczyty_tablic</b>, a ten program go pobiera, oznacza i ${S.cfg.plateAutoIn?'automatycznie wpuszcza awizowanych':'czeka na wpuszczenie przez ochronę'}.</p>
+   </div>
+   <div class="box"><h3>Tablice z awizacją na dziś (${activePlates().length})</h3>${activePlates().map(a=>`<div class="row"><div class="t"><b style="font-size:18px">${esc(platesOf(a).map(np).join(', '))}</b><small>${esc(a.name)} · ${esc(a.company||'')}</small></div><span class="tag ${a.status==='na zakładzie'?'g':'a'}">${esc(a.status)}</span></div>`).join('')||'<div class="empty">Brak awizowanych pojazdów</div>'}</div>
+   <div class="box"><h3>Historia odczytów</h3>${S.plates.slice(0,40).map(plateRow).join('')||'<div class="empty">Brak odczytów</div>'}</div>
+  </div>`;
+},
+patrole(){
+  return `<div class="hd"><h2>Patrole</h2><div class="sp"><button class="go" data-a="drive">⟳ Symuluj odczyt NFC</button><label class="btn">Wczytaj plik (JSON / CSV)<input type="file" id="pf" accept=".json,.csv,.txt" multiple hidden></label></div></div>
+  <div class="grid two"><div class="box"><h3>Odczytane patrole (${S.patrols.length})</h3>${S.patrols.slice(0,60).map(patRow).join('')||'<div class="empty">Brak patroli</div>'}</div>
+  <div class="box"><h3>Punkty kontrolne (${S.cfg.points.length})</h3>${pointsEd()}</div></div>`;
+},
+ewidencje(){
+  const cats=['Trzeźwość',...S.cfg.cats],L=S.ev.filter(e=>evF==='all'||e.cat===evF);
+  return `<div class="hd"><h2>Ewidencje</h2><div class="sp"><button class="go" data-a="alc">+ Badanie trzeźwości</button><button class="go" data-a="evnew">+ Nowy wpis</button><button data-a="evcsv">Kopiuj jako CSV</button></div></div>
+  <div class="box"><div class="chips" style="margin-bottom:8px"><button data-ef="all" class="${evF==='all'?'on':''}">Wszystkie (${S.ev.length})</button>${cats.map(c=>`<button data-ef="${esc(c)}" class="${evF===c?'on':''}">${esc(c)} (${S.ev.filter(e=>e.cat===c).length})</button>`).join('')}</div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Data</th><th>Rodzaj</th><th>Opis</th><th>Status</th><th></th></tr></thead><tbody>
+  ${L.slice(0,200).map(e=>{const v=e.cat==='Trzeźwość'?alcVerdict(e):null;return `<tr><td>${dt(e.time)}</td><td><span class="tag ${v?v.c:'c'}">${esc(e.cat)}</span></td><td>${esc(evSummary(e))}${e.plate?' · 🚗 '+esc(e.plate):''}${e.police==='tak'?' · <span class="tag r">Policja'+(e.caseNo?' '+esc(e.caseNo):'')+'</span>':''}</td><td>${esc(e.status||'')}</td><td><button class="sm" data-a="evview" data-id="${e.id}">Podgląd</button></td></tr>`}).join('')||'<tr><td colspan="5" class="empty">Brak wpisów</td></tr>'}
+  </tbody></table></div></div>`;
+},
+kamery(){
+ return `<div class="hd"><h2>Kamery (${S.cfg.cams.length})</h2><div class="sp"><button data-v="ustawienia" data-set-camera="1">Ustawienia kamer</button></div></div><div class="cams">${S.cfg.cams.map(c=>`<div class="cam"><div class="cam-placeholder"><div><b>● SYMULACJA</b>Brak połączenia z prawdziwą kamerą</div></div><div class="c"><b>${esc(c.name)}</b><span class="note">${esc(c.place||'')}</span><button class="sm" data-a="camfull" data-id="${esc(c.id)}">Podgląd demo</button></div></div>`).join('')||'<div class="box empty">Dodaj kamerę demonstracyjną w ustawieniach ochrony.</div>'}</div>`;
+},
+notatki(){
+  const cats=['Ogólna','Przekazanie zmiany','Usterka','Ważne'];
+  return `<div class="hd"><h2>Notatki</h2></div>
+  <div class="box"><div class="form"><label class="full">Treść notatki<textarea id="nt" rows="3"></textarea></label><label>Kategoria${sel('ncat',cats,'Ogólna')}</label>
+   <label class="ck"><input type="checkbox" id="nrep" ${S.cfg.noteToReport?'checked':''}> Dołącz do raportu zmiany</label><label class="ck"><input type="checkbox" id="npin"> Przypnij na pulpicie</label>
+   <button class="go" data-a="nadd" style="align-self:end">Zapisz notatkę</button></div></div>
+  <div class="box" style="margin-top:14px">${S.notes.map(n=>`<div class="row"><div class="t">${esc(n.text)}<small>${dt(n.t)} · ${esc(n.cat)} · ${esc(n.by)}${n.rep===false?' · poza raportem':''}</small></div>${n.pin?'<span class="tag g">przypięta</span>':''}<button class="sm" data-a="npin" data-id="${n.id}">${n.pin?'Odepnij':'Przypnij'}</button><button class="sm red" data-a="ndel" data-id="${n.id}">Usuń</button></div>`).join('')||'<div class="empty">Brak notatek</div>'}</div>`;
+},
+meldunki(){
+  const types=['Objęcie służby','Zdanie służby','Meldunek doraźny','Meldunek o zdarzeniu'];
+  return `<div class="hd"><h2>Meldunki</h2></div>
+  <div class="box"><div class="form"><label>Rodzaj${sel('mtype',types,'Objęcie służby')}</label><label>Stan${sel('mstate',['Bez uwag','Z uwagami'],'Bez uwag')}</label>
+   <label class="full">Treść meldunku<textarea id="mtext" rows="6">${esc(melTpl('Objęcie służby'))}</textarea></label>
+   <div class="full" style="display:flex;gap:8px;flex-wrap:wrap"><button class="go" data-a="madd">Zapisz meldunek</button><button data-a="msend">Zapisz i wyślij e-mailem</button><button data-a="mdrive">Zapisz i wyślij do Renger Manager</button></div></div></div>
+  <div class="box" style="margin-top:14px"><h3>Złożone meldunki</h3>${S.mel.map(m=>`<div class="row"><div class="t"><b>${esc(m.type)}</b> · ${esc(m.state)}<small>${dt(m.t)} · ${esc(m.by)}${m.sent?' · wysłano: '+esc(m.sent):''}</small><small style="white-space:pre-wrap;color:var(--ink)">${esc(m.text)}</small></div><button class="sm" data-a="mcopy" data-id="${m.id}">Kopiuj</button><button class="sm red" data-a="mdel" data-id="${m.id}">Usuń</button></div>`).join('')||'<div class="empty">Brak meldunków</div>'}</div>`;
+},
+raporty(){
+  const C=collect(),bad=C.plates.filter(p=>!p.ok);
+  return `<div class="hd"><h2>${esc(rTitle())}</h2><div class="sp"><button class="go" data-a="rmail">✉ Wyślij e-mailem</button><button data-a="rdrive">Wyślij do Renger Manager</button><button data-a="rtxt">Kopiuj tekst</button><button data-a="rjson">Kopiuj JSON</button><button data-a="print">Drukuj</button></div></div>
+  <div class="box"><div class="chips" style="margin-bottom:10px">${[['zmiana','Zmiana'],['zakres','Własny zakres']].map(([k,l])=>`<button data-rm="${k}" class="${R_.mode===k?'on':''}">${l}</button>`).join('')}</div>
+   <div class="form">${R_.mode==='zmiana'?`<label>Dzień rozpoczęcia zmiany<input type="date" id="r_date" value="${R_.date}"></label><label>Zmiana${sel('r_type',['dzienna','nocna'],R_.type)}</label>`:`<label>Od<input type="date" id="r_from" value="${R_.from}"></label><label>Do<input type="date" id="r_to" value="${R_.to}"></label>`}
+   <label class="full">Uwagi końcowe do raportu<textarea id="r_uwagi" rows="3">${esc(R_.uwagi)}</textarea></label></div></div>
+  <div class="grid stats" style="margin-top:14px">
+   <div class="st"><b>${C.ins.length}/${C.outs.length}</b><span>wejścia / wyjścia</span></div><div class="st"><b>${C.aw.length}</b><span>awizacji</span></div>
+   <div class="st"><b>${C.pat.length}</b><span>patroli</span></div><div class="st"><b class="${bad.length?'r':''}">${bad.length}</b><span>tablic bez awizacji</span></div>
+   <div class="st"><b>${C.ev.length}</b><span>wpisów w ewidencjach</span></div><div class="st"><b>${C.mel.length+C.notes.length}</b><span>meldunków i notatek</span></div></div>
+  <div class="box" style="margin-top:14px"><h3>Podgląd raportu</h3><pre>${esc(reportTxt())}</pre></div>
+  <div class="box" style="margin-top:14px"><h3>Wysłane raporty</h3>${S.reports.slice(0,30).map(r=>`<div class="row"><div class="t">${esc(r.title)}<small>${dt(r.t)} · ${esc(r.via)}</small></div></div>`).join('')||'<div class="empty">Jeszcze nic nie wysłano</div>'}</div>`;
+},
+telefony(){
+  const q=phQ.toLowerCase(),L=S.phones.filter(p=>!q||[p.name,p.role,p.phone,p.group].join(' ').toLowerCase().includes(q)),groups=[...new Set(L.map(p=>p.group||'Załoga'))];
+  const SOS=[['112','Numer alarmowy'],['997','Policja'],['998','Straż pożarna'],['999','Pogotowie ratunkowe'],['991','Pogotowie energetyczne'],['992','Pogotowie gazowe'],['994','Pogotowie wodociągowe']];
+  return `<div class="hd"><h2>Książka telefoniczna</h2><div class="sp"><button class="go" data-a="phnew">+ Dodaj kontakt</button></div></div>
+  <div class="box"><h3>Numery alarmowe</h3><div class="sos">${SOS.map(([n,l])=>`<a href="tel:${n}"><b>${n}</b>${l}</a>`).join('')}</div></div>
+  <div class="box" style="margin-top:14px"><input id="phq" placeholder="Szukaj: nazwisko, stanowisko, numer" value="${esc(phQ)}">
+  ${groups.map(g=>`<div class="sec">${esc(g)}</div>${L.filter(p=>(p.group||'Załoga')===g).map(p=>`<div class="row"><div class="t"><b>${esc(p.name)}</b><small>${esc(p.role||'')}${p.note?' · '+esc(p.note):''}</small></div><a class="btn sm" href="tel:${esc(p.phone.replace(/[^\d+]/g,''))}">📞 ${esc(p.phone)}</a><button class="sm" data-a="phedit" data-id="${p.id}">Edytuj</button></div>`).join('')}`).join('')||'<div class="empty">Brak kontaktów – dodaj załogę, kierownictwo i działy</div>'}</div>`;
+},
+ustawienia(){
+  const c=S.cfg,ck=(k,l)=>`<label class="ck"><input type="checkbox" data-c="${k}" ${c[k]?'checked':''}> ${l}</label>`,inp=(k,l,t='text',a='')=>`<label>${l}<input type="${t}" data-c="${k}" value="${esc(c[k])}" ${a}></label>`;
+  const MODS=[['awizacje','Awizacje'],['kreator','Kreator awizacji'],['zaklad','Na zakładzie'],['tablice','Kontrola tablic'],['patrole','Patrole'],['ewidencje','Ewidencje'],['kamery','Kamery'],['notatki','Notatki'],['meldunki','Meldunki'],['raporty','Raport zmiany'],['telefony','Książka telefoniczna']];
+  const settingsTabs=[['ogolne','Obiekt i wygląd'],['awizacje','Awizacje i integracje'],['ochrona','Ochrona i patrole'],['raporty','Raporty i meldunki']];
+ return `<div class="hd"><h2>Ustawienia</h2><p class="note" style="margin:0">Zmiany zapisywane lokalnie.</p></div>
+ <div class="set-tabs" role="navigation" aria-label="Kategorie ustawień">${settingsTabs.map(([k,l])=>`<button data-st="${k}" class="${settingsGroup===k?'on':''}">${l}</button>`).join('')}</div>
+ <div class="grid two settings-grid">`+
+ ({
+ogolne:`<div class="box"><h3>Obiekt i zmiany</h3><div class="form">${inp('site','Nazwa obiektu')}${inp('guard','Pracownik na zmianie')}${inp('dayStart','Początek zmiany dziennej','time')}${inp('nightStart','Początek zmiany nocnej','time')}</div></div>
+<div class="box"><h3>Moduły programu</h3><p class="note">Wyłącz to, czego obiekt nie potrzebuje – zakładka zniknie.</p>${MODS.map(([k,l])=>`<label class="ck"><input type="checkbox" data-m="${k}" ${c.mods[k]?'checked':''}> ${l}</label>`).join('')}</div>
+<div class="box"><h3>Wygląd</h3><div class="form"><label>Kolor akcentu<select data-c="accent">${[['#5fe08f','Zieleń Renger'],['#39ff14','Neonowa zieleń'],['#3ce8ff','Cyjan'],['#ffc83c','Bursztyn'],['#ff4fd8','Róż']].map(([v,l])=>`<option value="${v}" ${c.accent===v?'selected':''}>${l}</option>`).join('')}</select></label>
+   <label>Wielkość tekstu<select data-c="font">${[[15,'Mała'],[16,'Normalna'],[18,'Duża'],[20,'Bardzo duża']].map(([v,l])=>`<option value="${v}" ${+c.font===v?'selected':''}>${l}</option>`).join('')}</select></label>${inp('logDays','Przechowuj dziennik przez (dni)','number','min="7"')}</div></div>
+<div class="box"><h3>Dostęp do programu</h3><p class="note">Publiczne demo otwiera się bez loginu i hasła. Wersja produkcyjna wymaga osobnej konfiguracji u klienta.</p></div>
+<div class="box"><h3>Dane programu</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button data-a="resetdemo">Przywróć dane przykładowe</button><button data-a="backup">Kopiuj kopię zapasową</button><button data-a="restore">Przywróć kopię</button><button class="red" data-a="wipe">Wyczyść dane</button></div></div>`,
+awizacje:`<div class="box"><h3>Awizacje z e-maili (symulacja)</h3>${listEd('senders','nadawca@demo.example','email')}
+   <div class="sec">Adresy ochrony (kreator wysyła tu awizacje)</div>${listEd('awTo','ochrona@demo.example','email')}
+   <div class="form" style="margin-top:12px">${inp('subject','Słowo w temacie')}${inp('interval','Sprawdzanie poczty co (s)','number','min="10"')}</div>${ck('sound','Dźwięk przy nowej awizacji i alarmach')}${ck('auto','Automatyczne pobieranie (ustawienie demonstracyjne)')}</div>
+<div class="box"><h3>Integracje Renger i Google</h3><p class="note">W demo Gmail, Dysk Google oraz połączenie z Renger Manager są symulowane. W pełnej wersji konfiguracja jest wykonywana u klienta.</p><button class="go" data-a="gconn">Sprawdź symulację połączenia</button><button data-a="mail">Symuluj pobranie awizacji</button></div>
+<div class="box"><h3>Strefy dostępu w awizacjach</h3>${listEd('areas','Nowa strefa, np. Laboratorium')}</div>
+<div class="box"><h3>Wzór e-maila awizacji</h3><p class="note">Temat: „${esc(c.subject)} – nazwisko”. Kilka osób w jednym e-mailu oddziel linią „---”.</p><pre>${esc(TPL())}</pre><button data-a="cptpl">Kopiuj wzór</button></div>`,
+ochrona:`<div class="box"><h3>Kontrola tablic (RengerNFCpatrol)</h3>${ck('plateAlarm','Alarm dźwiękowy, gdy pojazd nie ma awizacji')}${ck('plateAutoIn','Automatycznie oznacz wejście, gdy tablica ma awizację')}${ck('plateExport','Wysyłaj listę awizowanych tablic do telefonów przy każdej synchronizacji')}</div>
+<div class="box"><h3>Ewidencja trzeźwości</h3><div class="form"><label>Jednostka${sel('x',['‰','mg/l'],c.alcUnit,'data-c="alcUnit"')}</label>${inp('alcLimit','Próg niedopuszczenia','number','step="0.01" min="0"')}${inp('alcDevice','Domyślny alkomat (model, nr)')}</div>${ck('alcSecond','Pokazuj pole na badanie kontrolne')}
+   <p class="note">Przykładowy próg konfiguracyjny. To demonstracja rejestru, nie decyzja o dopuszczeniu do pracy.</p></div>
+<div class="box"><h3>Kategorie ewidencji</h3><p class="note">Trzeźwość jest zawsze. Dodaj własne, np. „Zgubione rzeczy”, „Uszkodzenie mienia”.</p>${listEd('cats','Nowa kategoria')}</div>
+<div class="box"><h3>Kamery — symulacja</h3>${c.cams.map((m,i)=>`<div class="row"><div class="t"><b>${esc(m.name)}</b><small>${esc(m.place||'')||'Lokalizacja demo'}</small></div><button class="sm red" data-a="camdel" data-i="${i}">Usuń</button></div>`).join('')||'<div class="empty">Brak kamer demonstracyjnych</div>'}<div class="form"><label>Nazwa<input id="cm_n" placeholder="Kamera demonstracyjna"></label><label>Miejsce<input id="cm_p" placeholder="Brama / hala"></label><button class="go" data-a="camadd">Dodaj kamerę demo</button></div><p class="note">Nie podawaj prawdziwych adresów ani haseł. Podgląd pokazuje wyłącznie symulację.</p></div>
+<div class="box"><h3>Patrole</h3>${inp('gap','Przerwa dzieląca patrole z pliku CSV (min)','number','min="5"')}<div style="height:10px"></div>${inp('patrolRemind','Przypomnienie, gdy brak patrolu przez (godz., 0 = wyłączone)','number','min="0" step="0.5"')}<p class="note">Punkty kontrolne ustawisz w zakładce Patrole.</p></div>`,
+raporty:`<div class="box"><h3>Raporty i meldunki</h3><p class="note">Odbiorcy e-maili z raportami dziennymi/nocnymi i meldunkami.</p>${listEd('reportTo','kierownik@demo.example','email')}
+   <div class="form" style="margin-top:12px"><label class="full">Podpis pod raportem<textarea data-c="signature" rows="2">${esc(c.signature)}</textarea></label></div>${ck('noteToReport','Nowe notatki domyślnie dołączane do raportu')}</div>`,
+})[settingsGroup]+`</div>`;
+}};
+function listEd(k,ph,type='text'){return `${S.cfg[k].map((s,i)=>`<div class="row"><div class="t">${esc(s)}</div><button class="sm red" data-a="ldel" data-k="${k}" data-i="${i}">Usuń</button></div>`).join('')||'<div class="empty">Brak</div>'}<div class="inl"><input id="ln_${k}" type="${type}" placeholder="${ph}"><button class="go" data-a="ladd" data-k="${k}">Dodaj</button></div>`}
+function pointsEd(){return `${S.cfg.points.map((p,i)=>`<div class="row"><div class="t"><b>${esc(p.name)}</b><small>Tag NFC: ${esc(p.tag||'—')}</small></div><button class="sm red" data-a="delpt" data-i="${i}">Usuń</button></div>`).join('')||'<div class="empty">Dodaj punkty, żeby liczyć kompletność patroli</div>'}
+  <div class="inl"><input id="ptn" placeholder="Nazwa punktu"><input id="ptt" placeholder="UID tagu NFC"><button class="go" data-a="addpt">Dodaj</button></div><p class="note">Te same punkty ustaw w RengerNFCpatrol – odczyty dopasowują się po UID tagu albo po nazwie.</p>`}
+function patRow(p){const s=summ(p);return `<div class="row"><div class="t"><b>${esc(p.guard)}</b><small>${plD(dStr(p.start))} · ${hm(p.start)}–${hm(p.end)} · ${s.min} min · ${esc(p.src||'')}</small><div class="bar" style="margin-top:5px"><i style="width:${s.pct}%;${s.cls!=='g'?'background:var(--'+(s.cls==='a'?'amb':'red')+');box-shadow:none':''}"></i></div></div><span class="tag">${s.done}/${s.total}</span><span class="tag ${s.cls}">${s.label}</span><button class="sm" data-a="pview" data-id="${esc(p.id)}">Szczegóły</button></div>`}
+const TPL=()=>`Temat: \nTyp: Gość / Usługa / Serwis / Dostawa\nDział zgłaszający: \nOsoba przyjmująca: \nFirma: \nE-mail firmy: \nTelefon kontaktowy: \nOkres dostępu: ${today()} ~ ${today()}\nImię i nazwisko: \nWjazd pojazdem: Tak / Nie\nRodzaj pojazdu: \nNr rej: \nŁadunek: \nNr WZ/CMR: \nStrefy dostępu: \nCel wizyty: `;
+function melTpl(t){const n=new Date().toLocaleString('pl-PL',{dateStyle:'short',timeStyle:'short'}),o=S.cfg.site||'obiekcie';
+  return {'Objęcie służby':`Melduję objęcie służby na ${o} dnia ${n}.\nStan osobowy: \nPrzejęty sprzęt (klucze, radiotelefony, telefon z RengerNFCpatrol): \nUwagi od poprzedniej zmiany: `,
+  'Zdanie służby':`Melduję zdanie służby na ${o} dnia ${n}.\nPrzekazany sprzęt: \nPrzebieg służby: \nSprawy do przekazania: `,
+  'Meldunek doraźny':`Melduję, że dnia ${n} na ${o}:\n`,'Meldunek o zdarzeniu':`Melduję o zdarzeniu dnia ${n} na ${o}.\nMiejsce: \nOpis: \nPodjęte działania: \nPowiadomiono: `}[t]||''}
+
+/* ---------- okna ---------- */
+function modal(h,wide){$('#md').innerHTML=h;$('#md').className=wide?'wide':'';$('#ov').classList.add('on')}
+const close=()=>$('#ov').classList.remove('on');
+function awForm(){ED=blankAw();view='kreator';location.hash=view;render()}
+$('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+function awView(id){const a=S.aw.find(x=>x.id===id);if(!a)return;
+ modal(`<h2>Awizacja ${esc(a.no||'')}</h2>${docHTML(a,1)}
+ <div class="act">${a.needsCheck?`<button data-a="chk" data-id="${a.id}">✓ Sprawdzona</button>`:''}<button data-a="cards" data-id="${a.id}">Zapisz nr kart</button><button data-a="edit" data-id="${a.id}">Edytuj w kreatorze</button><button data-a="awprint" data-id="${a.id}">Drukuj</button>
+ ${a.status!=='odrzucona'?`<button class="red" data-a="rej" data-id="${a.id}">Odrzuć</button>`:''}${a.status==='na zakładzie'?`<button data-a="out" data-id="${a.id}">Wypuść</button>`:a.status!=='wyszedł'&&a.status!=='odrzucona'?`<button class="go" data-a="in" data-id="${a.id}">Wpuść</button>`:''}<button data-a="close">Zamknij</button></div>`,1)}
+function printDoc(html,title){try{const w=window.open('','_blank');w.document.write(`<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>DEMO — ${esc(title)}</title><style>body{font:13px Arial,sans-serif;color:#111;margin:20px}.dh{display:flex;gap:30px;border-bottom:2px solid #111;padding-bottom:8px}.dh small{display:block;color:#555}.ds{font-weight:700;margin:14px 0 4px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #999;padding:6px;text-align:left;vertical-align:top}th{background:#eee;width:18%}.phs{display:flex;gap:8px;flex-wrap:wrap}.phs img{width:220px}details,input{display:none}</style></head><body>${html}</body></html>`);w.document.close();w.focus();w.print()}catch(x){toast('Drukowanie niedostępne w podglądzie – uruchom plik w przeglądarce',1)}}
+function importModal(){modal(`<h2>Import przykładowej awizacji</h2><p class="note">Rozpoznawanie PDF i zdjęć wymaga komponentów zewnętrznych, dlatego w tej wersji demo można wkleić tekst lub zasymulować pobranie przykładowej awizacji.</p><div class="act"><button data-a="paste">Wklej tekst</button><button class="go" data-a="demomail">Wczytaj próbkę</button><button data-a="close">Zamknij</button></div>`)}
+
+function patView(id){const p=S.patrols.find(x=>x.id===id);if(!p)return;const s=summ(p);
+ modal(`<h2>Patrol – ${esc(p.guard)}</h2><p>${dt(p.start)}–${hm(p.end)} · ${s.min} min · <span class="tag ${s.cls}">${s.label} ${s.done}/${s.total}</span></p>
+ <div class="tl">${p.scans.map(x=>`<div><b style="color:var(--neo)">${hm(x.time)}</b> ${esc(x.point)} <small class="note">${esc(x.tag)}</small></div>`).join('')}${s.missing.map(n=>`<div class="miss"><b style="color:var(--red)">brak</b> ${esc(n)}</div>`).join('')}</div>
+ ${p.events.length?`<h3 style="margin:14px 0 6px">Zdarzenia</h3>${p.events.map(e=>`<div class="row"><div class="t"><b>${esc(e.type)}</b> · ${hm(e.time)}<small>${esc(e.note)}${e.photo?' · 📷 zdjęcie w RengerNFCpatrol':''}</small></div></div>`).join('')}`:''}
+ <div class="act"><button class="red" data-a="pdel" data-id="${esc(p.id)}">Usuń patrol</button><button data-a="close">Zamknij</button></div>`)}
+function alcForm(){const c=S.cfg;modal(`<h2>Badanie trzeźwości</h2><form id="alcf" class="form">
+ <label>Imię i nazwisko<input name="person" required></label><label>Firma / dział<input name="dept"></label>
+ <label>Powód badania<select name="reason"><option>Przy wejściu na zakład</option><option>Kontrola losowa</option><option>Na wniosek przełożonego</option><option>Na wniosek pracownika</option><option>Po zdarzeniu</option></select></label>
+ <label>Godzina badania<input type="datetime-local" name="time" value="${nowLocal()}"></label>
+ <label>Alkomat<input name="device" value="${esc(c.alcDevice)}"></label>
+ <label>Wynik (${esc(c.alcUnit)})<input type="number" step="0.01" min="0" name="val" required value="0.00"></label>
+ ${c.alcSecond?`<label>Badanie kontrolne po 15 min (${esc(c.alcUnit)})<input type="number" step="0.01" min="0" name="val2"></label>`:''}
+ <label>Świadek<input name="witness"></label><label class="full">Uwagi / podjęte działania<textarea name="actions" rows="2"></textarea></label>
+ <p class="note full">Próg niedopuszczenia: ${esc(c.alcLimit)} ${esc(c.alcUnit)}. Decyzja liczy się z badania kontrolnego, jeśli je wpiszesz.</p>
+ <div class="act full"><button type="button" data-a="close">Anuluj</button><button class="go">Zapisz w ewidencji</button></div></form>`)}
+function evForm(){modal(`<h2>Nowy wpis w ewidencji</h2><form id="evf" class="form">
+ <label>Rodzaj<select name="cat">${S.cfg.cats.map(c=>`<option ${evF===c?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+ <label>Data i godzina<input type="datetime-local" name="time" value="${nowLocal()}"></label><label>Miejsce<input name="place"></label>
+ <label>Osoby (sprawca, świadek)<input name="persons"></label><label>Nr rejestracyjny<input name="plate"></label><label>Wartość strat (zł)<input type="number" step="0.01" name="loss"></label>
+ <label class="full">Opis<textarea name="desc" rows="3" required></textarea></label><label class="full">Podjęte działania<textarea name="actions" rows="2"></textarea></label>
+ <label>Powiadomiono Policję<select name="police"><option>nie</option><option>tak</option></select></label><label>Nr sprawy / KPP<input name="caseNo"></label>
+ <label>Status<select name="status"><option>otwarte</option><option>zamknięte</option></select></label>
+ <div class="act full"><button type="button" data-a="close">Anuluj</button><button class="go">Zapisz wpis</button></div></form>`)}
+function evView(id){const e=S.ev.find(x=>x.id===id);if(!e)return;const v=e.cat==='Trzeźwość'?alcVerdict(e):null;
+ const rows=e.cat==='Trzeźwość'?[['Osoba',e.person],['Firma / dział',e.dept],['Powód',e.reason],['Alkomat',e.device],['Wynik',e.val+' '+e.unit],['Badanie kontrolne',e.val2?e.val2+' '+e.unit:''],['Świadek',e.witness],['Działania',e.actions]]
+  :[['Miejsce',e.place],['Osoby',e.persons],['Nr rej.',e.plate],['Straty',e.loss?e.loss+' zł':''],['Opis',e.desc],['Działania',e.actions],['Policja',e.police+(e.caseNo?' · '+e.caseNo:'')],['Status',e.status]];
+ modal(`<h2>${esc(e.cat)} · ${dt(e.time)}</h2>${v?`<div class="verd ${v.c==='r'?'no':'ok'}" style="margin-bottom:12px">${v.t}</div>`:''}<table><tbody>${rows.map(([k,x])=>`<tr><th>${k}</th><td style="white-space:pre-wrap">${esc(x||'—')}</td></tr>`).join('')}<tr><th>Wpisał</th><td>${esc(e.by)}</td></tr></tbody></table>
+ <div class="act"><button class="red" data-a="evdel" data-id="${e.id}">Usuń</button>${e.status==='otwarte'?`<button data-a="evclose" data-id="${e.id}">Zamknij sprawę</button>`:''}<button data-a="close">Zamknij</button></div>`)}
+function phForm(id){const p=S.phones.find(x=>x.id===id)||{};modal(`<h2>${id?'Edytuj':'Nowy'} kontakt</h2><form id="phf" class="form" data-id="${esc(id||'')}">
+ <label>Imię i nazwisko / nazwa<input name="name" required value="${esc(p.name||'')}"></label><label>Stanowisko / dział<input name="role" value="${esc(p.role||'')}"></label>
+ <label>Telefon<input name="phone" type="tel" required value="${esc(p.phone||'')}"></label><label>Grupa<select name="group">${['Załoga','Kierownictwo','Działy','Serwisy','Inne'].map(g=>`<option ${p.group===g?'selected':''}>${g}</option>`).join('')}</select></label>
+ <label class="full">Notatka (np. godziny, zmiana)<input name="note" value="${esc(p.note||'')}"></label>
+ <div class="act full">${id?`<button type="button" class="red" data-a="phdel" data-id="${esc(id)}">Usuń</button>`:''}<button type="button" data-a="close">Anuluj</button><button class="go">Zapisz</button></div></form>`)}
+
+/* ---------- kamery ---------- */
+let camT=null;
+function camTick(){clearInterval(camT)}
+document.addEventListener('error',e=>{const i=e.target;if(i.dataset?.cam&&!i.dataset.err){i.dataset.err=1;i.replaceWith(Object.assign(document.createElement('span'),{textContent:'Brak obrazu – sprawdź adres i sieć'}))}},true);
+
+/* ---------- dane przykładowe ---------- */
+function demo(){
+  const D=n=>{const d=new Date();d.setDate(d.getDate()+n);return dStr(d)},shift=curShift(),w=shiftWin(shift.date,shift.type),now=Date.now(),span=Math.max(0,Math.min(now-w[0],3*3600000)),at=(h,m)=>Math.round(now-span+span*Math.min(1,Math.max(0,(h*60+m-360)/240))),t=today();
+  if(!S.cfg.cams.length)S.cfg.cams=[{id:'demo-cam1',name:'Brama główna',place:'Wjazd',type:'symulacja'},{id:'demo-cam2',name:'Hala A',place:'Produkcja',type:'symulacja'}];
+  if(!S.cfg.points.length)S.cfg.points=[['Brama główna','04:A1:22:9B'],['Magazyn A','04:7C:10:3E'],['Parking','04:55:E2:18'],['Hala produkcyjna','04:90:AF:61'],['Rampa','04:3B:77:C4'],['Ogrodzenie północ','04:12:D8:05']].map(([name,tag])=>({name,tag}));
+  const ap=(a,b,c)=>[{role:'Złożył',name:a,dept:'',time:'08:05'},{role:'Zatwierdzający',name:b,dept:'',time:'08:30'},{role:'Akceptacja',name:c,dept:'Ochrona',time:'08:45'}];
+  [{type:'Gość',subject:'Audyt jakości ISO 9001',dept:'Dział jakości',host:'Anna Kowalczyk',hostPhone:'500 000 301',company:'Norma-Audit Sp. z o.o.',email:'biuro@norma-audit.example',phone:'500 000 201',
+    from:t,to:t,persons:[{name:'Ewa Sobczak',phone:'500 000 201',card:'zielona 012'}],vehicle:'Nie',vtype:'—',plate:'',cargo:'',doc:'',areas:['Biuro','Produkcja'],it:'Tak',itList:'Laptop – 1 szt.',purpose:'Audyt procesów produkcji i dokumentacji',approvals:ap('Anna Kowalczyk / Dział jakości','Piotr Lis / HR','Kierownik zmiany'),status:'oczekuje'},
+   {type:'Usługa',subject:'Przegląd klimatyzacji hali produkcyjnej',dept:'Utrzymanie ruchu',host:'Brygadzista UR',hostPhone:'500 000 302',company:'Klimat-Serwis',email:'serwis@klimat-serwis.example',phone:'500 000 202',
+    from:t,to:D(6),persons:[{name:'Robert Kłos',phone:'500 000 203',card:'zielona 021'},{name:'Damian Wójcik',phone:'500 000 204',card:'zielona 022'}],vehicle:'Tak',vtype:'Dostawczy',plate:'RST 52K11',cargo:'',doc:'',areas:['Produkcja','Dach'],it:'Tak',itList:'Tablet diagnostyczny',purpose:'Przegląd i czyszczenie central klimatyzacyjnych, praca na dachu',approvals:ap('Tomasz Nowicki / Utrzymanie ruchu','Piotr Lis / HR','Kierownik zmiany'),status:'na zakładzie',inAt:at(7,5)},
+   {type:'Dostawa',subject:'Dostawa blachy stalowej',dept:'Magazyn',host:'Magazynier zmiany',hostPhone:'500 000 303',company:'Trans-Stal Logistyka',email:'awizacje@trans-stal.example',phone:'500 000 205',
+    from:t,to:t,persons:[{name:'Marian Bąk',phone:'500 000 206',card:''}],vehicle:'Tak',vtype:'Ciężarowy z naczepą',plate:'RZ 7781K, RZ 1123P',cargo:'Blacha stalowa – 24 t (12 palet)',doc:'WZ 1452/12/2026',areas:['Rampa','Magazyn'],it:'Nie',itList:'',purpose:'Rozładunek na rampie nr 2 – wózek widłowy magazynu',approvals:ap('Karol Zięba / Magazyn','Piotr Lis / HR','Kierownik zmiany'),status:'oczekuje'}]
+   .forEach(x=>S.aw.unshift(fin({id:uid(),...x,photos:[],src:'e-mail',sender:x.email,sample:true,created:Date.now()})));
+  const P=S.cfg.points;
+  importPatrols([{id:'demo1',guard:'Jan Nowak',scans:P.map((p,i)=>({point:p.name,tag:p.tag,time:at(6,10+i*6)}))},{id:'demo2',guard:'Jan Nowak',scans:P.slice(0,4).map((p,i)=>({tag:p.tag,time:at(9,5+i*7)})),events:[{type:'Zdarzenie',note:'Otwarte okno w hali – zamknięto',time:at(9,20),photo:true}]}],'RengerNFCpatrol (przykład)');
+  checkPlate('RZ7781K','RengerNFCpatrol (przykład)',{time:at(8,2),guard:'Jan Nowak'},1);checkPlate('KR 5521P','RengerNFCpatrol (przykład)',{time:at(8,40),guard:'Jan Nowak'},1);
+  S.ev.unshift({id:uid(),cat:'Trzeźwość',time:at(6,2),person:'Adam Mazur',dept:'Produkcja',reason:'Przy wejściu na zakład',device:'Alkomat AL-1',val:0,val2:'',unit:S.cfg.alcUnit,witness:'Jan Nowak',actions:'',by:'Jan Nowak',status:'zamknięte'},
+   {id:uid(),cat:'Zdarzenie na parkingu',time:at(7,40),place:'Parking P2',persons:'kierowca dostawy',plate:'RZ 7781K',desc:'Zarysowanie bramy przy cofaniu ciężarówki',actions:'Spisano oświadczenie, zdjęcia w RengerNFCpatrol',police:'nie',caseNo:'',loss:'',status:'otwarte',by:'Jan Nowak'});
+  S.notes.unshift({id:uid(),t:at(6,5),text:'Brama nr 2 zacina się przy zamykaniu – zgłoszone do utrzymania ruchu',cat:'Usterka',pin:true,rep:true,by:'Jan Nowak'});
+  if(!S.phones.length)S.phones.push({id:uid(),name:'Kierownik ochrony',role:'przykładowy kontakt',phone:'500 000 001',group:'Kierownictwo',note:''},{id:uid(),name:'Portiernia brama 2',role:'przykładowy kontakt',phone:'500 000 002',group:'Załoga',note:''});
+  logE('Wczytano dane przykładowe');save();render();toast('Wczytano dane przykładowe (oznaczone jako przykład)');
+}
+
+/* ---------- zdarzenia ---------- */
+const val=id=>($('#'+id)?.value||'').trim();
+document.addEventListener('click',async e=>{
+  const st=e.target.closest('[data-st]');if(st){settingsGroup=st.dataset.st;render();return}
+  const link=e.target.closest('a[href]');if(link&&/^(https?:|rtsp:|mailto:|tel:|sms:|\/\/)/i.test(link.getAttribute('href'))){e.preventDefault();toast('DEMO: połączenia zewnętrzne są wyłączone.');return}
+  const v=e.target.closest('[data-v]');if(v){if(v.dataset.setCamera)settingsGroup='ochrona';view=v.dataset.v;location.hash=view;render();scrollTo(0,0);return}
+  const f=e.target.closest('[data-f]');if(f){awF=f.dataset.f;render();return}
+  const ef=e.target.closest('[data-ef]');if(ef){evF=ef.dataset.ef;render();return}
+  const rm=e.target.closest('[data-rm]');if(rm){R_.mode=rm.dataset.rm;render();return}
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id,i=+b.dataset.i,k=b.dataset.k;
+  const A={
+   close,in:()=>{setStatus(id,'in');close()},out:()=>{setStatus(id,'out');close()},rej:()=>{setStatus(id,'rej');close()},
+   view:()=>awView(id),pview:()=>patView(id),new:awForm,imp:importModal,
+   chk:()=>{const x=S.aw.find(x=>x.id===id);x.needsCheck=false;logE('Sprawdzono awizację '+x.no);save();close();render()},
+   cards:()=>{const x=S.aw.find(x=>x.id===id);x.persons=prs(x).map(p=>({...p}));document.querySelectorAll('#md [data-card]').forEach(inp=>x.persons[+inp.dataset.card].card=inp.value.trim());fin(x);logE('Wydano karty: '+x.name+' – '+(x.pass||'—'));save();render();awView(id);toast('Zapisano numery kart')},
+   edit:()=>{ED=structuredClone(S.aw.find(x=>x.id===id));ED.persons=prs(ED);ED.approvals=ED.approvals?.length?ED.approvals:blankAw().approvals;ED.areas=ED.areas||[];ED.photos=ED.photos||[];close();view='kreator';location.hash=view;render()},
+   awprint:()=>{const x=S.aw.find(x=>x.id===id);printDoc(docHTML(x),'Awizacja '+x.no)},
+   photo:()=>{const x=S.aw.find(x=>x.id===id)||ED;const s=x?.photos?.[i];if(s)modal(`<h2>Zdjęcie</h2><img src="${s}" alt="Zdjęcie awizacji" style="width:100%;border-radius:10px"><div class="act">${id?`<button data-a="view" data-id="${esc(id)}">Wróć do awizacji</button>`:''}<button data-a="close">Zamknij</button></div>`,1)},
+   ednew:()=>{ED=blankAw();if(b.dataset.go){view='kreator';location.hash=view}render()},
+   edp:()=>{const P={Gość:{subject:'Wizyta',vehicle:'Nie',vtype:'—',areas:['Biuro'],purpose:'Spotkanie'},Usługa:{subject:'Usługa serwisowa',vehicle:'Tak',vtype:'Dostawczy',it:'Tak',areas:['Produkcja'],purpose:'Prace serwisowe'},Dostawa:{subject:'Dostawa materiału',vehicle:'Tak',vtype:'Ciężarowy z naczepą',areas:['Rampa','Magazyn'],purpose:'Rozładunek materiału na rampie'}}[b.dataset.p];Object.assign(ED,P,{type:b.dataset.p});render()},
+   edpadd:()=>{ED.persons.push({name:'',phone:'',card:''});render()},edpdel:()=>{ED.persons.splice(i,1);if(!ED.persons.length)ED.persons.push({name:'',phone:'',card:''});render()},
+   edphdel:()=>{ED.photos.splice(i,1);render()},
+   edsave:()=>{if(!ED.persons.some(p=>p.name.trim()))return toast('Wpisz co najmniej jedną osobę',1);const x=fin(structuredClone(ED));const k=S.aw.findIndex(y=>y.id===x.id);
+     if(k>=0){S.aw[k]=x;logE('Zmieniono awizację '+x.no)}else{Object.assign(x,{id:uid(),src:'kreator ('+who()+')',sender:'',status:'oczekuje',created:Date.now()});addAw(x,true)}
+     save();if(S.cfg.plateExport&&gOn())exportPlates().catch(()=>{});ED=blankAw();view='awizacje';location.hash=view;render();toast('Zapisano awizację '+x.no)},
+   edcopy:()=>copy(awText(ED)),
+   edmail:()=>{if(!ED.persons.some(p=>p.name.trim()))return toast('Wpisz co najmniej jedną osobę',1);const n=ED.persons.map(p=>p.name).filter(Boolean).join(', ');sendFlow(`${S.cfg.subject} – ${n}${ED.company?' – '+ED.company:''}`,awText(ED),null,S.cfg.awTo)},
+   edprint:()=>printDoc(docHTML(ED),'Awizacja'),
+   paste:()=>modal(`<h2>Wklej treść e-maila</h2><p class="note">Wklej wiadomość z awizacją (wzór w Ustawieniach). Kilka osób oddziel linią „---”.</p><textarea id="pt" rows="10"></textarea><div class="form" style="margin-top:10px"><label>Nadawca (e-mail)<input id="ps" type="email"></label></div><div class="act"><button data-a="close">Anuluj</button><button class="go" data-a="dopaste">Dodaj awizacje</button></div>`),
+   dopaste:()=>{const s=val('ps');let n=0;$('#pt').value.split(/\n\s*-{3,}\s*\n/).forEach(bl=>{const x=parseAw(bl,s,s?'e-mail':'wklejona');if(x){addAw(x,true);n++}});if(!n)return toast('Nie znaleziono pola „Imię i nazwisko:”',1);beep();close();render();toast('Dodano awizacji: '+n)},
+   pdel:()=>{S.patrols=S.patrols.filter(p=>p.id!==id);save();close();render()},
+   mail:()=>run(()=>fetchMail(true),'Sprawdzam pocztę'),drive:()=>run(()=>syncDrive(true),'Synchronizuję z Dyskiem'),gconn:()=>run(()=>token(true),'Łączę z Google'),
+   pexp:()=>run(async()=>{await exportPlates();toast('DEMO: zasymulowano wysłanie '+activePlates().length+' tablic do RengerNFCpatrol')},'Wysyłam listę'),
+   pcheck:()=>{const r=checkPlate(val('pcheck'),'ręcznie ('+who()+')');if(!r)return toast('Wpisz numer',1);if(r.ok)beep(1);render()},
+   psim:()=>{const pool=[...activePlates().map(a=>a.plate),'KR 5521P','WA 1234X'];checkPlate(pool[Math.floor(Math.random()*pool.length)],'RengerNFCpatrol (symulacja)',{guard:who()});render()},
+   addpt:()=>{const n=val('ptn');if(!n)return;S.cfg.points.push({name:n,tag:val('ptt').toUpperCase()});save();render()},
+   delpt:()=>{S.cfg.points.splice(i,1);save();render()},
+   ladd:()=>{let s=val('ln_'+k);if(!s)return;if(['senders','reportTo','awTo'].includes(k)){s=s.toLowerCase();if(!/^\S+@\S+\.\S+$/.test(s))return toast('Podaj poprawny e-mail',1)}if(!S.cfg[k].includes(s))S.cfg[k].push(s);save();render()},
+   ldel:()=>{S.cfg[k].splice(i,1);save();render()},
+   camadd:()=>{S.cfg.cams.push({id:uid(),name:val('cm_n')||'Kamera DEMO',place:val('cm_p'),type:'symulacja'});save();render();toast('Dodano kamerę demonstracyjną')},
+   camdel:()=>{S.cfg.cams.splice(i,1);save();render()},
+   camfull:()=>{const c=S.cfg.cams.find(c=>c.id===id);modal(`<h2>${esc(c.name)}</h2><div class="cam-placeholder"><div><b>DEMO · SYMULACJA</b>${esc(c.place||'Przykładowy podgląd')}</div></div><div class="act"><button data-a="close">Zamknij</button></div>`)},
+   alc:alcForm,evnew:()=>{if(!S.cfg.cats.length)return toast('Dodaj kategorie w Ustawieniach',1);evForm()},evview:()=>evView(id),
+   evdel:()=>{S.ev=S.ev.filter(x=>x.id!==id);save();close();render()},
+   evclose:()=>{const x=S.ev.find(x=>x.id===id);x.status='zamknięte';logE('Zamknięto sprawę: '+x.cat);save();close();render()},
+   evcsv:()=>{const L=S.ev.filter(e=>evF==='all'||e.cat===evF);copy(['Data;Rodzaj;Opis;Nr rej;Policja;Status;Wpisał',...L.map(e=>[dt(e.time),e.cat,evSummary(e),e.plate||'',e.police||'',e.status||'',e.by].map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';'))].join('\n'))},
+   nadd:()=>{const t=val('nt');if(!t)return toast('Wpisz treść notatki',1);S.notes.unshift({id:uid(),t:Date.now(),text:t,cat:$('#ncat').value,pin:$('#npin').checked,rep:$('#nrep').checked,by:who()});logE('Notatka: '+t.slice(0,60));save();render()},
+   npin:()=>{const n=S.notes.find(x=>x.id===id);n.pin=!n.pin;save();render()},ndel:()=>{S.notes=S.notes.filter(x=>x.id!==id);save();render()},
+   madd:()=>addMel(),msend:()=>{const m=addMel();if(m)sendFlow(`${m.type} – ${S.cfg.site||'obiekt'} – ${dt(m.t)}`,m.text+'\n\n'+who()+(S.cfg.signature?'\n'+S.cfg.signature:''),()=>{m.sent='DEMO: symulacja e-mail'})},
+   mdrive:()=>{const m=addMel();if(m)run(async()=>{await token(true);await dUpload(await dSub('meldunki'),`meldunek_${dStr(m.t)}_${m.id}.json`,{app:'Renger Ochrona Patrol',typ:'meldunek',obiekt:S.cfg.site,...m});m.sent='DEMO: symulacja Renger Manager';save();toast('DEMO: zasymulowano wysyłkę do Renger Manager')},'Wysyłam meldunek')},
+   mcopy:()=>{const m=S.mel.find(x=>x.id===id);copy(`${m.type} (${m.state}) – ${dt(m.t)}\n${m.text}\n${m.by}`)},mdel:()=>{S.mel=S.mel.filter(x=>x.id!==id);save();render()},
+   rtxt:()=>copy(reportTxt()),rjson:()=>copy(JSON.stringify(reportJSON(),null,1)),
+   rmail:()=>sendFlow(rTitle()+(S.cfg.site?' – '+S.cfg.site:''),reportTxt(),()=>S.reports.unshift({t:Date.now(),title:rTitle(),via:'DEMO: symulacja e-mail'})),
+   rdrive:()=>run(async()=>{const j=reportJSON();await token(true);await dUpload(await dSub('raporty'),`raport_${R_.mode==='zmiana'?R_.date+'_'+R_.type:R_.from+'_'+R_.to}_${Date.now()}.json`,j);S.reports.unshift({t:Date.now(),title:rTitle(),via:'DEMO: symulacja Renger Manager'});save();toast('DEMO: zasymulowano zapis raportu w Renger Manager')},'Wysyłam raport'),
+   print:()=>{try{const w=window.open('','_blank');w.document.write('<pre style="font:14px monospace;white-space:pre-wrap" >DEMO — DANE FIKCYJNE\n\n'+esc(reportTxt())+'</pre>');w.document.close();w.print()}catch(x){toast('Drukowanie niedostępne w podglądzie – użyj „Kopiuj tekst”',1)}},
+   phnew:()=>phForm(),phedit:()=>phForm(id),phdel:()=>{S.phones=S.phones.filter(p=>p.id!==id);save();close();render()},
+   demomail:()=>{close();run(fetchMail,'DEMO')},
+   resetdemo:()=>{if(confirm('Przywrócić wyłącznie fikcyjne dane Renger DEMO?')){localStorage.removeItem(KEY);location.reload()}},
+   cptpl:()=>copy(TPL()),demo:()=>{toast('Użyj przycisku Reset demo, aby odtworzyć próbki')},backup:()=>copy(JSON.stringify(S)),
+   restore:()=>modal(`<h2>Przywróć kopię</h2><textarea id="rs" rows="10" placeholder="Wklej kopię zapasową (JSON)"></textarea><div class="act"><button data-a="close">Anuluj</button><button class="go" data-a="dorestore">Przywróć</button></div>`),
+   dorestore:()=>{try{const d=JSON.parse($('#rs').value);S={...structuredClone(DEF),...d,cfg:{...DEF_CFG,...d.cfg,mods:{...DEF_CFG.mods,...(d.cfg?.mods||{})}}};save();close();render();toast('Przywrócono')}catch(x){toast('Niepoprawna kopia',1)}},
+   wipe:()=>modal(`<h2>Wyczyścić dane?</h2><p>Usunie awizacje, patrole, odczyty tablic, ewidencje, notatki, meldunki i dziennik z tego komputera. Ustawienia i książka telefoniczna zostają.</p><div class="act"><button data-a="close">Anuluj</button><button class="red" data-a="dowipe">Tak, wyczyść</button></div>`),
+   dowipe:()=>{Object.assign(S,{aw:[],patrols:[],plates:[],ev:[],notes:[],mel:[],log:[],reports:[]});S.cfg.processed=[];S.cfg.driveFiles=[];lastPlate=null;save();close();render()}
+  };
+  if(A[a])A[a]();
+});
+function addMel(){const t=val('mtext');if(!t){toast('Wpisz treść meldunku',1);return null}const m={id:uid(),t:Date.now(),type:$('#mtype').value,state:$('#mstate').value,text:t,by:who(),sent:''};S.mel.unshift(m);logE('Meldunek: '+m.type);save();render();toast('Zapisano meldunek');return m}
+document.addEventListener('submit',e=>{const f=e.target;e.preventDefault();const d=Object.fromEntries(new FormData(f));
+  if(f.id==='awf'){addAw({id:uid(),...d,plate:(d.plate||'').toUpperCase(),to:d.to<d.from?d.from:d.to,src:'ręczna ('+who()+')',sender:'',status:'oczekuje',created:Date.now()},true);if(S.cfg.plateExport&&gOn())exportPlates().catch(()=>{})}
+  if(f.id==='alcf'){const x={id:uid(),cat:'Trzeźwość',...d,time:new Date(d.time).getTime()||Date.now(),val:+d.val||0,val2:d.val2??'',unit:S.cfg.alcUnit,by:who(),status:'zamknięte'};const v=alcVerdict(x);S.ev.unshift(x);logE(`Badanie trzeźwości: ${x.person} – ${x.val} ${x.unit} (${v.t})`,v.c==='r'?'alarm':'info');if(v.c==='r'){beep(3,1);toast(x.person+': '+v.t,1)}}
+  if(f.id==='evf'){const x={id:uid(),...d,plate:(d.plate||'').toUpperCase(),time:new Date(d.time).getTime()||Date.now(),by:who()};S.ev.unshift(x);logE(`Ewidencja [${x.cat}]: ${x.desc.slice(0,60)}`,'warn')}
+  if(f.id==='phf'){const id=f.dataset.id;if(id)Object.assign(S.phones.find(p=>p.id===id),d);else S.phones.push({id:uid(),...d});S.phones.sort((a,b)=>a.name.localeCompare(b.name,'pl'))}
+  save();close();render();toast('Zapisano');
+});
+document.addEventListener('input',e=>{const t=e.target;
+  if(t.dataset.e||t.dataset.ep||t.dataset.eap||t.dataset.ea){
+    if(t.dataset.e)ED[t.dataset.e]=t.value;
+    if(t.dataset.ep){const [i,f]=t.dataset.ep.split(':');ED.persons[+i][f]=t.value}
+    if(t.dataset.eap){const [i,f]=t.dataset.eap.split(':');ED.approvals[+i][f]=t.value}
+    if(t.dataset.ea){const v=t.dataset.ea;ED.areas=t.checked?[...new Set([...ED.areas,v])]:ED.areas.filter(x=>x!==v)}
+    const pv=$('#edprev');if(pv)pv.innerHTML=docHTML(ED);return}if(t.id==='awq'||t.id==='phq'){if(t.id==='awq')awQ=t.value;else phQ=t.value;const p=t.selectionStart;render();const q=$('#'+t.id);q.focus();q.setSelectionRange(p,p)}if(t.id==='r_uwagi')R_.uwagi=t.value});
+document.addEventListener('change',async e=>{const el=e.target;
+  if(el.dataset.c){const k=el.dataset.c;if(k==='accent')S.cfg.accentSet=true;let v=el.type==='checkbox'?el.checked:el.value;if(el.type==='number'||k==='font')v=+v;S.cfg[k]=v;save();applyLook();if(k==='interval')startAuto();toast('Zapisano ustawienie');if(el.tagName==='SELECT'||el.type==='checkbox')render();return}
+  if(el.dataset.m){S.cfg.mods[el.dataset.m]=el.checked;save();nav();toast('Zapisano');return}
+  if(el.id==='mtype'){$('#mtext').value=melTpl(el.value);return}
+  if(['r_date','r_type','r_from','r_to'].includes(el.id)){R_[el.id.slice(2)]=el.value;render();return}
+  if(el.id==='edph'){for(const f of el.files){if(ED.photos.length>=6)break;ED.photos.push(await shrink(await fileURL(f)))}render();return}
+  if(el.id==='awfile'){const out=$('#imp'),fails=[];for(const f of el.files){const line=document.createElement('div');line.textContent=f.name+' – start';out.prepend(line);
+      try{const r=await readAwFile(f,'','plik',m=>line.textContent=f.name+' – '+m);if(r.fail){fails.push(r);line.textContent=f.name+' – nie rozpoznano pól'}else line.textContent=`${f.name} – dodano ${r.no}: ${r.name}`}
+      catch(x){line.textContent=f.name+' – błąd: '+(x.message||x)}}
+    beep();render();
+    if(fails.length){ED=blankAw();ED.photos=fails.map(x=>x.thumb).filter(Boolean).slice(0,6);ED.purpose=fails[0].text.slice(0,1500);close();view='kreator';location.hash=view;render();toast('Nie rozpoznano wszystkich pól – uzupełnij awizację w kreatorze',1)}
+    return}
+  if(el.id==='pf'){let n=0;for(const file of el.files){const t=await file.text();try{n+=importPatrols(/\.(csv|txt)$/i.test(file.name)?parseCSV(t):JSON.parse(t),'plik: '+file.name)}catch(x){toast('Nie udało się odczytać '+file.name,1)}}render();toast('Wczytano patroli: '+n)}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.id==='pcheck')$('[data-a=pcheck]').click()});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(V[h]&&h!==view){view=h;render()}});
+setInterval(()=>{$('#clock').textContent=new Date().toLocaleTimeString('pl-PL')},1000);
+{const c=curShift();R_={mode:'zmiana',date:c.date,type:c.type,from:today(),to:today(),uwagi:''}}
+if(!localStorage.getItem(KEY)){demo()}else{applyLook();render()}startAuto();
+}
+</script>
+</body>
+</html>
