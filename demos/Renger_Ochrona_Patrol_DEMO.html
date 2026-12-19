@@ -216,7 +216,7 @@ let settingsGroup='ogolne';
 
 function toast(t,bad){const e=$('#toast');e.textContent=t;e.className=bad?'r':'';e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',4000)}
 function logE(text,kind='info'){S.log.unshift({t:Date.now(),text,kind});S.log=S.log.slice(0,5000);save()}
-let AC;function beep(n=2,hi){if(!S.cfg.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();for(let i=0;i<n;i++){const o=AC.createOscillator(),g=AC.createGain(),d=i*.2;o.frequency.value=hi?(i%2?600:440):(i%2?1320:880);o.type=hi?'square':'sine';o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.15,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d+.18);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.19)}}catch(e){}}
+let AC;function beep(n=2,hi){if(!S.cfg.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended'||AC.state==='interrupted')AC.resume().catch(()=>{});for(let i=0;i<n;i++){const o=AC.createOscillator(),g=AC.createGain(),d=i*.2;o.frequency.value=hi?(i%2?600:440):(i%2?1320:880);o.type=hi?'square':'sine';o.connect(g);g.connect(AC.destination);g.gain.setValueAtTime(.15,AC.currentTime+d);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d+.18);o.start(AC.currentTime+d);o.stop(AC.currentTime+d+.19)}}catch(e){}}
 function copy(t){try{navigator.clipboard.writeText(t).then(()=>toast('Skopiowano do schowka'),()=>toast('Nie udało się skopiować',1))}catch(e){toast('Nie udało się skopiować',1)}}
 function applyLook(){document.documentElement.style.setProperty('--neo',S.cfg.accent);document.body.style.fontSize=S.cfg.font+'px';$('#sitename').textContent=S.cfg.site||'współpracuje z RengerNFCpatrol i Renger Manager';$('#who').textContent='Na zmianie: '+who()}
 
@@ -394,7 +394,7 @@ const gOn=()=>false;
 async function token(){toast('DEMO: połączenie z Google jest symulowane.');return 'demo'}
 async function fetchMail(){
  const d=today(), x=fin({...blankAw(),id:uid(),no:'DEMO-'+Date.now().toString().slice(-6),type:'Gość',subject:'Przykładowa awizacja z poczty',dept:'Biuro',company:'Firma demonstracyjna',email:'awizacje@demo.example',persons:[{name:'Gość demonstracyjny',phone:'',card:'D-001'}],from:d,to:d,status:'oczekuje',src:'Symulacja Gmail',sample:true,created:Date.now()});
- addAw(x,true);toast('DEMO: pobrano 1 fikcyjną awizację (bez połączenia z Gmail)');return 1
+ addAw(x,true);beep();toast('DEMO: pobrano 1 fikcyjną awizację (bez połączenia z Gmail)');return 1
 }
 function simPatrol(){
  if(!S.cfg.points.length)return toast('Dodaj punkt kontrolny, aby rozpocząć symulację',1);
