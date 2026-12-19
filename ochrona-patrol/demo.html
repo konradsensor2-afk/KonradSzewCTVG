@@ -132,6 +132,18 @@ details{margin-top:10px}
 #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0a2a06;border:1px solid var(--neo);color:var(--neo);padding:10px 16px;border-radius:12px;z-index:60;display:none;max-width:92vw}
 #toast.r{background:#2a0610;border-color:var(--red);color:#fff}
 </style>
+<style>
+#lic{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;padding:16px;background:radial-gradient(900px 500px at 50% 20%,#123a26,transparent 70%),var(--bg)}
+#lic form{background:var(--p);border:1px solid var(--ln);border-radius:18px;padding:26px;width:min(460px,100%);display:grid;gap:12px}
+#lic h1{font-size:26px}#lic input{font:600 17px ui-monospace,monospace;text-align:center;text-transform:uppercase;letter-spacing:.04em}
+#licMsg{color:var(--red);font-weight:600;min-height:1.2em;margin:0}
+</style>
+<div id="lic" role="dialog" aria-modal="true" aria-labelledby="licH"><form id="licForm"><div class="lg">R</div><h1 id="licH">Aktywacja licencji</h1>
+ <p class="note" style="margin:0">Renger Ochrona Patrol – wpisz klucz <b>CD KEY</b>, który dostałeś e-mailem po zakupie.</p>
+ <input id="licKey" required minlength="8" maxlength="160" autocomplete="off" spellcheck="false" placeholder="XXXXXXXX-XXXXXXXX-XXXXXXXX-XXXXXXXX" aria-label="Klucz licencji CD KEY">
+ <button class="go" type="submit">Aktywuj</button><p id="licMsg" role="status"></p>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn sm" href="https://konradszewcctvg.org/sklep.html#renger-ochrona-patrol" target="_blank" rel="noopener">Kup / zapytaj o licencję</a><a class="btn sm" href="https://konradszewcctvg.org/ochrona-patrol/demo.html" target="_blank" rel="noopener">Zobacz DEMO</a><a class="btn sm" href="tel:+48731263588">☎ 731 263 588</a></div>
+ <p class="note" style="margin:0">Dane z poprzedniej pracy zostają na tym komputerze i wrócą po aktywacji.</p></form></div>
 <div id="ov"><div id="md"></div></div>
 <div id="toast"></div>
 
@@ -421,8 +433,8 @@ async function syncDrive(interactive){
 }
 function setSync(){const on=gOn()||mgrOn();$('#sdot').className='dot'+(on?' on':'');$('#stxt').textContent=(mgrOn()?'Manager: połączono'+(S.cfg.lastMgr?' '+hm(S.cfg.lastMgr):''):'Manager: niepołączony')+' · '+(gOn()?'Google: połączone':'Google: niepołączone')}
 let mT=null,busy=false;
-function startAuto(){clearInterval(mT);mT=setInterval(async()=>{if(!S.cfg.auto||busy||!gOn())return;busy=true;try{if(await fetchMail(false))render()}catch(e){}busy=false},Math.max(10,S.cfg.interval)*1000)}
-setInterval(async()=>{if(!S.cfg.auto||!gOn())return;try{if(await syncDrive(false))render()}catch(e){}},90000);
+function startAuto(){clearInterval(mT);mT=setInterval(async()=>{if(!licOK||!S.cfg.auto||busy||!gOn())return;busy=true;try{if(await fetchMail(false))render()}catch(e){}busy=false},Math.max(10,S.cfg.interval)*1000)}
+setInterval(async()=>{if(!licOK||!S.cfg.auto||!gOn())return;try{if(await syncDrive(false))render()}catch(e){}},90000);
 let lastRemind=0;
 setInterval(()=>{const h=+S.cfg.patrolRemind;if(!h||!S.cfg.mods.patrole)return;const last=S.patrols[0]?.end||0;if(Date.now()-last>h*36e5&&Date.now()-lastRemind>36e5){lastRemind=Date.now();beep(3);toast(`Przypomnienie: brak patrolu od ponad ${h} h`,1);logE('Przypomnienie o patrolu','warn')}},60000);
 async function run(fn,msg){try{toast(msg+'…');const r=await fn();render();return r}catch(e){toast(String(e.message||e),1)}}
@@ -500,7 +512,32 @@ async function sendEvMgr(e){const id=crypto.randomUUID(),hi=e.police==='tak'||/k
     description:evSummary(e)+(e.actions?' · Działania: '+e.actions:''),occurred_at:new Date(e.time).toISOString(),payload:{zrodlo:'Renger Ochrona Patrol',...e}});
   S.cfg.mgrSeen.push('i:'+id);e.mgr=via;save();return via}
 const awToMgr=a=>mgrPushAw(a).then(()=>'Renger Manager (Awizacje)');
-setInterval(async()=>{if(!S.cfg.mgrAuto||!mgrReady()||busy)return;busy=true;try{if(await mgrSync())render()}catch(e){}busy=false},Math.max(15,+S.cfg.interval||15)*1000);
+setInterval(async()=>{if(!licOK||!S.cfg.mgrAuto||!mgrReady()||busy)return;busy=true;try{if(await mgrSync())render()}catch(e){}busy=false},Math.max(15,+S.cfg.interval||15)*1000);
+
+/* ---------- licencja CD KEY – generator licencji CCTVG (program: renger-ochrona) ---------- */
+const LIC_API='https://kssagkxicloqifejauvf.supabase.co/functions/v1/validate-license',LIC_PRODUCT='renger-ochrona',LIC_GRACE=72*3600e3,LIC_KEY='renger_ochrona_lic';
+let licOK=DEMO;
+function devId(){let d;try{d=localStorage.getItem('renger_ochrona_dev')}catch(e){}if(!d||d.length<32){d=[...crypto.getRandomValues(new Uint8Array(20))].map(b=>b.toString(16).padStart(2,'0')).join('');try{localStorage.setItem('renger_ochrona_dev',d)}catch(e){}}return d}
+const getLic=()=>{try{return JSON.parse(localStorage.getItem(LIC_KEY)||'null')}catch(e){return null}};
+const setLic=v=>{try{v?localStorage.setItem(LIC_KEY,JSON.stringify(v)):localStorage.removeItem(LIC_KEY)}catch(e){}};
+async function checkLic(key){const r=await fetch(LIC_API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({license_key:key.trim().toUpperCase(),product_code:LIC_PRODUCT,device_id:devId(),device_name:('Ochrona Patrol · '+(S.cfg.site||who())).slice(0,120)})});
+  let d={};try{d=await r.json()}catch(e){}if(r.status>=500||!('valid' in d))throw 'server';return d}
+function showLic(msg){licOK=false;$('#lic').style.display='flex';$('#licMsg').textContent=msg||'';setTimeout(()=>$('#licKey').focus(),50)}
+function hideLic(){licOK=true;$('#lic').style.display='none'}
+async function licGate(){
+  if(DEMO){hideLic();return true}
+  const L=getLic();if(!L?.key){showLic('');return false}
+  try{const d=await checkLic(L.key);if(d.valid){setLic({key:L.key,exp:d.expires_at||null,ok:Date.now()});hideLic();return true}
+    setLic(null);showLic(d.message||'Licencja wygasła lub została wyłączona.');logE('Licencja nieaktywna: '+(d.message||''),'alarm');return false}
+  catch(e){if(Date.now()-(L.ok||0)<LIC_GRACE){hideLic();return true}showLic('Brak połączenia z serwerem licencji od ponad 72 godzin. Połącz się z internetem.');return false}}
+$('#licForm').addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();const k=$('#licKey').value.trim().toUpperCase();$('#licMsg').textContent='Sprawdzanie klucza…';
+  try{const d=await checkLic(k);if(!d.valid){$('#licMsg').textContent=d.message||'Klucz nieprawidłowy.';return}
+    setLic({key:k,exp:d.expires_at||null,ok:Date.now()});$('#licKey').value='';hideLic();logE('Aktywowano licencję ••••'+k.slice(-4));render();toast('Licencja aktywna')}
+  catch(x){$('#licMsg').textContent='Brak połączenia z serwerem licencji. Sprawdź internet i spróbuj ponownie.'}},true);
+function licBox(){if(DEMO)return '<div class="box"><h3>Licencja</h3><p class="note">Wersja DEMO – działa bez licencji, z danymi przykładowymi.</p></div>';const L=getLic();
+  return `<div class="box"><h3>Licencja</h3>${L?`<div class="row"><div class="t"><b>Klucz ••••${esc(L.key.slice(-4))}</b><small>${L.exp?'ważna do '+plD(dStr(L.exp)):'bezterminowa'} · sprawdzono ${dt(L.ok)}</small></div><span class="tag g">aktywna</span></div>`:'<div class="empty">Brak licencji</div>'}
+   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button data-a="licchk">Sprawdź teraz</button><button data-a="licchg">Zmień klucz</button><a class="btn" href="https://konradszewcctvg.org/sklep.html#renger-ochrona-patrol" target="_blank" rel="noopener">Przedłuż licencję</a></div>
+   <p class="note">Jeden klucz działa na 2 komputerach. Program sprawdza licencję co 30 minut; bez internetu działa do 72 godzin.</p></div>`}
 
 /* ---------- raport zmiany ---------- */
 function rWin(){if(R_.mode==='zmiana')return shiftWin(R_.date,R_.type);return [new Date(R_.from+'T00:00').getTime(),new Date(R_.to+'T23:59:59').getTime()+1000]}
@@ -711,6 +748,7 @@ ustawienia(){
   <div class="box"><h3>Patrole</h3>${inp('gap','Przerwa dzieląca patrole z pliku CSV (min)','number','min="5"')}<div style="height:10px"></div>${inp('patrolRemind','Przypomnienie, gdy brak patrolu przez (godz., 0 = wyłączone)','number','min="0" step="0.5"')}<p class="note">Punkty kontrolne ustawisz w zakładce Patrole.</p></div>
   <div class="box"><h3>Wygląd</h3><div class="form"><label>Kolor akcentu<select data-c="accent">${[['#5fe08f','Zieleń Renger'],['#39ff14','Neonowa zieleń'],['#3ce8ff','Cyjan'],['#ffc83c','Bursztyn'],['#ff4fd8','Róż']].map(([v,l])=>`<option value="${v}" ${c.accent===v?'selected':''}>${l}</option>`).join('')}</select></label>
    <label class="ck full"><input type="checkbox" data-c="btn3d" ${c.btn3d?'checked':''}> Przyciski 3D</label><label>Wielkość tekstu<select data-c="font">${[[15,'Mała'],[16,'Normalna'],[18,'Duża'],[20,'Bardzo duża']].map(([v,l])=>`<option value="${v}" ${+c.font===v?'selected':''}>${l}</option>`).join('')}</select></label>${inp('logDays','Przechowuj dziennik przez (dni)','number','min="7"')}</div></div>
+  ${licBox()}
   <div class="box"><h3>Logowanie</h3><p class="note">Logowanie jest na razie wyłączone. Program otwiera się od razu, a raporty podpisuje „Pracownik na zmianie”. Konta wrócą razem z Renger Manager.</p></div>
   <div class="box"><h3>Wzór e-maila awizacji</h3><p class="note">Temat: „${esc(c.subject)} – nazwisko”. Kilka osób w jednym e-mailu oddziel linią „---”.</p><pre>${esc(TPL())}</pre><button data-a="cptpl">Kopiuj wzór</button></div>
   <div class="box"><h3>Dane programu</h3><div style="display:flex;gap:8px;flex-wrap:wrap"><button data-a="demo">Wczytaj dane przykładowe</button><button data-a="backup">Kopiuj kopię zapasową</button><button data-a="restore">Przywróć kopię</button><button class="red" data-a="wipe">Wyczyść dane</button></div></div>
@@ -857,6 +895,7 @@ document.addEventListener('click',async e=>{
    rdrive:()=>run(async()=>{const via=await mgrReport(R_.mode==='zmiana'?'Raport zmiany '+R_.type:'Raport okresowy',rTitle(),reportTxt(),{raport:reportJSON()});S.reports.unshift({t:Date.now(),title:rTitle(),via});save();toast('Raport wysłany do '+via)},'Wysyłam raport'),
    print:()=>{try{const w=window.open('','_blank');w.document.write('<pre style="font:14px monospace;white-space:pre-wrap">'+esc(reportTxt())+'</pre>');w.document.close();w.print()}catch(x){toast('Drukowanie niedostępne w podglądzie – użyj „Kopiuj tekst”',1)}},
    phnew:()=>phForm(),phedit:()=>phForm(id),phdel:()=>{S.phones=S.phones.filter(p=>p.id!==id);save();close();render()},
+   licchk:()=>licGate().then(ok=>{render();toast(ok?'Licencja aktywna':'Licencja nieaktywna',!ok)}),licchg:()=>{setLic(null);showLic('Wpisz nowy klucz.')},
    cptpl:()=>copy(TPL()),demo,backup:()=>copy(JSON.stringify(S)),
    restore:()=>modal(`<h2>Przywróć kopię</h2><textarea id="rs" rows="10" placeholder="Wklej kopię zapasową (JSON)"></textarea><div class="act"><button data-a="close">Anuluj</button><button class="go" data-a="dorestore">Przywróć</button></div>`),
    dorestore:()=>{try{const d=JSON.parse($('#rs').value);S={...structuredClone(DEF),...d,cfg:{...DEF_CFG,...d.cfg,mods:{...DEF_CFG.mods,...(d.cfg?.mods||{})}}};save();close();render();toast('Przywrócono')}catch(x){toast('Niepoprawna kopia',1)}},
@@ -900,6 +939,7 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(V[h]&&h!==v
 setInterval(()=>{$('#clock').textContent=new Date().toLocaleTimeString('pl-PL')},1000);
 {const c=curShift();R_={mode:'zmiana',date:c.date,type:c.type,from:today(),to:today(),uwagi:''}}
 applyLook();render();startAuto();
+{const L=getLic();if(!DEMO&&!(L?.key&&Date.now()-(L.ok||0)<LIC_GRACE))showLic('');else licOK=true;licGate();setInterval(licGate,30*60e3);document.addEventListener('visibilitychange',()=>{const L=getLic();if(document.visibilityState==='visible'&&L&&Date.now()-(L.ok||0)>15*60e3)licGate()})}
 if(S.cfg.mgrUse&&!DEMO)mgrInit().then(ok=>{if(ok)render()}).catch(()=>{});
 if(DEMO){$('#top').insertAdjacentHTML('afterbegin','<div style="background:#14301f;color:var(--neo);text-align:center;font-size:13px;padding:6px 10px">🎬 <b>WERSJA DEMO</b> – dane przykładowe, połączenia z pocztą, Dyskiem i Managerem wyłączone. <a href="https://konradszewcctvg.org/sklep.html#renger-ochrona-patrol" target="_blank" rel="noopener" style="color:#fff">Zapytaj o pełną wersję →</a></div>');if(!S.aw.length&&!S.patrols.length){S.cfg.site=S.cfg.site||'Zakład produkcyjny (demo)';S.cfg.guard=S.cfg.guard||'Jan Nowak';demo()}}
 }
