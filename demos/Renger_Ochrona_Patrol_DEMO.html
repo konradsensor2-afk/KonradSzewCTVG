@@ -114,6 +114,43 @@ pre{background:#06100a;border:1px solid var(--ln);border-radius:10px;padding:12p
 .sos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
 .sos a{display:block;background:#2a0610;border:1px solid #5a1a26;border-radius:12px;padding:10px;color:var(--ink);text-decoration:none}.sos b{font-family:Inter;font-size:24px;color:var(--red);display:block}
 </style>
+<style>
+/* Compact work-area layout and clear raised action buttons. */
+#main{padding:12px 16px 30px}
+#main .hd{gap:8px;margin-bottom:10px;align-items:center}
+#main .hd h2{font-size:clamp(20px,3vw,26px)}
+#main .grid{gap:10px;align-items:start}
+#main .box{padding:12px;border-radius:12px}
+#main .box h3{margin:0 0 7px;font-size:16px}
+#main .st{padding:10px 12px;border-radius:11px;min-height:0}
+#main .st b{font-size:27px;margin:2px 0}
+#main .st span{font-size:11px;letter-spacing:0}
+#main .row{padding:7px 0;gap:7px}
+#main .empty{padding:8px 0;text-align:left;font-size:13px}
+#main .form{gap:8px}
+#main .form label{gap:3px}
+#main .form :is(input,textarea,select){padding:8px 10px}
+#main .box .note{margin:7px 0}
+#main .sec{margin:10px 0 5px}
+#main .ck{padding:3px 0}
+#main .phone{padding:10px 9px;border-radius:25px;width:min(330px,100%)}
+#main .phone .scr{min-height:0;padding:11px;gap:8px;border-radius:17px}
+#main .plate{font-size:26px}
+#main .verd{font-size:17px;padding:8px}
+#main .set-tabs{gap:6px;margin:0 0 10px}
+#main .set-tabs button{min-height:42px}
+#main .cam-placeholder{height:114px}
+#main .feed div{padding:4px 0}
+#main .quickbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:7px;margin:0 0 11px}
+#main .quickbar button{font-size:13px;min-height:42px;padding:7px 9px;justify-content:center;text-align:center;border-color:var(--neoD)}
+#main .quickbar button:hover{border-color:var(--neo);color:var(--neo)}
+#main .quickbar .go:hover{color:#04170c}
+button,.btn{background:linear-gradient(180deg,var(--p2),var(--p));box-shadow:0 2px 0 #02060388;transition:box-shadow .12s,transform .12s,border-color .12s}
+button.go,.btn.go{background:linear-gradient(180deg,var(--neo),color-mix(in srgb,var(--neo) 85%,#245735));box-shadow:0 2px 0 #143c26}
+button:active,.btn:active{transform:translateY(1px);box-shadow:none}
+@media(min-width:850px){#main .dashboard-panels,#main .settings-grid{display:block;columns:2;column-gap:10px}#main .dashboard-panels>.box,#main .settings-grid>.box{break-inside:avoid;margin:0 0 10px}}
+@media(max-width:600px){#main{padding:10px 10px 26px}#main .quickbar{grid-template-columns:repeat(2,minmax(0,1fr))}#main .stats{grid-template-columns:repeat(2,minmax(0,1fr))}#main .st b{font-size:23px}#main .box{padding:10px}.demo-info{gap:6px;padding:8px 10px}#top .in{padding:8px 10px;gap:8px}}
+</style>
 <main id="main"></main>
 
 <style>
@@ -429,7 +466,15 @@ const V={
 pulpit(){
   const t=today(),wait=S.aw.filter(a=>a.status==='oczekuje'&&activeToday(a)),pt=S.patrols.filter(p=>isToday(p.start)),c=curShift();
   const avg=pt.length?Math.round(pt.reduce((s,p)=>s+summ(p).pct,0)/pt.length):0,bad=S.plates.filter(p=>!p.ok&&isToday(p.time)),evT=S.ev.filter(e=>isToday(e.time)),pin=S.notes.filter(n=>n.pin);
-  return `<div class="hd"><h2>Zmiana ${c.type} · ${plD(c.date)}</h2><div class="sp"><button class="go" data-a="mail">✉ Symuluj pocztę</button><button data-a="drive">⟳ Symuluj synchronizację</button><button data-v="raporty">Raport zmiany</button></div></div>
+  return `<div class="hd"><h2>Zmiana ${c.type} · ${plD(c.date)}</h2><div class="sp"><button class="go" data-a="mail">✉ Symuluj pocztę</button><button data-v="ustawienia">Ustawienia</button></div></div>
+  <div class="quickbar" aria-label="Szybkie działania">
+   ${on('kreator')?'<button class="go" data-a="new">+ Nowa awizacja</button>':''}
+   ${on('tablice')?'<button data-v="tablice">Sprawdź tablicę</button>':''}
+   ${on('patrole')?'<button data-a="drive">Odczyt NFC (demo)</button>':''}
+   ${on('ewidencje')?'<button data-a="evnew">+ Nowe zdarzenie</button>':''}
+   ${on('meldunki')?'<button data-v="meldunki">Meldunek zmiany</button>':''}
+   ${on('raporty')?'<button data-v="raporty">Raport zmiany</button>':''}
+  </div>
   <div class="grid stats">
    <div class="st"><b>${inside().length}</b><span>osób na zakładzie</span></div>
    <div class="st"><b>${wait.length}</b><span>awizacji oczekuje dziś</span></div>
@@ -437,7 +482,7 @@ pulpit(){
    <div class="st"><b>${pt.length}</b><span>patroli dziś · śr. ${avg}%</span><div class="bar" style="margin-top:8px"><i style="width:${avg}%"></i></div></div>
    <div class="st"><b>${evT.length}</b><span>wpisów w ewidencjach dziś</span></div>
   </div>
-  <div class="grid two" style="margin-top:14px">
+  <div class="grid two dashboard-panels" style="margin-top:10px">
    ${pin.length?`<div class="box"><h3>Przypięte notatki</h3>${pin.map(n=>`<div class="row"><div class="t">${esc(n.text)}<small>${dt(n.t)} · ${esc(n.cat)}</small></div></div>`).join('')}</div>`:''}
    <div class="box"><h3>Oczekujące na wejście</h3>${wait.slice(0,8).map(a=>awRow(a,1)).join('')||'<div class="empty">Brak oczekujących awizacji na dziś</div>'}</div>
    <div class="box"><h3>Ostatnie odczyty tablic</h3>${S.plates.slice(0,6).map(plateRow).join('')||'<div class="empty">Brak odczytów z RengerNFCpatrol</div>'}</div>
@@ -484,7 +529,7 @@ zaklad(){
 },
 tablice(){
   const p=lastPlate||S.plates[0],a=p&&S.aw.find(x=>x.id===p.awId);
-  return `<div class="hd"><h2>Kontrola tablic</h2><div class="sp"><button class="go" data-a="drive">⟳ Pobierz odczyty z telefonu</button><button data-a="pexp">Wyślij listę tablic do RengerNFCpatrol</button></div></div>
+  return `<div class="hd"><h2>Kontrola tablic</h2><div class="sp"><button class="go" data-a="psim">⟳ Symuluj odczyt tablicy</button><button data-a="pexp">Symuluj eksport tablic</button></div></div>
   <div class="grid two">
    <div class="box"><h3>Podgląd: RengerNFCpatrol na telefonie</h3>
     <div class="phone"><div class="scr"><div class="ttl">RengerNFCpatrol · Odczyt tablicy</div>
