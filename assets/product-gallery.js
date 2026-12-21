@@ -21,7 +21,11 @@ async function render(host){
   if(!shots.length&&STATIC[slug])shots=STATIC[slug].map(([f,c,tall])=>({src:"/assets/shop-photos/"+f,caption:c,wide:!tall}));
   if(!shots.length){host.hidden=true;return}
   const d=node("details","product-gallery"),s=node("summary","","📷 Zdjęcia programu · "+shots.length),g=node("div","gallery-slots");
-  d.open=true;
+  d.open=slug!=="ditroid";
+  if(slug==="ditroid"){
+    const updateSummary=()=>{s.textContent=(d.open?"Zwiń zdjęcia":"Rozwiń zdjęcia")+" · "+shots.length;};
+    updateSummary();d.addEventListener("toggle",updateSummary);
+  }
   const list=shots.map((r,n)=>({src:r.src,caption:r.caption||captions[n]||("Zdjęcie "+(n+1))}));
   shots.forEach((r,n)=>{const src=r.src,cap=list[n].caption,f=node("figure",r.wide?"gallery-shot wide":"gallery-shot"),b=node("button"),im=node("img");b.type="button";b.setAttribute("aria-label","Powiększ: "+cap);im.src=src;im.alt=cap;im.loading="lazy";b.append(im);b.onclick=()=>show(list,n);f.append(b,node("figcaption","",cap));g.append(f)});
   d.append(s,g,node("p","gallery-source",host.dataset.galleryNote||"Kliknij zdjęcie, aby powiększyć."));host.append(d);
