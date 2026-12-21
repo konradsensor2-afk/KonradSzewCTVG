@@ -82,7 +82,17 @@ $("download").addEventListener("submit",async e=>{e.preventDefault();const out=$
   const url=new URL(d.url);if(url.protocol!=="https:"||!(/^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/i.test(url.hostname)||/^[a-z0-9]+\.(eu\.)?r2\.cloudflarestorage\.com$/i.test(url.hostname)))throw Error();
   out.textContent="Rozpoczynanie pobierania…";location.assign(url.href)}
  catch{out.textContent="Pobieranie chwilowo niedostępne."}finally{button.disabled=false}});
-check();
+if(slug==="cctvg-spawacz"){
+ document.title="Spawacz CAD – kontakt z wydawcą | CCTVG";
+ $("name").textContent="Spawacz CAD";
+ $("lead").textContent="Zakup online jest wyłączony. W sprawie licencji skontaktuj się z wydawcą.";
+ $("lead").insertAdjacentHTML("afterend", '<div class="publisher-contact" style="display:grid;gap:5px;margin:12px 0;padding:12px;border:1px solid #408064;border-radius:12px;overflow-wrap:anywhere;font-size:14px;line-height:1.45"><strong>Kontakt z wydawcą</strong><a style="color:inherit;text-decoration:underline" href="tel:+48731263588">731 263 588</a><a style="color:inherit;text-decoration:underline" href="mailto:konradszewcctvg@gmail.com?subject=Spawacz%20CAD">konradszewcctvg@gmail.com</a><a style="color:inherit;text-decoration:underline" href="https://www.facebook.com/1653997081124104/" target="_blank" rel="noopener noreferrer">CCTVG na Facebooku ↗</a></div><div class="inline"><a class="dev-btn" href="/spawacz/demo.html">Demo online</a><a class="dev-btn" href="/spawacz/CCTVG_Spawacz_CAD_1.2.1_DEMO_Setup.exe">Demo Windows 1.2.1</a></div>');
+ $("kup-abonament").nextElementSibling.remove();
+ $("pobierz").nextElementSibling.remove();
+ for(const id of ["cctvg-prepurchase","kup-jednorazowo","kup-abonament"])$(id).remove();
+ $("custom-development").querySelector("h3").textContent="Warto wiedzieć";
+ renderDevelopment("Spawacz CAD");
+}else check();
 })();
 </script>
 </body>
