@@ -18,8 +18,8 @@
 <main>
 <div class="head on-t prod" id="prod"><div class="wrap"><div><h1 id="name">Program CCTVG</h1><p id="dev-summary"></p><div class="go"><a class="btn" id="go-buy" href="#kup-jednorazowo">Zobacz ceny</a><a class="btn secondary" id="go-demo" href="#" target="_blank" rel="noopener" hidden>Uruchom demo</a></div></div><div class="prod-shot" id="prod-shot" hidden><img id="prod-img" alt="" width="1280" height="800"></div></div></div>
 <script>(()=>{const m={"cctvg-stolarz":["stolarz","stolarz","/stolarz/demo.html"],"cctvg-spawacz":["spawacz","spawacz",""],"cctvg-elektryk":["elektryk","elektryk","/demos/elektryk-demo.html"],"cctvg-budowlanka":["budowlanka","budowlanka","/demos/CCTVG_Budowlanka_DEMO.html"],"cctvg-hydraulik-windows":["hydraulik","hydraulik",""],"cctvg-hydraulik-android":["hydraulik","hydraulik",""],"cctvg-hydraulik-pakiet":["hydraulik","hydraulik",""],"cctvg1":["rekrutacja","rekrutacja","/rekrutacja/demo.html"],"modul-dla-firmy":["firma","firma","/demos/Modul_dla_Firmy_DEMO.html"],"renger":["ochrona","renger",""],"renger-manager":["ochrona","manager",""]}[new URLSearchParams(location.search).get("p")];if(!m)return;document.getElementById("prod").classList.add("t-"+m[0]);const nm={stolarz:"Stolarz 3D CAD",spawacz:"Spawacz CAD",elektryk:"Elektryk PRO",budowlanka:"Budowlanka PRO",hydraulik:"Hydraulik PRO",rekrutacja:"Moduł Rekrutacja",firma:"Moduł dla Firmy",renger:"RengerNFCpatrol",manager:"RENGER Manager"}[m[1]];if(nm)document.getElementById("name").textContent=nm;document.getElementById("prod-img").src="/assets/site/"+m[1]+".webp";document.getElementById("prod-shot").hidden=false;if(m[2]){const d=document.getElementById("go-demo");d.href=m[2];d.hidden=false}})();</script>
-<div class="wrap buy"><p class="lead" id="lead">Liczba stanowisk zgodnie z ofertą. Klucz CD KEY przychodzi e-mailem po zapłacie.</p><section id="cctvg-prepurchase"><h2>Przed zakupem — ważne informacje</h2><p>Sprawdź funkcje programu, wymagania techniczne, wybraną cenę, okres licencji i liczbę stanowisk. Licencje jednorazowe nie odnawiają się automatycznie; abonamenty odnawiają się do czasu rezygnacji. Klucz otrzymasz e-mailem. Masz ustawowe prawo do reklamacji oraz co do zasady 14 dni na odstąpienie, z wyjątkami opisanymi w regulaminie.</p><p><a href="/regulamin.html" target="_blank" rel="noopener">Przeczytaj pełny regulamin, licencję i zasady zwrotów</a></p><label class="check"><input id="cctvg-terms-read" type="checkbox"> <span>Zapoznałem/am się z regulaminem sklepu CCTVG, warunkami licencji, zasadami płatności, reklamacji i odstąpienia od umowy.</span></label><p id="cctvg-terms-error" role="alert" hidden>Przed przejściem do płatności potwierdź zapoznanie się z regulaminem.</p><small>Na stronie Stripe potwierdzisz akceptację regulaminu i odpowiednie zgody. To pole nie jest zrzeczeniem się praw konsumenta.</small></section><section id="kup-jednorazowo"><h2>Licencje jednorazowe</h2><p class="pay">BLIK, Przelewy24 lub karta, bez automatycznego odnawiania</p><div id="status" class="notice" role="status">Sprawdzanie dostępności sprzedaży…</div><div class="cards" id="once"></div></section>
-<section id="kup-abonament" hidden><h2>Abonament</h2><p class="pay">Karta płatnicza, odnawianie automatyczne co 30, 90, 180 lub 365 dni; możesz zrezygnować</p><div class="cards" id="subs"></div></section>
+<div class="wrap buy"><p class="lead" id="lead">Liczba stanowisk zgodnie z ofertą. Klucz CD KEY przychodzi e-mailem po zapłacie.</p><section id="cctvg-prepurchase"><h2>Przed zakupem — ważne informacje</h2><p>Sprawdź funkcje programu, wymagania techniczne, cenę i liczbę stanowisk. Nowa licencja jest dożywotnia i opłacana jednorazowo, bez automatycznych odnowień. Klucz otrzymasz e-mailem. Masz ustawowe prawo do reklamacji oraz co do zasady 14 dni na odstąpienie, z wyjątkami opisanymi w regulaminie.</p><p><a href="/regulamin.html" target="_blank" rel="noopener">Przeczytaj pełny regulamin, licencję i zasady zwrotów</a></p><label class="check"><input id="cctvg-terms-read" type="checkbox"> <span>Zapoznałem/am się z regulaminem sklepu CCTVG, warunkami licencji, zasadami płatności, reklamacji i odstąpienia od umowy.</span></label><p id="cctvg-terms-error" role="alert" hidden>Przed przejściem do płatności potwierdź zapoznanie się z regulaminem.</p><small>Na stronie Stripe potwierdzisz akceptację regulaminu i odpowiednie zgody. To pole nie jest zrzeczeniem się praw konsumenta.</small></section><section id="kup-jednorazowo"><h2>Licencja dożywotnia</h2><p class="pay">BLIK, Przelewy24 lub karta, bez automatycznego odnawiania</p><div id="status" class="notice" role="status">Sprawdzanie dostępności sprzedaży…</div><div class="cards" id="once" style="grid-template-columns:minmax(0,420px)"></div></section>
+
 <p class="muted"><b>Ceny końcowe – sprzedawca zwolniony z VAT (art. 113 ust. 1 ustawy o VAT).</b> Płatności obsługuje Stripe. Klucz licencyjny przychodzi e-mailem po potwierdzeniu płatności. Przed zakupem wymagana jest akceptacja <a href="/regulamin.html">Regulaminu</a>.</p>
 <section id="custom-development" class="custom-development-panel"><h2>O programie</h2><h3>Warto wiedzieć przed zakupem</h3><p id="dev-limits"></p><h3>Możliwa rozbudowa na zamówienie</h3><p id="dev-extensions"></p><p class="muted">Dodatkowe funkcje wyceniamy indywidualnie po ustaleniu zakresu i wykonalności. Zgłoszenie jest niezobowiązujące.</p><div class="inline"><a class="dev-btn" id="dev-expand" href="/kontakt.html?temat=rozbudowa#kontakt">Zamów rozbudowę programu</a><a class="dev-btn secondary" id="dev-idea" href="/kontakt.html?temat=pomysl#kontakt">Zaproponuj własny pomysł</a></div></section><section id="pobierz"><h2>Pobierz instalator</h2><div id="checkout" hidden class="notice">Jeżeli płatność została potwierdzona, klucz CD KEY przyjdzie na podany adres e-mail w ciągu kilku minut (sprawdź też SPAM).</div>
 <form id="download"><label for="key">Wpisz CD KEY otrzymany na e-mail</label><div class="inline"><input id="key" type="password" minlength="8" maxlength="160" required autocomplete="off"><button>Pobierz instalator</button></div></form>
@@ -44,23 +44,22 @@ const details={"renger":{"summary":"Mobilny system dla pracowników ochrony do r
 function renderDevelopment(name){const c=details[slug]||{summary:"Sprawdź zakres funkcji i dostępność aktualnej wersji w ofercie programu.",limits:"Przed zakupem potwierdź wymagania techniczne i przetestuj potrzebne funkcje. Nie wszystkie integracje są dostępne bez konfiguracji lub dodatkowego wdrożenia.",extensions:"Możemy ocenić możliwość dodania własnych modułów, raportów, formularzy lub integracji."};$("dev-summary").textContent=c.summary;$("dev-limits").textContent=c.limits;$("dev-extensions").textContent=c.extensions;for(const [id,mode] of [["dev-expand","rozbudowa"],["dev-idea","pomysl"]]){const params=new URLSearchParams({temat:mode,produkt:name||slug});$(id).href="/kontakt.html?"+params.toString()+"#kontakt";}}
 renderDevelopment(slug);
 const pln=v=>Number(v).toLocaleString("pl-PL",{style:"currency",currency:"PLN"});
-const periods=[[30,"1 miesiąc"],[90,"3 miesiące"],[180,"6 miesięcy"],[365,"12 miesięcy"]];
-const fixedLabel=o=>o.kind==="lifetime"?"Licencja dożywotnia":periods.find(p=>p[0]===o.days)?.[1]||o.label;
+const fixedLabel=()=>"Licencja dożywotnia";
 let ready=false;const buttons=[];
 const enable=s=>{ready=s;buttons.forEach(b=>b.disabled=!s);};
 function card(o){
  const c=document.createElement("article");c.className="card";
  const h=document.createElement("h3");h.textContent=fixedLabel(o);
  const p=document.createElement("div");p.className="price";p.textContent=pln(o.amount);
- const d=document.createElement("small");d.textContent=o.kind==="subscription"?"Odnawianie automatyczne co "+o.days+" dni.":o.kind==="lifetime"?"Jednorazowa opłata, licencja bez limitu czasu.":"Licencja na "+o.days+" dni, bez odnawiania." ;
- const b=document.createElement("button");b.textContent=o.kind==="subscription"?"Kup abonament":"Kup – BLIK / przelew / karta";b.disabled=true;
+ const d=document.createElement("small");d.textContent="Jednorazowa opłata, licencja bez limitu czasu." ;
+ const b=document.createElement("button");b.textContent="Kup – BLIK / przelew / karta";b.disabled=true;
  b.onclick=async()=>{if(!ready)return;if(!document.getElementById("cctvg-terms-read").checked){const e=document.getElementById("cctvg-terms-error");e.hidden=false;document.getElementById("cctvg-terms-read").focus();document.getElementById("cctvg-prepurchase").scrollIntoView({block:"center"});return;}document.getElementById("cctvg-terms-error").hidden=true;enable(false);status.textContent="Przygotowywanie bezpiecznej płatności…";
   try{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product:slug,kind:o.kind,days:o.days,request_id:crypto.randomUUID()})});const x=await r.json();
    if(!r.ok||x.ready!==true||new URL(x.url).origin!=="https://checkout.stripe.com")throw Error();location.assign(x.url);}
   catch{await check();if(ready)status.textContent="Nie udało się rozpocząć płatności. Spróbuj ponownie.";}};
  buttons.push(b);c.append(h,p,d,b);return c;
 }
-function unavailable(kind,days,label){const c=document.createElement("article");c.className="card";const h=document.createElement("h3");h.textContent=label;const p=document.createElement("div");p.className="price";p.classList.add("quote");p.textContent="Wycena indywidualna";const a=document.createElement("a");a.href="mailto:konradsensor2@gmail.com?subject="+encodeURIComponent("CCTVG – "+slug+" – "+label+" – "+(kind==="subscription"?"abonament":"licencja"));a.textContent="Zapytaj o cenę";c.append(h,p,a);return c;}
+function unavailable(kind,days,label){const c=document.createElement("article");c.className="card";const h=document.createElement("h3");h.textContent=label;const p=document.createElement("div");p.className="price";p.classList.add("quote");p.textContent="Wycena indywidualna";const a=document.createElement("a");a.href="mailto:konradsensor2@gmail.com?subject="+encodeURIComponent("CCTVG – "+slug+" – "+label+" – "+"licencja dożywotnia");a.textContent="Zapytaj o cenę";c.append(h,p,a);return c;}
 let rendered=false;
 async function check(){
  try{
@@ -72,14 +71,11 @@ async function check(){
   if(!rendered&&Array.isArray(d.offers)){
    rendered=true;
    const append=(target,kind,days,label)=>{const o=d.offers.find(x=>x.kind===kind&&x.days===days);$(target).append(o?card(o):unavailable(kind,days,label));};
-   periods.forEach(([days,label])=>append("once","license",days,label));
    append("once","lifetime",0,"Licencja dożywotnia");
-   periods.forEach(([days,label])=>append("subs","subscription",days,label));
-   $("kup-abonament").hidden=false;
   }
   enable(r.ok&&d.ready===true);
   const c=d.checks||[];
-  status.textContent=ready?"Sprzedaż dostępna. Wybierz wariant licencji.":!r.ok?(d.error||"Program niedostępny."):c.includes("limit")?"Sprzedaż w tym kwartale została zakończona. Zapraszamy od początku kolejnego kwartału – w pilnej sprawie zadzwoń: 731 263 588.":c.includes("installer")?"Sprzedaż w przygotowaniu – oczekujemy na instalator.":c.includes("price")?"Cennik w przygotowaniu – zapytaj o licencję: 731 263 588.":"Sprzedaż chwilowo niedostępna.";
+  status.textContent=ready?"Sprzedaż dostępna – kup licencję dożywotnią.":!r.ok?(d.error||"Program niedostępny."):c.includes("limit")?"Sprzedaż w tym kwartale została zakończona. Zapraszamy od początku kolejnego kwartału – w pilnej sprawie zadzwoń: 731 263 588.":c.includes("installer")?"Sprzedaż w przygotowaniu – oczekujemy na instalator.":c.includes("price")?"Cennik w przygotowaniu – zapytaj o licencję: 731 263 588.":"Sprzedaż chwilowo niedostępna.";
  }catch{enable(false);status.textContent="Sprzedaż chwilowo niedostępna.";}
 }
 if(new URLSearchParams(location.search).get("checkout")==="success")$("checkout").hidden=false;
@@ -92,12 +88,11 @@ $("download").addEventListener("submit",async e=>{e.preventDefault();const out=$
 if(slug==="cctvg-spawacz"){
  document.title="Spawacz CAD – kontakt z wydawcą | CCTVG";
  $("name").textContent="Spawacz CAD";
- $("lead").textContent="Zakup online jest wyłączony. W sprawie licencji skontaktuj się z wydawcą.";
+ $("lead").textContent="Licencja dożywotnia: 680 zł. Zakup po kontakcie z wydawcą, bez abonamentu.";
  $("lead").insertAdjacentHTML("afterend", '<div class="publisher-contact"><strong>Kontakt z wydawcą</strong><a href="tel:+48731263588">731 263 588</a><a href="mailto:konradszewcctvg@gmail.com?subject=Spawacz%20CAD">konradszewcctvg@gmail.com</a><a href="https://www.facebook.com/1653997081124104/" target="_blank" rel="noopener noreferrer">CCTVG na Facebooku</a></div><div class="inline"><a class="dev-btn" href="/spawacz/demo.html">Demo online</a><a class="dev-btn secondary" href="/spawacz/CCTVG_Spawacz_CAD_1.2.1_DEMO_Setup.exe">Demo Windows 1.2.1</a></div>');
- $("kup-abonament").nextElementSibling.remove();
  $("pobierz").nextElementSibling.remove();
  $("go-buy").textContent="Pobierz z kluczem CD KEY";$("go-buy").href="#pobierz";
- for(const id of ["cctvg-prepurchase","kup-jednorazowo","kup-abonament"])$(id).remove();
+ for(const id of ["cctvg-prepurchase","kup-jednorazowo"])$(id).remove();
  $("custom-development").querySelector("h3").textContent="Warto wiedzieć";
  renderDevelopment("Spawacz CAD");
 }else check();
