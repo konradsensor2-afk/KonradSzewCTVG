@@ -25,6 +25,8 @@ const P = {
   quote: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7M9 8h3"/>',
   sheet: '<path d="M7 9V3h10v6M7 18H4v-8h16v8h-3"/><rect x="7" y="14" width="10" height="7"/>',
   dxf: '<path d="M12 3v11M8 10l4 4 4-4M4 17v3h16v-3"/>',
+  marks: '<circle cx="8" cy="8" r="5"/><path d="M8 6v4M12 12l8 8"/>',
+  dxfPlates: '<path d="M12 3v8"/><path d="M12 11l-4 9M12 11l4 9M5 20h14"/>',
   laser: '<path d="M12 3v8"/><path d="M12 11l-4 9M12 11l4 9M5 20h14"/>',
   png: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 16l5-5 4 4 3-3 6 6"/>',
   new: '<path d="M6 3h8l4 4v14H6z"/><path d="M12 10v7M8.5 13.5h7"/>',

@@ -2010,6 +2010,15 @@ function filletClick(n) {
   selChanged();
   toast(`Zaokrąglono narożnik R ${fmt(st.fillR, 1)} mm`);
 }
+/** Kąty cięcia z prawdziwej geometrii: przy różnych szerokościach profili nie są równe połowie kąta. */
+function jointAngles(v, joint, inner) {
+  const plain = jointCuts(inner, joint.kind);
+  if (!joint.lines.every((l) => l.profile)) return plain;
+  const ends = memberEndsCached(doc.entities);
+  const [a, b] = joint.lines.map((l) => ends.get(l.id)?.[dist(l.a, v) < 0.5 ? 'a' : 'b'].angle);
+  if (a == null || b == null) return plain;
+  return { a, b, opis: Math.abs(a - b) < 0.05 ? `oba elementy cięte pod ${fmtAngle(a)}` : `elementy cięte pod ${fmtAngle(a)} i ${fmtAngle(b)}` };
+}
 function angleInfo(n) {
   let t = armAngle(n.v, n.p1, n.p2, n.mode || 'inner', n.from || 'front'),
     e = armAngle(n.v, n.p1, n.p2, 'inner'),
@@ -2025,7 +2034,7 @@ function angleInfo(n) {
     val: t,
     inner: e,
     joint: s,
-    cuts: s ? jointCuts(e, s.kind) : null,
+    cuts: s ? jointAngles(n.v, s, e) : null,
   };
 }
 function drawAngle(n, t, e) {
@@ -2090,7 +2099,7 @@ function drawAngle(n, t, e) {
   if (i.cuts && t)
     tag(
       f,
-      `styk ${fmtAngle(i.inner)} · cięcie ${fmtAngle(i.cuts.a)} (${i.joint.kind === 'czolowe' ? 'czołowe' : 'ucios'})`,
+      `styk ${fmtAngle(i.inner)} · cięcie ${fmtAngle(i.cuts.a)}${Math.abs(i.cuts.a - i.cuts.b) < 0.05 ? '' : ' / ' + fmtAngle(i.cuts.b)} (${i.joint.kind === 'czolowe' ? 'czołowe' : 'ucios'})`,
       st.theme === 'dark' ? '#25262a' : '#374151',
       '#fff',
       24,
@@ -3595,7 +3604,7 @@ function angleForm(n, t) {
     let i = angleInfo(n);
     e += `<label>Kąt [°]<input id="aVal" data-num="1" type="number" value="${Math.round(i.val * 10) / 10}"><small class="muted">wpisz, aby obrócić drugie ramię${i.joint ? ' razem z belką' : ''}</small></label>`;
     if (i.joint)
-      e += `<div class="sum ok">Kąt połączenia ${fmtAngle(i.inner)} – ${esc(i.cuts.opis)}</div><label>Rodzaj połączenia<select id="aJoint"><option value="ucios" ${i.joint.kind === 'ucios' ? 'selected' : ''}>ucios (połowa kąta)</option><option value="czolowe" ${i.joint.kind === 'czolowe' ? 'selected' : ''}>czołowe (cięcie 90°)</option></select></label>`;
+      e += `<div class="sum ok">Kąt połączenia ${fmtAngle(i.inner)} – ${esc(i.cuts.opis)}</div><label>Rodzaj połączenia<select id="aJoint"><option value="ucios" ${i.joint.kind === 'ucios' ? 'selected' : ''}>ucios</option><option value="czolowe" ${i.joint.kind === 'czolowe' ? 'selected' : ''}>czołowe</option></select></label>`;
     else e += '<p class="muted">Kąt połączenia i cięcia pokazuje się, gdy w wierzchołku stykają się dwa odcinki.</p>';
   }
   e += `<label>Mierzony kąt<select data-a="mode"><option value="inner" ${(n.mode || 'inner') === 'inner' ? 'selected' : ''}>wewnętrzny 0–180°</option><option value="directed" ${n.mode === 'directed' ? 'selected' : ''}>skierowany 0–360° (od ramienia 1)</option></select></label>
@@ -4059,64 +4068,30 @@ function loadUnderlay() {
     n.src = doc.underlay.src;
   }
 }
-function render2DImage(n, t) {
-  let e = {
-    W: W,
-    H: H,
-    DPR: DPR,
-    view: {
-      ...st.view,
-    },
-    theme: st.theme,
-    sel: st.sel,
-    grid: st.grid,
-    tool: st.tool,
-    pts: st.pts,
-    under: underlayImg,
-  };
-  underlayImg = null;
-  let i = document.createElement('canvas');
-  i.width = n;
-  i.height = t;
-  let s = cxRef.c;
-  cxRef.c = i.getContext('2d');
-  W = n;
-  H = t;
-  DPR = 1;
-  st.theme = 'light';
-  st.sel = new Set();
-  st.grid = false;
-  st.tool = 'select';
-  st.pts = [];
-  st.view.rot = 0;
-  let r = bbox(doc.entities) || {
-    x0: -500,
-    y0: -500,
-    x1: 500,
-    y1: 500,
-  };
-  st.view.ox = (r.x0 + r.x1) / 2;
-  st.view.oy = (r.y0 + r.y1) / 2;
-  st.view.s = Math.min((W - 80) / Math.max(1, r.x1 - r.x0), (H - 80) / Math.max(1, r.y1 - r.y0));
-  let o = st.view.s;
-  draw();
-  let a = i.toDataURL('image/png');
-  cxRef.c = s;
-  W = e.W;
-  H = e.H;
-  DPR = e.DPR;
-  Object.assign(st.view, e.view);
-  underlayImg = e.under;
-  st.theme = e.theme;
-  st.sel = e.sel;
-  st.grid = e.grid;
-  st.tool = e.tool;
-  st.pts = e.pts;
-  draw();
-  return {
-    url: a,
-    scale: o,
-  };
+/** Rysunek 2D jako obraz: jasne tło, bez siatki i zaznaczenia. */
+function render2DImage(w, h, { marks = false, sharp = 2 } = {}) {
+  const keep = { W, H, DPR, cx, view: { ...st.view }, under: underlayImg, state: {} };
+  for (const k of ['theme', 'sel', 'grid', 'tool', 'pts', 'marks', 'box', 'snapPt']) keep.state[k] = st[k];
+  const canvas = document.createElement('canvas');
+  canvas.width = w * sharp;
+  canvas.height = h * sharp;
+  try {
+    underlayImg = null;
+    cx = canvas.getContext('2d');
+    [W, H, DPR] = [w, h, sharp];
+    Object.assign(st, { theme: 'light', sel: new Set(), grid: false, tool: 'select', pts: [], marks, box: null, snapPt: null });
+    const r = bbox(doc.entities) || { x0: -500, y0: -500, x1: 500, y1: 500 };
+    const s = Math.min((w - 110) / Math.max(1, r.x1 - r.x0), (h - 90) / Math.max(1, r.y1 - r.y0));
+    Object.assign(st.view, { rot: 0, ox: (r.x0 + r.x1) / 2, oy: (r.y0 + r.y1) / 2, s });
+    draw();
+    return { url: canvas.toDataURL('image/png'), scale: s };
+  } finally {
+    ({ W, H, DPR, cx } = keep);
+    underlayImg = keep.under;
+    Object.assign(st.view, keep.view);
+    Object.assign(st, keep.state);
+    draw();
+  }
 }
 var cxRef = {
   get c() {
@@ -4133,6 +4108,7 @@ function niceScale(n, t = 0.264) {
 var drawerOpen = () => !$('drawer').hidden;
 function openCutList(tab) {
   const d = $('drawer');
+  const refit = allVisible();
   if (typeof tab === 'string') {
     d.hidden = !d.hidden && st.drTab === tab;
     st.drTab = tab;
@@ -4142,11 +4118,25 @@ function openCutList(tab) {
   setTimeout(() => {
     resize();
     v3.resize();
+    if (refit) fit(); // panel zabrał miejsce – pokaż znowu całość
   }, 20);
 }
-const stockOptions = () => ({ ...STOCK_DEFAULTS, ...(doc.stock || {}) });
-const allowance = () => (doc.allowance > 0 ? +doc.allowance : 0);
-const quoteParams = () => ({ ...QUOTE_DEFAULTS, ...(doc.quote || readRates()) });
+/** Dane z pliku mogą być uszkodzone – przyjmujemy tylko liczby z dozwolonego zakresu. */
+const inRange = (v, min, max, fallback) => (typeof v === 'number' && v >= min && v <= max ? v : fallback);
+const stockOptions = () => ({
+  bar: inRange(doc.stock?.bar, 500, 20000, STOCK_DEFAULTS.bar),
+  kerf: inRange(doc.stock?.kerf, 0, 20, STOCK_DEFAULTS.kerf),
+  trim: inRange(doc.stock?.trim, 0, 400, STOCK_DEFAULTS.trim),
+});
+const allowance = () => inRange(doc.allowance, 0, 500, 0);
+function quoteParams() {
+  const saved = doc.quote || readRates();
+  const out = { ...QUOTE_DEFAULTS };
+  for (const [k] of QUOTE_FIELDS) out[k] = inRange(saved[k], 0, 1e6, out[k]);
+  out.vat = [23, 8, 0].includes(saved.vat) ? saved.vat : out.vat;
+  if (typeof saved.waste === 'boolean') out.waste = saved.waste;
+  return out;
+}
 function readRates() {
   try {
     return JSON.parse(store.get('sp_stawki') || '{}');
@@ -4169,6 +4159,16 @@ function drawerField(id, min, max, save) {
     touched();
   };
 }
+const barsText = (n) => `${n} ${n === 1 ? 'pręt' : n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? 'pręty' : 'prętów'}`;
+/** Czy cały rysunek mieści się teraz w oknie 2D. */
+function allVisible() {
+  const b = bbox(doc.entities);
+  if (!b) return false;
+  return [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]].every(([x, y]) => {
+    const p = w2s({ x, y });
+    return p.x >= 0 && p.y >= 0 && p.x <= W && p.y <= H;
+  });
+}
 function renderCutList() {
   const sum = totals(doc);
   const plan = stockPlan(sum.cl, stockOptions(), allowance());
@@ -4178,7 +4178,7 @@ function renderCutList() {
     b.setAttribute('aria-selected', b.dataset.dr === tab);
   });
   const pieces = sum.cl.reduce((n, r) => n + r.qty, 0);
-  $('drSum').textContent = pieces || sum.sheets.length ? `${pieces} szt. · ${fmt(sum.kg, 1)} kg · ${plan.reduce((n, p) => n + p.bars, 0)} prętów do kupienia` : '';
+  $('drSum').textContent = pieces || sum.sheets.length ? `${pieces} szt. · ${fmt(sum.kg, 1)} kg · ${barsText(plan.reduce((n, p) => n + p.bars, 0))} do kupienia` : '';
   const scroll = $('drB').scrollTop;
   $('drB').innerHTML = { lista: listTab, rozkroj: stockTab, wycena: quoteTab }[tab](sum, plan);
   $('drB').scrollTop = scroll;
@@ -4258,51 +4258,51 @@ function exportCSV() {
   download(toCSV(sum.cl, sum.sheets, stockPlan(sum.cl, stockOptions(), allowance())), fileName('-lista-ciecia.csv'), 'text/csv');
 }
 const fileName = (suffix) => (doc.name || 'projekt').replace(/[\\/:*?"<>|]/g, '_') + suffix;
+const SHEET_CSS = `@page{size:A3 landscape;margin:8mm}*{box-sizing:border-box}body{font:12px "Segoe UI",Arial,sans-serif;margin:0;color:#171a1f;background:#d9dde2}.page{background:#fff;border:2px solid #171a1f;padding:8px;display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1.45fr);gap:8px;width:404mm;min-height:280mm;margin:16px auto;break-after:page}.page:last-child{break-after:auto}
+.draw{border:1px solid #171a1f;display:grid;place-items:center;position:relative;overflow:hidden}.draw>img{max-width:100%;max-height:270mm}.cap{position:absolute;left:8px;bottom:6px;font-size:10px;color:#4a535e;background:#fff;padding:0 3px}.side{display:flex;flex-direction:column;gap:8px;min-width:0}.iso{border:1px solid #171a1f;height:64mm;display:grid;place-items:center;position:relative;overflow:hidden}.iso>img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.iso .cap{z-index:1}.list{flex:1}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #6b7480;padding:3px 5px;text-align:left;font-size:11px}th{background:#eceff2;font-weight:600}small{font-size:9.5px;color:#4a535e}.n{text-align:right;font-variant-numeric:tabular-nums}tfoot td{font-weight:700}h3{margin:2px 0 8px;font-size:15px}h4{margin:10px 0 4px}
+.cutCell{display:flex;align-items:center;gap:6px;white-space:nowrap}.piece{width:74px;height:15px}.piece polygon{fill:#eceff2;stroke:#171a1f;stroke-width:1.4}.pos{font-weight:700}.side th:nth-child(6),.side td:nth-child(6),.side th:nth-child(7),.side td:nth-child(7){display:none}.side tfoot td:nth-child(n){display:table-cell}.side tfoot td:nth-child(3),.side tfoot td:nth-child(4){display:none}.title td{font-size:12px}.title .big{font-size:18px;font-weight:700}.title .fine{font-size:10px}
+.stock{break-inside:avoid;margin:0 0 14px}.stock header{display:flex;gap:18px;margin-bottom:4px}.barRow{display:grid;grid-template-columns:34px minmax(0,1fr) 170px;gap:8px;align-items:center;margin:3px 0}.barN{text-align:right;font-weight:700}.bar{display:flex;gap:2px;height:24px;border:1px solid #6b7480;background:repeating-linear-gradient(135deg,#d5dae0 0 2px,#fff 2px 7px)}.bar i{font-style:normal;background:#fff;border-right:1px solid #171a1f;display:flex;gap:6px;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;font-size:11px;min-width:0}
+.go{position:fixed;top:12px;right:12px;padding:11px 18px;font:600 14px "Segoe UI",Arial;background:#c94a08;color:#fff;border:0;border-radius:8px;cursor:pointer;z-index:2}@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}body{background:#fff}.go{display:none}.page{margin:0;width:auto;min-height:0;height:279mm}}`;
+/** Arkusz A3: rysunek z numerami pozycji, 3D, lista cięcia, tabelka; dalej ciąg listy i rozkrój prętów. */
 function openSheet() {
-  if (DEMO) toast('🖨 W wersji demo arkusz jest tylko podglądem – druk i PDF w pełnej wersji');
+  if (DEMO) toast('W wersji demo arkusz jest tylko podglądem. Druk i PDF są w pełnej wersji.');
   clearTimeout(rebuildTimer);
   v3.rebuild();
-  let n = REV.rev,
-    t = new Date().toLocaleString('pl-PL'),
-    e = render2DImage(1700, 1e3),
-    i = v3.snapshot(),
-    s = totals(doc),
-    r = weldSummary(doc),
-    o = 14,
-    a = 38,
-    l = [[0, Math.min(o, s.cl.length)]];
-  for (let m = o; m < s.cl.length; m += a) l.push([m, Math.min(s.cl.length, m + a)]);
-  let c = l.length + (s.sheets.length && s.cl.length > o, 0),
-    h = `Rewizja ${n} · ${t}`,
-    u = open('', '_blank');
-  if (!u) return toast('Zezwól na wyskakujące okna');
-  let d = (m) =>
-      `<table class="tb"><tr><td colspan="2" class="big">${esc(doc.name || 'Projekt')}</td></tr><tr><td>Klient</td><td>${esc(doc.client || '—')}</td></tr><tr><td>Rysował</td><td>${esc(doc.author || '—')}</td></tr><tr><td>Data / rewizja</td><td>${h}</td></tr><tr><td>Masa teoretyczna</td><td><b>${fmt(s.kg, 1)} kg</b></td></tr><tr><td>Materiał</td><td>Stal S235JR (o ile nie podano inaczej)</td></tr><tr><td>Skala rysunku</td><td>${niceScale(e.scale)} (orientacyjnie)</td></tr><tr><td>Arkusz</td><td>${m} / ${l.length}</td></tr><tr><td colspan="2" style="font-size:10px">Wymiary w mm · ${APP} ${VERSION} · CCTVG Konrad Szewc</td></tr></table>`,
-    f = l
-      .slice(1)
-      .map(
-        ([m, x], y) =>
-          `<div class="page"><div class="cont"><h3>Lista cięcia – ciąg dalszy (poz. ${m + 1}–${x}) · ${h}</h3>${cutTable(s.cl, {
-            from: m,
-            to: x,
-            total: x === s.cl.length,
-          }).replace('class="tbl"', '')}${x === s.cl.length ? sheetTable(s.sheets) : ''}</div>${d(y + 2)}</div>`,
-      )
-      .join('');
-  u.document.write(
-    `<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>${esc(doc.name)} – arkusz</title><style>@page{size:A3 landscape;margin:8mm}body{font:12px Segoe UI,Arial;margin:0;color:#111}.sheet{border:2px solid #111;padding:8px;display:grid;grid-template-columns:3fr 1.25fr;gap:8px;min-height:calc(100vh - 20px);box-sizing:border-box}.draw{border:1px solid #111;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;position:relative;min-height:70vh}.draw img{max-width:100%;max-height:80vh}.cap{position:absolute;left:6px;bottom:4px;font-size:10px;color:#444}${DEMO ? '.draw:after{content:"DEMO";position:absolute;font:800 160px Arial;color:rgba(0,0,0,.07);transform:rotate(-20deg)}' : ''}.side{display:flex;flex-direction:column;gap:8px}.iso{border:1px solid #111;height:30%;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}.iso img{max-width:100%;max-height:100%}table{border-collapse:collapse;width:100%}td,th{border:1px solid #111;padding:3px 5px;text-align:left;font-size:11px}th{background:#eee}small{font-size:9px;color:#555}.tb td{font-size:12px}.tb .big{font-size:18px;font-weight:800}.btn{position:fixed;top:10px;right:10px;padding:10px 16px;font-weight:700}.page{page-break-before:always;break-before:page;border:2px solid #111;padding:8px;display:grid;grid-template-columns:3fr 1.25fr;gap:8px;min-height:calc(100vh - 20px);box-sizing:border-box;margin-top:12px}.page h3{margin:0 0 6px;font-size:14px}.page{align-items:start}.page>.tb{align-self:end}@media print{.btn{display:none}.page{margin-top:0}}</style></head><body><button class="btn" onclick="print()">Drukuj / zapisz PDF</button><div class="sheet" data-rev="${n}"><div class="draw"><img src="${e.url}"><span class="cap">Rysunek 2D · ${h}</span></div><div class="side"><div class="iso"><img src="${i}"><span class="cap">Model 3D · ${h}</span></div><div style="overflow:auto;flex:1"><div class="zrev" style="font-size:10px">Zestawienie · ${h}</div>${cutTable(
-      s.cl,
-      {
-        from: 0,
-        to: l[0][1],
-        total: l.length === 1,
-      },
-    ).replace(
-      'class="tbl"',
-      '',
-    )}${l.length === 1 ? sheetTable(s.sheets) : `<p><b>Ciąg dalszy listy na kolejnych arkuszach (${l.length - 1}).</b></p>`}<p>Spoiny: ${r.count} szt., ${fmt(r.lengthMm / 1e3, 2)} m · drut ~${fmt(r.wireKg, 2)} kg · malowanie ${fmt(s.paint, 2)} m²</p></div>${d(1)}</div></div>${f}</body></html>`,
+  const rev = REV.rev;
+  const stamp = `Rewizja ${rev} · ${new Date().toLocaleString('pl-PL')}`;
+  const drawing = render2DImage(1240, 1060, { marks: true });
+  const iso = v3.snapshot();
+  const sum = totals(doc);
+  const weld = weldSummary(doc);
+  const plan = stockPlan(sum.cl, stockOptions(), allowance());
+  const FIRST = 11, NEXT = 27;
+  const parts = [[0, Math.min(FIRST, sum.cl.length)]];
+  for (let i = FIRST; i < sum.cl.length; i += NEXT) parts.push([i, Math.min(sum.cl.length, i + NEXT)]);
+  // rozkrój dzielimy na strony po profilach, tak żeby żaden nie był ucięty
+  const stockPages = [];
+  let room = 0;
+  for (const p of plan) {
+    const size = p.layouts.length + 2;
+    if (!stockPages.length || room + size > 30) {
+      stockPages.push([]);
+      room = 0;
+    }
+    stockPages.at(-1).push(p);
+    room += size;
+  }
+  const pages = parts.length + stockPages.length;
+  const w = open('', '_blank');
+  if (!w) return toast('Zezwól na wyskakujące okna.');
+  const title = (n) => `<table class="title"><tr><td colspan="2" class="big">${esc(doc.name || 'Projekt')}</td></tr><tr><td>Klient</td><td>${esc(doc.client || '—')}</td></tr><tr><td>Rysował</td><td>${esc(doc.author || '—')}</td></tr><tr><td>Data / rewizja</td><td>${stamp}</td></tr><tr><td>Masa teoretyczna</td><td><b>${fmt(sum.kg, 1)} kg</b></td></tr><tr><td>Materiał</td><td>Stal S235JR (o ile nie podano inaczej)</td></tr><tr><td>Arkusz</td><td>${n} / ${pages}</td></tr><tr><td colspan="2" class="fine">Wymiary w mm, rysunek nie w skali · ${APP} ${VERSION} · CCTVG Konrad Szewc</td></tr></table>`;
+  const table = ([from, to]) => cutTable(sum.cl, { from, to, total: to === sum.cl.length, print: true }) + (to === sum.cl.length ? sheetTable(sum.sheets, { print: true }) : '');
+  const page = (body, n) => `<div class="page"><div>${body}</div><div class="side"><div class="list"></div>${title(n)}</div></div>`;
+  const more = parts.slice(1).map((p, i) => page(`<h3>Lista cięcia, pozycje ${p[0] + 1}–${p[1]}</h3>${table(p)}`, i + 2));
+  const stock = stockPages.map((list, i) => page(`<h3>Rozkrój prętów</h3>${stockView(list)}`, parts.length + i + 1));
+  w.document.write(
+    `<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>${esc(doc.name)} – arkusz</title><style>${SHEET_CSS}${DEMO ? '.draw:after{content:"DEMO";position:absolute;font:800 160px Arial;color:rgba(0,0,0,.07);transform:rotate(-20deg)}' : ''}</style></head><body><button class="go" onclick="print()">Drukuj / zapisz PDF</button><div class="page sheet" data-rev="${rev}"><div class="draw"><img src="${drawing.url}" alt=""><span class="cap">Rysunek 2D · numery w kółkach = pozycje na liście cięcia</span></div><div class="side"><div class="iso"><img src="${iso}" alt=""><span class="cap">Model 3D</span></div><div class="list">${table(parts[0])}${parts.length > 1 ? '<p><b>Ciąg dalszy listy na następnym arkuszu.</b></p>' : ''}<p>Długości po dłuższym boku. Spoiny: ${weld.count} szt., ${fmt(weld.lengthMm / 1e3, 2)} m. Malowanie: ${fmt(sum.paint, 2)} m².</p></div>${title(1)}</div></div>${more.join('')}${stock.join('')}</body></html>`,
   );
-  u.document.close();
+  w.document.close();
 }
 function corruptDialog(n) {
   showDialog(

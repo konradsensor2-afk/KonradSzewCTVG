@@ -31,6 +31,12 @@ function sketchImage() {
     const img = new Image(); img.src = c.toDataURL('image/jpeg', 0.9); return img;
 }
 
+async function showDrawer(tab) {
+  const open = !document.getElementById('drawer').hidden;
+  if (!tab) return open && clickEl('#drX');
+  if (!open) await clickEl('[data-act=cut]');
+  await clickEl(`[data-dr=${tab}]`);
+}
 let curStep = 0;
 async function run(from = 1) {
   const SP = window.SP, N = 8; runId++; stopped = false; paused = false; setPlay();
@@ -61,24 +67,24 @@ async function run(from = 1) {
     await w(900); for (let k = 0; k < 6; k++) { SP.rotateView(-Math.PI / 24); await w(160); }
     await w(500);
   });
-  await step(5, 'Lista cięcia sama się liczy', 'Długości, kąty cięcia (45°, skosy), masa stali, ile prętów 6 m kupić i ile zostanie odpadu. Eksport do Excela jednym kliknięciem.', async () => {
-    await clickEl('[data-act=cut]'); await w(4500); SP.closeDialog(); await w(300);
+  await step(5, 'Lista cięcia sama się liczy', 'Długości ze skosami, kąty cięcia i masa. W zakładce Rozkrój widać, co wyciąć z którego pręta i ile zostanie. Eksport do Excela jednym kliknięciem.', async () => {
+    await showDrawer('lista'); await w(3200); await showDrawer('rozkroj'); await w(3200); await showDrawer(null);
   });
   await step(6, 'Rysunek ze zdjęcia kartki', 'Narysuj szkic długopisem, zrób zdjęcie telefonem – program znajdzie linie, wyprostuje kąty i przeskaluje wszystko do milimetrów.', async () => {
     const img = sketchImage(); await new Promise(r => img.complete ? r() : (img.onload = r));
     SP.loadDoc({ name: 'Stół warsztatowy (ze szkicu)', entities: [] }); await w(400);
     await clickEl('[data-act=sketch]'); await w(1300); SP.closeDialog();
-    const res = await SP.recognizeSketch(img); SP.toast(`📷 Rozpoznano ${res.segs.length} linii na zdjęciu`, 2200); await w(900);
+    const res = await SP.recognizeSketch(img); SP.toast(`Rozpoznano ${res.segs.length} linii na zdjęciu`, 2200); await w(900);
     SP.insertSketch(img, res, 1500, true, true); const b = SP.doc.entities; SP.fit(b.concat([{ type: 'line', a: { x: 0, y: -900 }, b: { x: 0, y: -900 } }])); SP.draw(); await w(4200);
   });
   await step(7, 'Gotowe projekty i motyw ciemny', 'Przykład: brama dwuskrzydłowa z wypełnieniem, blachą, otworem i spoinami. Czarny lub biały motyw – jak lubisz.', async () => {
     SP.loadDoc(SP.sampleGate()); SP.setTheme('dark'); await w(900); SP.v3.setAutoRotate(true); await w(3500); SP.v3.setAutoRotate(false);
   });
   await step(8, 'Arkusz do warsztatu', 'Rysunek 2D, widok 3D, lista cięcia i tabelka rysunkowa na jednym arkuszu A3 – drukujesz albo zapisujesz PDF. Pełna wersja: zapis projektów, DXF do lasera/plazmy, PNG.', async () => {
-    await clickEl('[data-act=cut]'); await w(2500); SP.closeDialog(); await w(2500);
+    await showDrawer('lista'); await w(3500); await showDrawer(null); await w(1500);
   });
   U.cur.style.opacity = 0;
-  say(N, N, 'To wszystko w wersji demo 🙂', 'Teraz możesz sam poklikać – rysowanie działa, zapis i eksport są w pełnej wersji. Pokaz uruchomisz ponownie przyciskiem ▶ w rogu.');
+  say(N, N, 'To wszystko w wersji demo', 'Teraz możesz sam poklikać – rysowanie działa, zapis i eksport są w pełnej wersji. Pokaz uruchomisz ponownie przyciskiem ▶ w rogu.');
   await w(7000); U.box.hidden = true; U.fab.hidden = false;
 }
 function setPlay() { const b = document.getElementById('tPlay'); if (b) b.textContent = paused ? '▶ Dalej' : '⏸ Pauza'; }
@@ -86,6 +92,7 @@ function start() { U.fab.hidden = true; U.box.hidden = false; run().catch(e => {
 function stop() { stopped = true; runId++; U.box.hidden = true; U.cur.style.opacity = 0; U.fab.hidden = false; window.SP?.v3.setAutoRotate(false); }
 
 window.startDemo = () => {
+  if (U) return start();
   U = ui();
   document.getElementById('tPlay').onclick = () => { paused = !paused; setPlay(); };
   document.getElementById('tSkip').onclick = () => { paused = false; skipTo(); };
@@ -93,7 +100,7 @@ window.startDemo = () => {
   U.fab.onclick = start;
   // przerwij pokaz, gdy użytkownik sam zacznie rysować
   document.getElementById('c2d').addEventListener('pointerdown', e => { if (e.isTrusted && !U.box.hidden && !stopped) stop(); });
-  setTimeout(start, 1500);
+  setTimeout(start, 300);
 };
 // Pomiń: uruchamia pokaz od następnego kroku
 function frame() { const id = () => Math.random().toString(36).slice(2), B = (a, b) => ({ id: id(), type: 'line', a, b, profile: 'zamkniety-40x40x3' });
