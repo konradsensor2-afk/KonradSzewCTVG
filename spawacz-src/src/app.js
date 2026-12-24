@@ -276,7 +276,10 @@ const COLORS = {
 };
 var COL = () => COLORS[st.theme === 'dark' ? 'dark' : 'light'],
   underlayImg = null;
+// policzone raz na klatkę, a nie dla każdej belki – przy dużych projektach to różnica między płynnym a szarpanym rysunkiem
+let frame = { ends: new Map(), own: new Set() };
 function draw(preview = false) {
+  if (preview !== true) renderGuide();
   if (!W) return;
   let n = COL();
   cx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -296,6 +299,7 @@ function draw(preview = false) {
     cx.restore();
   }
   if (st.grid) drawGrid(n);
+  frame = { ends: memberEndsCached(doc.entities), own: new Set(doc.entities) };
   for (let t of doc.entities) drawEnt(t, st.sel.has(t.id) ? n.sel : null, n);
   drawPreview(n);
   if (st.marks) drawMarks(n);
@@ -467,8 +471,8 @@ function drawEnt(n, t, e) {
   if (n.type === 'line') {
     let s = n.profile && byId(n.profile);
     if (s) {
-      const info = memberEndsCached(doc.entities).get(n.id);
-      const saved = info && doc.entities.includes(n);
+      const info = frame.ends.get(n.id);
+      const saved = info && frame.own.has(n);
       const r = drawWidth(n) / 2,
         o = dist(n.a, n.b) || 1;
       cx.beginPath();
@@ -930,7 +934,7 @@ function drawPreview(n) {
     cx.setLineDash([6, 4]);
     cx.stroke();
     cx.setLineDash([]);
-  } else if (st.tool === 'rect' || st.tool === 'plate')
+  } else if (['rect', 'plate', 'frame'].includes(st.tool))
     drawEnt(
       {
         ...i,
@@ -1006,7 +1010,7 @@ function drawPreview(n) {
     cx.lineWidth = 2;
     cx.stroke();
   }
-  if (t.length && ['line', 'beam', 'curve', 'dim', 'rect', 'plate', 'move', 'scaleUnder', 'arc3'].includes(st.tool)) {
+  if (t.length && ['line', 'beam', 'curve', 'dim', 'rect', 'plate', 'frame', 'move', 'scaleUnder', 'arc3'].includes(st.tool)) {
     let s = t[t.length - 1],
       r = dist(s, e),
       o = angDeg(s, e),
@@ -1014,7 +1018,7 @@ function drawPreview(n) {
     cx.globalAlpha = 1;
     cx.font = '600 12px Segoe UI';
     let l =
-        st.tool === 'rect' || st.tool === 'plate'
+        ['rect', 'plate', 'frame'].includes(st.tool)
           ? `${fmt(Math.abs(e.x - t[0].x))} × ${fmt(Math.abs(e.y - t[0].y))} mm`
           : `${fmt(r)} mm   ${fmt((o + 360) % 360, 1)}°`,
       c = cx.measureText(l).width + 14;
@@ -1165,7 +1169,7 @@ function snapPoint(n, t) {
     r = s === 'wewn' ? ['wewn'] : s === 'zewn' ? ['zewn'] : ['wewn', 'zewn'],
     o = edgeSnaps(doc.entities, n, i, r);
   s === 'auto' &&
-    (['tralki', 'sheet', 'plate', 'rect', 'circle'].includes(st.tool) &&
+    (['tralki', 'sheet', 'plate', 'rect', 'frame', 'circle'].includes(st.tool) &&
       o.forEach((h) => {
         if (h.side === 'wewn') h.score -= i * 0.5;
       }),
@@ -1232,33 +1236,27 @@ function refreshSnap() {
   st.snapKind = n.kind;
   st.snapInfo = n;
 }
+// nazwa, skrót, kolejne kroki (pokazywane w pasku nad rysunkiem), podpowiedź w polu wymiaru
 var TOOLS = {
-  select: ['Zaznacz', 'V', 'Kliknij element lub przeciągnij ramkę. Shift = dodaj do zaznaczenia.'],
-  line: ['Linia', 'L', 'Kliknij punkty kolejnych linii. Wpisz długość i Enter. Esc kończy.'],
-  beam: ['Belka z profilu', 'B', 'Rysuj oś belki – profil wybierasz po prawej. Wpisz długość (np. 1200) i Enter.'],
-  curve: ['Profile gięte', 'U', 'Wybierz kształt i profil po prawej. Kliknij początek oraz koniec cięciwy. Długość możesz wpisać w mm.'],
-  ornament: ['Kowalstwo artystyczne', 'I', 'Wybierz wzór i jego wymiary, następnie kliknij środek ornamentu na rysunku.'],
-  rect: ['Prostokąt', 'P', 'Kliknij dwa przeciwległe narożniki albo wpisz szer,wys.'],
-  plate: ['Blacha', 'K', 'Kliknij dwa narożniki blachy. Grubość ustawisz po prawej.'],
-  circle: ['Okrąg / otwór', 'O', 'Kliknij środek, potem promień albo wpisz średnicę (np. Ø14 → 14).'],
-  dim: ['Wymiar', 'W', 'Kliknij dwa punkty, potem miejsce linii wymiarowej.'],
-  text: ['Tekst', 'T', 'Kliknij miejsce tekstu.'],
-  weld: ['Spoina', 'S', 'Kliknij styk elementów, potem miejsce opisu. Rodzaj spoiny po prawej.'],
-  move: ['Przesuń', 'M', 'Zaznacz elementy, kliknij punkt bazowy, potem docelowy (lub wpisz przesunięcie).'],
-  tralki: [
-    'Tralki w ramę',
-    'J',
-    'Kliknij wewnątrz zamkniętego pola ramy – pole podświetli się. Rozstaw ustawisz po prawej. Enter = wstaw, Esc = anuluj.',
-  ],
-  sheet: [
-    'Wypełnij ramę blachą',
-    'H',
-    'Kliknij wewnątrz pola ramy. Grubość, odstęp od krawędzi i położenie w głąb po prawej. Enter = wstaw, Esc = anuluj.',
-  ],
-  arc3: ['Łuk przez 3 punkty', 'N', 'Kliknij początek, koniec, a potem dowolny punkt na łuku.'],
-  angle: ['Kąt', 'A', 'Kliknij narożnik dwóch odcinków albo wierzchołek i po jednym punkcie na każdym ramieniu.'],
-  fillet: ['Zaokrąglenie narożnika', 'Z', 'Ustaw promień po prawej i kliknij narożnik dwóch odcinków. Bez tego narzędzia narożniki są ostre.'],
-  pick: ['Wskaż krawędź pola', '', 'Kliknij element ramy, który zamyka pole od wskazanej strony.'],
+  select: ['Zaznacz', 'V', []],
+  frame: ['Rama', 'E', ['Kliknij pierwszy narożnik ramy.', 'Kliknij przeciwny narożnik albo wpisz szerokość × wysokość.'], '1200 × 800'],
+  beam: ['Belka', 'B', ['Kliknij początek belki.', 'Kliknij koniec albo wpisz długość i naciśnij Enter.'], '1200'],
+  line: ['Linia', 'L', ['Kliknij początek linii.', 'Kliknij koniec albo wpisz długość i naciśnij Enter.'], '1200'],
+  curve: ['Łuki i fale', 'U', ['Wybierz kształt po prawej i kliknij początek.', 'Kliknij koniec albo wpisz rozpiętość.'], '1000'],
+  ornament: ['Kowalstwo', 'I', ['Kliknij miejsce ornamentu. Wzór i wymiary ustawisz po prawej.']],
+  rect: ['Prostokąt', 'P', ['Kliknij pierwszy narożnik.', 'Kliknij przeciwny narożnik albo wpisz szerokość × wysokość.'], '600 × 400'],
+  plate: ['Blacha', 'K', ['Kliknij pierwszy narożnik blachy.', 'Kliknij przeciwny narożnik albo wpisz szerokość × wysokość.'], '600 × 400'],
+  circle: ['Otwór', 'O', ['Kliknij środek otworu.', 'Kliknij brzeg albo wpisz średnicę.'], '14'],
+  dim: ['Wymiar', 'W', ['Kliknij pierwszy punkt.', 'Kliknij drugi punkt.', 'Kliknij miejsce, w którym ma stanąć wymiar.']],
+  text: ['Tekst', 'T', ['Kliknij miejsce tekstu.']],
+  weld: ['Spoina', 'S', ['Kliknij miejsce spoiny.', 'Kliknij miejsce na opis.']],
+  move: ['Przesuń', 'M', ['Kliknij punkt, za który przesuwasz.', 'Kliknij nowe miejsce albo wpisz przesunięcie w prawo i w górę.'], '100 × 0'],
+  tralki: ['Tralki', 'J', ['Kliknij wewnątrz ramy.']],
+  sheet: ['Blacha w ramę', 'H', ['Kliknij wewnątrz ramy.']],
+  arc3: ['Łuk', 'N', ['Kliknij początek łuku.', 'Kliknij koniec łuku.', 'Kliknij dowolny punkt na łuku.']],
+  angle: ['Kąt', 'A', ['Kliknij narożnik dwóch belek.', 'Kliknij pierwsze ramię.', 'Kliknij drugie ramię.']],
+  fillet: ['Zaokrąglenie', 'Z', ['Ustaw promień po prawej i kliknij narożnik.']],
+  pick: ['Wskaż krawędź', '', ['Kliknij element ramy, który zamyka pole z tej strony.']],
 };
 function setTool(n) {
   if (n === 'ornament') {
@@ -1272,19 +1270,85 @@ function setTool(n) {
   st.tanFrom = null;
   {
     const inTab = TABS[st.tab][1].some(([t, e]) => t === 't' && e === n);
-    let t = !inTab && { tralki: 'rama', sheet: 'rama', plate: 'blacha', arc3: 'kowal', curve: 'kowal', ornament: 'kowal', dim: 'wym', angle: 'wym', weld: 'wym', fillet: 'zmien', move: 'zmien', line: 'szkic', rect: 'szkic', text: 'szkic' }[n];
+    let t = !inTab && { frame: 'rama', tralki: 'rama', sheet: 'rama', plate: 'blacha', arc3: 'kowal', curve: 'kowal', ornament: 'kowal', dim: 'wym', angle: 'wym', weld: 'wym', fillet: 'zmien', move: 'zmien', line: 'szkic', rect: 'szkic', text: 'szkic' }[n];
     if (t) st.tab = t;
   }
   document.querySelectorAll('[data-tool]').forEach((t) => t.classList.toggle('on', t.dataset.tool === n));
-  hint(TOOLS[n]?.[2] || '');
+  $('moreBtn').classList.toggle('on', !!$('more').querySelector(`[data-tool="${n}"]`));
+  hint('');
   renderRibbon();
   cv.style.cursor = n === 'select' ? 'default' : 'crosshair';
   panel();
   draw();
 }
-function hint(n) {
-  $('hint').textContent = n;
+/** Własny komunikat w pasku kroków; pusty tekst przywraca zwykły opis kroku. */
+function hint(text) {
+  st.hintText = text;
+  renderGuide(true);
 }
+let guideKey = '';
+/** Pasek nad rysunkiem: co teraz zrobić, a po zaznaczeniu – co można zrobić z zaznaczonym elementem. */
+function renderGuide(force = false) {
+  const drawing = st.tool !== 'select';
+  const key = [st.tool, st.pts.length, st.profile, [...st.sel].join(), !!st.draft, !doc.entities.length, st.plate].join('|');
+  if (!force && key === guideKey) return;
+  guideKey = key;
+  document.body.classList.toggle('empty', !doc.entities.length);
+  const [name, , steps, sample] = TOOLS[st.tool] || ['Skala zdjęcia', '', ['Kliknij początek odcinka o znanej długości.', 'Kliknij jego koniec.']];
+  const step = Math.min(st.pts.length, Math.max(0, steps.length - 1));
+  let title = '', text = '', actions = '';
+  if (st.draft) {
+    title = name;
+    text = 'Sprawdź podgląd na niebiesko. Rozstaw i wymiary zmienisz po prawej.';
+    actions = '<button type="button" class="btn" data-g="confirm">Wstaw</button><button type="button" class="btn ghost" data-g="esc">Anuluj</button>';
+  } else if (drawing) {
+    title = name;
+    text = st.hintText || steps[step];
+    if (['beam', 'frame', 'arc3', 'curve'].includes(st.tool)) actions = `<button type="button" class="chip" data-g="profile" title="Zmień profil">${secSvg(byId(st.profile), 18)}${esc(byId(st.profile).name)}</button>`;
+    if (st.tool === 'plate') actions = `<span class="chip still">grubość ${fmt(st.plate, st.plate % 1 ? 1 : 0)} mm</span>`;
+  } else if (st.sel.size) {
+    const one = st.sel.size === 1 && byEid([...st.sel][0]);
+    title = one ? entityName(one) : `Zaznaczono ${st.sel.size}`;
+    actions = selActions([...st.sel]);
+  } else if (!doc.entities.length) {
+    title = 'Pusty rysunek';
+    text = 'Od czego zaczynamy?';
+    actions = `<button type="button" class="btn ghost" data-g="frame">Rysuj ramę</button><button type="button" class="btn ghost" data-g="beam">Rysuj belkę</button><button type="button" class="btn ghost" data-g="builder">Kreator</button>`;
+  } else text = st.hintText || 'Kliknij element, aby go zmienić. Przeciągnij po pustym miejscu, aby zaznaczyć kilka.';
+  $('gName').textContent = title;
+  $('gName').hidden = !title;
+  $('gStep').hidden = !(drawing && !st.draft && steps.length > 1);
+  $('gStep').textContent = `${step + 1} z ${steps.length}`;
+  $('hint').textContent = text;
+  $('gAct').innerHTML = actions;
+  $('gEnd').hidden = !drawing || !!st.draft;
+  const cmd = $('cmd');
+  cmd.hidden = !(drawing && sample && !st.draft);
+  cmd.placeholder = sample ? `np. ${sample}` : '';
+  $('guide').classList.toggle('busy', drawing);
+  $('gAct').querySelectorAll('[data-sel]').forEach((b) => (b.onclick = () => (b.dataset.sel === 'delete' ? deleteSel() : b.dataset.sel === 'move' ? setTool('move') : ACT[b.dataset.sel]())));
+  const on = {
+    confirm: confirmDraft,
+    esc: () => {
+      st.draft = null;
+      panel();
+      draw();
+    },
+    profile: () =>
+      pickProfile(st.profile, (id) => {
+        if (!id) return;
+        st.profile = id;
+        store.set('sp_profile', id);
+        panel();
+        draw();
+      }),
+    frame: () => setTool('frame'),
+    beam: () => setTool('beam'),
+    builder: () => openBuilder(),
+  };
+  $('gAct').querySelectorAll('[data-g]').forEach((b) => (b.onclick = on[b.dataset.g]));
+}
+const entityName = (e) => ({ line: e.profile ? 'Belka' : 'Linia', curve: 'Profil gięty', ornament: 'Ornament', rect: e.plate ? 'Blacha' : 'Prostokąt', circle: e.hole ? 'Otwór' : 'Okrąg', dim: 'Wymiar', text: 'Tekst', weld: 'Spoina', infill: e.kind === 'tralki' ? 'Tralki' : 'Blacha w ramie', angdim: 'Kąt' })[e.type];
 function commitPoint(n) {
   let t = st.pts,
     e = st.tool;
@@ -1359,6 +1423,9 @@ function commitPoint(n) {
       if (e === 'beam') i.profile = st.profile;
       doc.entities.push(i);
       changed();
+      // wpisana długość mogła wyjść poza okno
+      const p = w2s(n);
+      if (p.x < 0 || p.y < 0 || p.x > W || p.y > H) fit();
     }
     st.pts = [n];
   } else if (e === 'ornament') {
@@ -1403,6 +1470,23 @@ function commitPoint(n) {
       setTool('select');
       changed();
       selChanged();
+    }
+  } else if (e === 'frame') {
+    if (!t.length) st.pts = [n];
+    else {
+      const profile = byId(st.profile);
+      const parts = rectToFrame({ type: 'rect', a: t[0], b: n }, st.profile, sectionSize(profile, 0).inPlane);
+      if (!parts) {
+        toast(`Rama jest za mała na profil ${profile.name}. Wskaż dalszy narożnik.`);
+        return;
+      }
+      snapshot();
+      doc.entities.push(...parts);
+      st.sel = new Set(parts.map((p) => p.id));
+      setTool('select');
+      changed();
+      selChanged();
+      if (!allVisible()) fit();
     }
   } else if (e === 'rect' || e === 'plate') {
     if (!t.length) st.pts = [n];
@@ -2627,7 +2711,7 @@ addEventListener('keydown', (n) => {
         panel();
       } else if (st.lockDir != null) {
         st.lockDir = null;
-        hint(TOOLS[st.tool]?.[2] || '');
+        hint('');
       } else if (st.pts.length) st.pts = [];
       else if (st.tool === 'pick') setTool(st.pickReturn);
       else if (st.tool !== 'select') setTool('select');
@@ -2638,7 +2722,7 @@ addEventListener('keydown', (n) => {
       draw();
       return;
     }
-    if (t === 'delete' || t === 'backspace') {
+    if (t === 'delete' || (t === 'backspace' && n.target.id !== 'cmd')) {
       deleteSel();
       n.preventDefault();
       return;
@@ -2732,11 +2816,11 @@ $('cmd').addEventListener('keydown', (n) => {
     };
   } else if (
     (o = t.match(/^(-?[\d.,]+)\s*[;x×* ]\s*(-?[\d.,]+)$/i)) ||
-    (['rect', 'plate'].includes(st.tool) && s && (o = t.match(/^(-?[\d.]+)\s*,\s*(-?[\d.]+)$/)))
+    (['rect', 'plate', 'frame'].includes(st.tool) && s && (o = t.match(/^(-?[\d.]+)\s*,\s*(-?[\d.]+)$/)))
   ) {
     let a = +o[1].replace(',', '.'),
       l = +o[2].replace(',', '.');
-    if ((st.tool === 'rect' || st.tool === 'plate') && s)
+    if ((['rect', 'plate', 'frame'].includes(st.tool)) && s)
       r = {
         x: s.x + a,
         y: s.y + l,
@@ -3063,8 +3147,7 @@ function panel() {
   let n = $('props'),
     t = [...st.sel],
     e = '';
-  (st.tool === 'beam' || (t.length !== 1 && st.tool === 'select')) &&
-    (e += `<h4>Profil belki</h4>${profBtn(st.profile, 'p')}<p class="muted">${PROFILES.length} profili: rury, profile zamknięte, kątowniki, płaskowniki, pręty, IPE, HEA, HEB, IPN, UPN, UPE, C, Z, T · stal S235</p>`);
+  ['beam', 'frame'].includes(st.tool) && (e += `<h4>Profil</h4>${profBtn(st.profile, 'p')}<p class="muted">Kliknij, aby wybrać inny z ${PROFILES.length} profili.</p>`);
   st.tool === 'curve' &&
     (e += `<h4>Profile gięte · kształt</h4><div class="seg3"><button type="button" class="btn ghost ${st.curve.preset ? '' : 'on'}" data-preset="">Wg kształtu</button><button type="button" class="btn ghost ${st.curve.preset === 'semi' ? 'on' : ''}" data-preset="semi">Półokrąg</button><button type="button" class="btn ghost ${st.curve.preset === 'R' ? 'on' : ''}" data-preset="R">Łuk z promienia</button></div>${st.curve.preset === 'R' ? `<label>Promień R [mm]<input id="cR" type="number" value="${st.curve.R}"></label>` : ''}<label class="chk"><input type="checkbox" id="cTan" ${st.curve.tangent ? 'checked' : ''}> dołącz stycznie do końca elementu (łuk)</label>${curveForm(st.curve, 'c')}<h4>Przekrój materiału</h4>${profBtn(st.profile, 'p')}<p class="muted">Dwa punkty wyznaczają cięciwę. Ujemna wysokość odwraca kształt. Wymiary w mm.</p>`);
   st.tool === 'ornament' && (e += `<h4>Kowalstwo artystyczne</h4>${ornamentForm(st.ornament, 'o')}`);
@@ -3096,32 +3179,21 @@ function panel() {
   if (t.length === 1) {
     let r = byEid(t[0]);
     if (r) {
-      e += `<h4>Zaznaczony: ${
-        {
-          line: r.profile ? 'belka' : 'linia',
-          curve: 'profil gięty',
-          ornament: 'ornament',
-          rect: r.plate ? 'blacha' : 'prostokąt',
-          circle: r.hole ? 'otwór' : 'okrąg',
-          dim: 'wymiar',
-          text: 'tekst',
-          weld: 'spoina',
-          infill: r.kind === 'tralki' ? 'tralki w ramie' : 'blacha w ramie',
-          angdim: 'wymiar kąta',
-        }[r.type]
-      }</h4>`;
+      e += `<h4>${entityName(r)}</h4>`;
       r.type === 'infill' && (e += infillForm(r, 'entity'));
       r.type === 'angdim' && (e += angleForm(r, 'entity'));
       if (r.type === 'line') {
         let o = dist(r.a, r.b);
-        e += `<label>Długość [mm]<input id="eLen" type="number" value="${Math.round(o * 10) / 10}"></label><label>Kąt [°]<input id="eAng" type="number" value="${Math.round(((angDeg(r.a, r.b) + 360) % 360) * 10) / 10}"></label><label>Profil</label>${profBtn(r.profile, 'e')}`;
+        e += `<label>${r.profile ? 'Długość w osi' : 'Długość'} [mm]<input id="eLen" type="number" value="${Math.round(o * 10) / 10}"></label><label>Profil</label>${profBtn(r.profile, 'e')}`;
+        const angle = `<label>Kąt nachylenia [°]<input id="eAng" type="number" value="${Math.round(((angDeg(r.a, r.b) + 360) % 360) * 10) / 10}"></label>`;
+        const box = (inner) => `<details class="moreBox" ${st.moreOpen ? 'open' : ''}><summary>Więcej ustawień</summary>${inner}</details>`;
         if (r.profile && byId(r.profile)) {
           let a = byId(r.profile),
             l = sectionSize(a, 0),
             c = sectionSize(a, 90);
-          e += cutInfo(r) + `<label>Obrót przekroju<select id="eSecRot"><option value="0" ${r.secRot ? '' : 'selected'}>0° – w rysunku ${fmt(l.inPlane, 1)} mm, w głąb ${fmt(l.depth, 1)} mm</option><option value="90" ${r.secRot === 90 ? 'selected' : ''}>90° – w rysunku ${fmt(c.inPlane, 1)} mm, w głąb ${fmt(c.depth, 1)} mm</option></select></label>
-          ${jointSelect('eJA', 'Połączenie – początek', r.jointA)}${jointSelect('eJB', 'Połączenie – koniec', r.jointB)}`;
-        }
+          e += cutInfo(r) + box(`${angle}<label>Obrót przekroju<select id="eSecRot"><option value="0" ${r.secRot ? '' : 'selected'}>0° – w rysunku ${fmt(l.inPlane, 1)} mm, w głąb ${fmt(l.depth, 1)} mm</option><option value="90" ${r.secRot === 90 ? 'selected' : ''}>90° – w rysunku ${fmt(c.inPlane, 1)} mm, w głąb ${fmt(c.depth, 1)} mm</option></select></label>
+          ${jointSelect('eJA', 'Połączenie – początek', r.jointA)}${jointSelect('eJB', 'Połączenie – koniec', r.jointB)}`);
+        } else e += box(angle);
       }
       r.type === 'ornament' && (e += ornamentForm(r, 'a', true));
       if (r.type === 'curve') {
@@ -3148,33 +3220,34 @@ function panel() {
           .join(
             '',
           )}</select></label><label>Grubość a [mm]<input id="ewA" type="number" value="${r.a || 4}"></label><label class="chk"><input id="ewAround" type="checkbox" ${r.around ? 'checked' : ''}> obwodowa ○</label><label>Długość spoiny [mm] (0 = auto)<input id="ewLen" type="number" value="${r.len || 0}"></label>`;
-      e += selActions(t);
     }
   } else if (t.length > 1) {
     let r = t.map(byEid).filter((o) => o?.type === 'line' || ['curve', 'ornament'].includes(o?.type));
     e += `<h4>Zaznaczono: ${t.length}</h4>`;
-    if (r.length) e += `<label>Zmień przekrój zaznaczonych profili</label>${profBtn('', 'm')}`;
-    e += selActions(t);
+    if (r.length) e += `<label>Profil zaznaczonych</label>${commonProfBtn(r)}`;
   }
+  if (!doc.entities.length && st.tool === 'select')
+    e += '<h4>Jak zacząć</h4><ol class="steps"><li><b>Narysuj ramę lub belkę</b>Klikaj punkty albo wpisuj wymiary.</li><li><b>Dodaj tralki, blachę, wymiary</b>Narzędzia są po lewej.</li><li><b>Otwórz Listę i wycenę</b>Długości i cięcia policzą się same.</li></ol>';
   let i = totals(doc),
     s = weldSummary(doc);
-  e += `<h4>Projekt</h4><div class="stats"><div><b>${fmt(i.kg, 1)}</b><span>kg stali</span></div><div><b>${i.cl.reduce((r, o) => r + o.qty, 0)}</b><span>elementów</span></div><div><b>${s.count}</b><span>spoin</span></div><div><b>${fmt(i.paint, 2)}</b><span>m² malowania</span></div></div>`;
+  if (doc.entities.length) e += `<h4>Cały projekt</h4><div class="stats"><div><b>${fmt(i.kg, 1)}</b><span>kg stali</span></div><div><b>${i.cl.reduce((r, o) => r + o.qty, 0)}</b><span>elementów</span></div><div><b>${s.count}</b><span>spoin</span></div><div><b>${fmt(i.paint, 2)}</b><span>m² malowania</span></div></div>`;
   n.innerHTML = e;
   bindPanel();
   bindExtra();
 }
-const ACTION_BUTTONS = [
-  ['duplicate', 'Kopiuj'],
-  ['array', 'Szyk'],
-  ['rotate', 'Obróć'],
-  ['mirror', 'Lustro'],
-];
+/** Wspólny profil zaznaczonych elementów albo informacja, że są różne. */
+function commonProfBtn(list) {
+  const kinds = new Set(list.map((e) => e.profile || ''));
+  if (kinds.size === 1) return profBtn([...kinds][0], 'm');
+  return profBtn('', 'm').replace(/<b>.*?<\/b>/, '<b>Różne profile</b>').replace(/<small>.*?<\/small>/, '<small>kliknij, aby ustawić jeden</small>');
+}
 function selActions(ids) {
   const list = ids.map(byEid).filter(Boolean);
-  const extra = [];
-  if (list.some((e) => e.type === 'line')) extra.push(['split', 'Podziel w przecięciach']);
-  if (list.some((e) => e.type === 'rect' && !e.plate)) extra.push(['toframe', 'Zamień na ramę']);
-  return `<div class="acts">${ACTION_BUTTONS.map(([a, label]) => `<button type="button" class="act" data-sel="${a}">${icon(a)}${label}</button>`).join('')}</div><div class="row2" style="margin-top:0">${extra.map(([a, label]) => `<button type="button" class="btn ghost" data-sel="${a}">${icon(a)}${label}</button>`).join('')}<button type="button" class="btn ghost" data-sel="delete">Usuń</button></div>`;
+  const buttons = [['move', 'Przesuń'], ['duplicate', 'Kopiuj'], ['rotate', 'Obróć'], ['mirror', 'Lustro'], ['array', 'Szyk']];
+  if (list.length > 1 && list.some((e) => e.type === 'line')) buttons.push(['split', 'Podziel']);
+  const frame = list.length === 4 && list.every((e) => e.type === 'line' && e.profile);
+  if (list.some((e) => e.type === 'rect' && !e.plate)) buttons.push(['toframe', 'Zamień na ramę']);
+  return (frame ? `<button type="button" class="btn" data-sel="tralki">Wstaw tralki</button>` : '') + buttons.map(([a, label]) => `<button type="button" class="rb" data-sel="${a}" title="${label}">${a === 'move' ? toolIcon('move') : icon(a)}<span>${label}</span></button>`).join('') + '<button type="button" class="rb del" data-sel="delete" title="Usuń (Delete)">' + icon('trash') + '<span>Usuń</span></button>';
 }
 /** Jak uciąć zaznaczoną belkę: długość po dłuższym boku i kąty na obu końcach. */
 function cutInfo(line) {
@@ -3186,7 +3259,8 @@ function cutInfo(line) {
 }
 const jointSelect = (id, label, value) => `<label>${label}<select id="${id}">${Object.entries(JOINTS).map(([k, name]) => `<option value="${k}" ${(value || '') === k ? 'selected' : ''}>${name}</option>`).join('')}</select></label>`;
 function bindPanel() {
-  document.querySelectorAll('#props [data-sel]').forEach((b) => (b.onclick = () => (b.dataset.sel === 'delete' ? deleteSel() : ACT[b.dataset.sel]())));
+  const more = $('props').querySelector('.moreBox');
+  if (more) more.ontoggle = () => (st.moreOpen = more.open);
   let n = (r, o, a) => {
     let l = $(r);
     if (l) l.addEventListener(o, a);
@@ -4083,7 +4157,7 @@ function render2DImage(w, h, { marks = false, sharp = 2 } = {}) {
     const r = bbox(doc.entities) || { x0: -500, y0: -500, x1: 500, y1: 500 };
     const s = Math.min((w - 110) / Math.max(1, r.x1 - r.x0), (h - 90) / Math.max(1, r.y1 - r.y0));
     Object.assign(st.view, { rot: 0, ox: (r.x0 + r.x1) / 2, oy: (r.y0 + r.y1) / 2, s });
-    draw();
+    draw(true);
     return { url: canvas.toDataURL('image/png'), scale: s };
   } finally {
     ({ W, H, DPR, cx } = keep);
@@ -4360,14 +4434,14 @@ var ACT = {},
   TABS = {
     szkic: ['Rysuj', [['t', 'select', 'Zaznacz'], ['t', 'beam', 'Belka'], ['t', 'line', 'Linia'], ['t', 'rect', 'Prostokąt'], ['a', 'toframe', 'Zamień na ramę'], ['t', 'circle', 'Okrąg / otwór'], ['t', 'text', 'Tekst'], ['a', 'sketch', 'Ze zdjęcia']]],
     zmien: ['Zmień', [['t', 'move', 'Przesuń'], ['a', 'duplicate', 'Kopiuj'], ['a', 'array', 'Szyk'], ['a', 'rotate', 'Obróć'], ['a', 'mirror', 'Lustro'], ['a', 'split', 'Podziel'], ['t', 'fillet', 'Zaokrąglij'], ['a', 'secrot', 'Obróć przekrój']]],
-    rama: ['Rama i tralki', [['a', 'builder', 'Kreator'], ['t', 'beam', 'Belka'], ['t', 'tralki', 'Tralki w ramę'], ['t', 'sheet', 'Blacha w ramę'], ['t', 'angle', 'Kąt połączenia'], ['snap']]],
+    rama: ['Rama i tralki', [['a', 'builder', 'Kreator'], ['t', 'frame', 'Rama'], ['t', 'beam', 'Belka'], ['t', 'tralki', 'Tralki w ramę'], ['t', 'sheet', 'Blacha w ramę'], ['t', 'angle', 'Kąt połączenia'], ['snap']]],
     kowal: ['Kowalstwo', [['t', 'arc3', 'Łuk 3 punkty'], ['a', 'arcR', 'Łuk z R'], ['a', 'semi', 'Półokrąg'], ['a', 'parab', 'Parabola'], ['a', 'wave', 'Fala'], ['a', 'volC', 'Woluta C'], ['a', 'volS', 'Woluta S'], ['a', 'art', 'Ornamenty'], ['a', 'artExamples', 'Wzornik'], ['a', 'curves', 'Wzornik łuków'], ['a', 'mylib', 'Do biblioteki']]],
     blacha: ['Blacha', [['t', 'plate', 'Blacha'], ['t', 'circle', 'Otwór'], ['t', 'sheet', 'Wypełnij ramę'], ['a', 'dxfPlates', 'DXF na laser'], ['snap']]],
     wym: ['Wymiary i spoiny', [['t', 'dim', 'Wymiar'], ['t', 'angle', 'Kąt'], ['t', 'weld', 'Spoina'], ['a', 'marks', 'Numery pozycji'], ['a', 'span', 'Podział rozpiętości']]],
     lista: ['Zestawienie', [['a', 'cut', 'Lista cięcia'], ['a', 'stock', 'Rozkrój prętów'], ['a', 'quote', 'Wycena'], ['a', 'sheet', 'Arkusz A3'], ['a', 'dxf', 'DXF']]],
   };
-/** Ikona narzędzia jest już przy lewym pasku – bierzemy tę samą. */
-const toolIcon = (tool) => document.querySelector(`#left [data-tool="${tool}"] svg`)?.outerHTML || '';
+/** Ikona narzędzia jest już przy lewym pasku lub w „Więcej” – bierzemy tę samą. */
+const toolIcon = (tool) => document.querySelector(`[data-tool="${tool}"] svg`)?.outerHTML || '';
 function snapSelect(n) {
   return `<label class="snapsel">Przyciąganie <select id="${n}">${SNAP_MODES.map(([t, e]) => `<option value="${t}" ${st.snapMode === t ? 'selected' : ''}>${e}</option>`).join('')}</select></label>`;
 }
@@ -4559,7 +4633,7 @@ function bindLayout() {
     },
     true,
   );
-  if (innerWidth >= 1400) document.body.classList.add('libon');
+  setPro(store.get('sp_pro') === '1');
 }
 function exportDXF() {
   if (demoBlock()) return;
@@ -4809,7 +4883,7 @@ function toggle(n) {
     {
       grid: 'Siatka',
       snap: 'Przyciąganie',
-      ortho: 'Tryb orto',
+      ortho: 'Kąty proste',
     }[n] + (st[n] ? ': włączone' : ': wyłączone'),
     1200,
   );
@@ -4940,7 +5014,7 @@ async function newProject() {
   const v = await askForm('Nowy projekt', [{ k: 'name', label: 'Nazwa', value: 'Nowy projekt' }, { k: 'client', label: 'Klient', value: '' }], { ok: 'Utwórz' });
   if (v && replaceDoc({ ...blankDoc(), name: v.name || 'Nowy projekt', client: v.client, author: doc.author || store.get('sp_autor') || '' })) {
     showWelcome(false);
-    setTool('select');
+    setTool('frame');
   }
 }
 async function editInfo() {
@@ -5067,7 +5141,7 @@ function showWelcome(on) {
   if (!on) return;
   const cards = [
     ['builder', 'builder', 'Kreator', 'Rama, brama, balustrada lub kratownica z kilku wymiarów'],
-    ['new', 'new', 'Pusty rysunek', 'Rysujesz belki od zera, krok po kroku'],
+    ['new', 'new', 'Pusty rysunek', 'Rysujesz od zera, program podpowiada każdy krok'],
     ['sketch', 'sketch', 'Ze zdjęcia szkicu', 'Program odczyta linie z kartki i przeskaluje je'],
     ['open', 'open', 'Otwórz projekt', 'Plik .cctvgw z dysku'],
     ['sample', 'sample', 'Przykłady', 'Gotowe bramy i balustrady do przerobienia'],
@@ -5111,7 +5185,33 @@ function bindTips() {
     b.addEventListener('click', hide);
   });
 }
+/** „Wszystkie narzędzia”: dodatkowy pasek z zakładkami i opcje dla wprawnych. Domyślnie ukryte. */
+function setPro(on) {
+  document.body.classList.toggle('pro', on);
+  store.set('sp_pro', on ? '1' : '0');
+  $('proBtn').querySelector('span').textContent = on ? 'Ukryj pasek wszystkich narzędzi' : 'Pokaż pasek wszystkich narzędzi';
+  if (!on) document.body.classList.remove('libon');
+  setTimeout(() => {
+    resize();
+    v3.resize();
+  }, 30);
+}
+function bindMore() {
+  const box = $('more'), button = $('moreBtn');
+  const show = (on) => {
+    box.hidden = !on;
+    button.setAttribute('aria-expanded', on);
+    button.classList.toggle('open', on);
+  };
+  button.onclick = () => show(box.hidden);
+  box.addEventListener('click', (e) => e.target.closest('button') && show(false));
+  addEventListener('pointerdown', (e) => !e.target.closest('#more,#moreBtn') && show(false));
+  addEventListener('keydown', (e) => e.key === 'Escape' && show(false), true);
+  $('proBtn').onclick = () => setPro(!document.body.classList.contains('pro'));
+  $('gEnd').onclick = () => setTool('select');
+}
 function bindUI() {
+  bindMore();
   document.querySelectorAll('[data-ic]').forEach((i) => (i.innerHTML = icon(i.dataset.ic)));
   document.querySelectorAll('[data-dr]').forEach((b) => (b.onclick = () => ((st.drTab = b.dataset.dr), renderCutList())));
   bindMenus();
@@ -5237,7 +5337,7 @@ function bindUI() {
   document.body.classList.add('nospin');
 }
 const keyList = (rows) => `<dl>${rows.map(([k, t]) => `<dt>${k.split(' ').map((x) => (x === '/' ? '/' : `<kbd>${x.replace('<', '&lt;')}</kbd>`)).join(' ')}</dt><dd>${t}</dd>`).join('')}</dl>`;
-const HELP = `<div class="keys"><div><h4>Rysowanie</h4>${keyList([['B', 'belka z profilu'], ['L', 'linia'], ['P', 'prostokąt'], ['K', 'blacha'], ['O', 'okrąg lub otwór'], ['U', 'profil gięty'], ['N', 'łuk przez 3 punkty'], ['I', 'kowalstwo'], ['J / H', 'tralki / blacha w ramę'], ['Z', 'zaokrąglenie narożnika']])}<h4>Opis</h4>${keyList([['W', 'wymiar'], ['A', 'kąt'], ['S', 'spoina'], ['T', 'tekst']])}<h4>Wpisywanie wymiarów</h4>${keyList([['1200', 'długość w stronę kursora'], ['500<45', '500 mm pod kątem 45°'], ['<30', 'zablokuj kierunek 30°'], ['@300;200', 'przesunięcie o X;Y'], ['600;400', 'prostokąt szer.;wys.']])}</div><div><h4>Edycja</h4>${keyList([['V', 'zaznacz'], ['M', 'przesuń'], ['↑ ↓ ← →', 'przesuń zaznaczone o 1 mm, z Shift o 10 mm'], ['Ctrl+C / Ctrl+V', 'kopiuj i wklej przy kursorze'], ['Ctrl+D', 'powiel'], ['Ctrl+A', 'zaznacz wszystko'], ['Delete', 'usuń'], ['Ctrl+Z / Ctrl+Y', 'cofnij i ponów'], ['Esc', 'przerwij'], ['Tab', 'następny punkt przyciągania']])}<h4>Widok</h4>${keyList([['F', 'dopasuj do okna'], ['1 / 2 / 3', '2D, 3D, oba'], ['R', 'obróć rysunek o 90°'], ['Shift', 'podczas rysowania: kąty co 45°'], ['F8', 'kąty proste'], ['F3', 'przyciąganie'], ['G', 'siatka']])}<p class="muted">Kółko myszy przybliża, prawy przycisk przesuwa, Ctrl + kółko obraca rysunek. W 3D lewy przycisk obraca model.</p><h4>Plik</h4>${keyList([['Ctrl+S', 'zapisz'], ['Ctrl+O', 'otwórz'], ['Ctrl+P', 'arkusz A3']])}</div></div><p class="muted">CCTVG Spawacz CAD ${VERSION} · konradszewcctvg.org · pomoc: 731 263 588</p>`;
+const HELP = `<div class="keys"><div><h4>Rysowanie</h4>${keyList([['E', 'rama z profilu'], ['B', 'belka z profilu'], ['L', 'linia'], ['P', 'prostokąt'], ['K', 'blacha'], ['O', 'okrąg lub otwór'], ['U', 'profil gięty'], ['N', 'łuk przez 3 punkty'], ['I', 'kowalstwo'], ['J / H', 'tralki / blacha w ramę'], ['Z', 'zaokrąglenie narożnika']])}<h4>Opis</h4>${keyList([['W', 'wymiar'], ['A', 'kąt'], ['S', 'spoina'], ['T', 'tekst']])}<h4>Wpisywanie wymiarów</h4>${keyList([['1200', 'długość w stronę kursora'], ['500<45', '500 mm pod kątem 45°'], ['<30', 'zablokuj kierunek 30°'], ['@300;200', 'przesunięcie o X;Y'], ['600×400', 'rama, blacha: szer. × wys.']])}</div><div><h4>Edycja</h4>${keyList([['V', 'zaznacz'], ['M', 'przesuń'], ['↑ ↓ ← →', 'przesuń zaznaczone o 1 mm, z Shift o 10 mm'], ['Ctrl+C / Ctrl+V', 'kopiuj i wklej przy kursorze'], ['Ctrl+D', 'powiel'], ['Ctrl+A', 'zaznacz wszystko'], ['Delete', 'usuń'], ['Ctrl+Z / Ctrl+Y', 'cofnij i ponów'], ['Esc', 'przerwij'], ['Tab', 'następny punkt przyciągania']])}<h4>Widok</h4>${keyList([['F', 'dopasuj do okna'], ['1 / 2 / 3', '2D, 3D, oba'], ['R', 'obróć rysunek o 90°'], ['Shift', 'podczas rysowania: kąty co 45°'], ['F8', 'kąty proste'], ['F3', 'przyciąganie'], ['G', 'siatka']])}<p class="muted">Kółko myszy przybliża, prawy przycisk przesuwa, Ctrl + kółko obraca rysunek. W 3D lewy przycisk obraca model.</p><h4>Plik</h4>${keyList([['Ctrl+S', 'zapisz'], ['Ctrl+O', 'otwórz'], ['Ctrl+P', 'arkusz A3']])}</div></div><p class="muted">CCTVG Spawacz CAD ${VERSION} · konradszewcctvg.org · pomoc: 731 263 588</p>`;
 async function start() {
   document.documentElement.dataset.theme = st.theme;
   bindUI();

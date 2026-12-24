@@ -34,7 +34,11 @@ function sketchImage() {
 async function showDrawer(tab) {
   const open = !document.getElementById('drawer').hidden;
   if (!tab) return open && clickEl('#drX');
-  if (!open) await clickEl('[data-act=cut]');
+  if (!open) {
+    await clickEl('[data-act=cut]');
+    await w(80);
+    window.SP.fit();
+  }
   await clickEl(`[data-dr=${tab}]`);
 }
 let curStep = 0;

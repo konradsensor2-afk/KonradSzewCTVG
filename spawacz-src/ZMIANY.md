@@ -1,3 +1,22 @@
+# CCTVG Spawacz CAD 1.4.0
+
+## Prostszy interfejs
+- Pasek nad rysunkiem mówi, co teraz zrobić, na przykład „1 z 2: kliknij początek belki”. Obok jest pole na wymiar i wybór profilu.
+- Po zaznaczeniu elementu ten sam pasek pokazuje: Przesuń, Kopiuj, Obróć, Lustro, Szyk, Usuń.
+- Narzędzia po lewej mają podpisy. Rzadziej używane są pod przyciskiem „Więcej”.
+- Kto woli dawny pasek z zakładkami, włączy go w „Więcej”, „Pokaż pasek wszystkich narzędzi”.
+- Panel po prawej pokazuje najważniejsze pola, reszta jest pod „Więcej ustawień”.
+- Krótkie „Jak zacząć” przy pustym rysunku.
+
+## Nowe
+- Narzędzie Rama (E): dwa kliknięcia albo wpisane „1200x800” i gotowa rama z uciosami. Potem jednym przyciskiem wstawisz tralki.
+- Widok sam się dopasowuje, gdy narysowany element wychodzi poza okno.
+
+## Szybciej i pewniej
+- Duże projekty: przy 1500 belkach odświeżenie rysunku trwa ok. 0,02 s zamiast ok. 0,4 s.
+- Backspace w pustym polu wymiaru nie usuwa już zaznaczonych elementów.
+- Czytelniejsze kolory w jasnym motywie.
+
 # CCTVG Spawacz CAD 1.3.0
 
 ## Nowe

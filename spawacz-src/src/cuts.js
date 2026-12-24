@@ -23,7 +23,19 @@ function member(line) {
   const len = Math.hypot(line.b.x - line.a.x, line.b.y - line.a.y);
   if (len < 0.01) return null;
   const dir = { x: (line.b.x - line.a.x) / len, y: (line.b.y - line.a.y) / len };
-  return { line, len, dir, normal: { x: -dir.y, y: dir.x }, r: drawWidth(line) / 2 };
+  const r = drawWidth(line) / 2;
+  const m = r + TOUCH; // zapas prostokąta, w którym koniec innej belki może stykać się z tą
+  return {
+    line,
+    len,
+    dir,
+    normal: { x: -dir.y, y: dir.x },
+    r,
+    x0: Math.min(line.a.x, line.b.x) - m,
+    x1: Math.max(line.a.x, line.b.x) + m,
+    y0: Math.min(line.a.y, line.b.y) - m,
+    y1: Math.max(line.a.y, line.b.y) + m,
+  };
 }
 
 const angleBetween = (p, q) => (Math.atan2(Math.abs(cross(p, q)), dot(p, q)) * 180) / Math.PI;
@@ -43,13 +55,14 @@ function mitrePlane(m, into, other, otherInto) {
   return { base: 0, k: ext / t };
 }
 
-function solveEnd(m, end, members) {
+function solveEnd(m, end, all) {
   const p = m.line[end];
   const into = end === 'a' ? m.dir : { x: -m.dir.x, y: -m.dir.y };
   const square = { planes: [{ base: 0, k: 0 }], kind: 'prosto' };
   const own = (end === 'a' ? m.line.jointA : m.line.jointB) || '';
   if (own === 'czolowe') return square;
 
+  const members = all.filter((o) => p.x >= o.x0 && p.x <= o.x1 && p.y >= o.y0 && p.y <= o.y1);
   // 1. Styk typu T – koniec leży na długości innego elementu
   const faces = [];
   let coped = false;

@@ -495,7 +495,8 @@ for (let [n, t] of [
     t,
   });
 var PROFILES = list,
-  byId = (n) => list.find((t) => t.id === n);
+  index = new Map(list.map((p) => [p.id, p])),
+  byId = (n) => index.get(n);
 function area(n) {
   switch (n.kind) {
     case 'rura':
