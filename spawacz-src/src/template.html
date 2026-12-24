@@ -5,55 +5,82 @@
 <style>{{CSS}}</style></head><body data-mode="split">
 <div id="app">
 <header id="top">
- <span class="brand"><img src="data:image/svg+xml,{{ICON}}" alt="" style="width:28px;height:28px">Spawacz CAD <em class="ver">{{VERSION}}</em>{{BRAND_SUFFIX}}</span><span id="title">Projekt</span>
- <button class="tb" data-act="new" title="Nowy projekt">Nowy</button><button class="tb" data-act="open" title="Otwórz (Ctrl+O)">Otwórz</button><button class="tb" data-act="save" title="Zapisz (Ctrl+S)">Zapisz</button><button class="tb" data-act="info" title="Nazwa, klient">Opis</button>
- <span class="sep"></span><button class="tb" data-act="undo" title="Cofnij (Ctrl+Z)">↶</button><button class="tb" data-act="redo" title="Ponów (Ctrl+Y)">↷</button>
- <span class="sep"></span><span class="grp"><button class="tb" data-mode="2d">2D</button><button class="tb" data-mode="3d">3D</button><button class="tb on" data-mode="split">2D + 3D</button></span>
- <span class="sep"></span><button class="tb art-top" data-act="art" title="Kowalstwo artystyczne">Kowalstwo</button><button class="tb" data-act="artExamples" title="Wzornik i trzy przęsła ozdobne">Wzornik</button><span class="sep"></span><button class="tb" data-act="sketch" title="Wczytaj zdjęcie odręcznego szkicu">📷 Ze zdjęcia</button><button class="tb" data-act="cut" title="Lista cięcia, BOM, masa">≡ Lista cięcia</button><button class="tb" data-act="sheet" title="Arkusz do druku (Ctrl+P)">🖨 Arkusz</button>
- <button class="tb" data-act="dxf" title="Eksport DXF (laser, plazma)">DXF</button><button class="tb" data-act="png" title="Obraz rysunku">PNG</button>
- <span class="sep"></span><button class="tb" data-act="theme" title="Motyw czarny / biały">Motyw</button><button class="tb" data-act="sample" title="Przykłady (brama z parabolą, balustrada, projekt kontrolny)">Przykłady</button><button class="tb" data-act="lib" title="Pokaż / zwiń bibliotekę">📚</button><button class="tb" data-act="curves" title="Biblioteka kształtów giętych">Gięte</button><button class="tb" data-act="help" title="Skróty klawiszowe">?</button>
+ <span class="brand"><img src="data:image/svg+xml,{{ICON}}" alt=""><span>Spawacz CAD</span> <em class="ver">{{VERSION}}</em>{{BRAND_SUFFIX}}</span>
+ <details class="menu"><summary class="tb">Plik</summary><div class="pop">
+  <button data-act="new"><i data-ic="new"></i>Nowy projekt</button>
+  <button data-act="open"><i data-ic="open"></i>Otwórz…<kbd>Ctrl+O</kbd></button>
+  <button data-act="save"><i data-ic="save"></i>Zapisz<kbd>Ctrl+S</kbd></button>
+  <hr><button data-act="info"><i data-ic="info"></i>Nazwa, klient, autor</button>
+  <button data-act="sketch"><i data-ic="sketch"></i>Rysunek ze zdjęcia szkicu</button>
+  <button data-act="sample"><i data-ic="sample"></i>Przykłady</button>
+  <hr><button data-act="prev" id="prevBtn" hidden><i data-ic="prev"></i>Wróć do poprzedniego projektu</button>
+  <button data-act="welcome"><i data-ic="artExamples"></i>Ekran startowy</button>
+ </div></details>
+ <button class="tb ico" data-act="save" title="Zapisz (Ctrl+S)" aria-label="Zapisz"><i data-ic="save"></i></button>
+ <button class="tb ico" data-act="undo" title="Cofnij (Ctrl+Z)" aria-label="Cofnij"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a5 5 0 0 1 0 10h-3"/></svg></button>
+ <button class="tb ico" data-act="redo" title="Ponów (Ctrl+Y)" aria-label="Ponów"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a5 5 0 0 0 0 10h3"/></svg></button>
+ <button id="title" data-act="info" title="Nazwa projektu, klient, autor">Projekt</button>
+ <span class="grow"></span>
+ <span class="grp" role="group" aria-label="Widok"><button class="tb" data-mode="2d" title="Tylko rysunek (1)">2D</button><button class="tb on" data-mode="split" title="Rysunek i model (3)">2D + 3D</button><button class="tb" data-mode="3d" title="Tylko model (2)">3D</button></span>
+ <span class="grow"></span>
+ <button class="tb lab" data-act="builder" title="Rama, brama, balustrada, kratownica z wymiarów"><i data-ic="builder"></i><span>Kreator</span></button>
+ <button class="tb lab" data-act="cut" title="Lista cięcia, rozkrój prętów, wycena"><i data-ic="cut"></i><span>Zestawienie</span></button>
+ <details class="menu right"><summary class="tb">Eksport</summary><div class="pop">
+  <button data-act="dxf"><i data-ic="dxf"></i>DXF – cały rysunek</button>
+  <button data-act="dxfPlates"><i data-ic="laser"></i>DXF – tylko blachy (laser, plazma)</button>
+  <button data-act="csv"><i data-ic="cut"></i>Lista cięcia do Excela (CSV)</button>
+  <hr><button data-act="png"><i data-ic="png"></i>Obraz rysunku (PNG)</button>
+  <button data-act="png3d"><i data-ic="png"></i>Obraz modelu 3D (PNG)</button>
+ </div></details>
+ <button class="btn" data-act="sheet" title="Arkusz do druku (Ctrl+P)">Arkusz A3</button>
+ <button class="tb ico" data-act="theme" title="Motyw jasny / ciemny" aria-label="Motyw"><svg viewBox="0 0 24 24"><path d="M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z"/></svg></button>
+ <button class="tb ico" data-act="help" title="Skróty klawiszowe" aria-label="Pomoc"><svg viewBox="0 0 24 24"><path d="M8.5 9a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.1-1.5 2.3M12 18v.1"/></svg></button>
 </header>
 <div id="ribbon"></div>
 <nav id="left">
- <button class="tb on" data-tool="select" data-tip="Zaznacz (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg></button>
- <button class="tb" data-tool="line" data-tip="Linia (L)"><svg viewBox="0 0 24 24"><path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/></svg></button>
- <button class="tb" data-tool="beam" data-tip="Belka z profilu (B)"><svg viewBox="0 0 24 24"><rect x="2" y="9" width="20" height="6" rx="1"/><path d="M2 12h20" stroke-dasharray="3 2"/></svg></button>
+ <button class="tb on" data-tool="select" data-tip="Zaznacz (V)" aria-label="Zaznacz (V)"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 2-3 6z"/></svg></button>
+ <button class="tb" data-tool="line" data-tip="Linia (L)" aria-label="Linia (L)"><svg viewBox="0 0 24 24"><path d="M4 20L20 4"/><circle cx="4" cy="20" r="1.6"/><circle cx="20" cy="4" r="1.6"/></svg></button>
+ <button class="tb" data-tool="beam" data-tip="Belka z profilu (B)" aria-label="Belka z profilu (B)"><svg viewBox="0 0 24 24"><rect x="2" y="9" width="20" height="6" rx="1"/><path d="M2 12h20" stroke-dasharray="3 2"/></svg></button>
  <button class="tb" data-tool="curve" data-tip="Profile gięte – łuki i fale (U)" aria-label="Profile gięte"><svg viewBox="0 0 24 24"><path d="M2 14C5 2 9 2 12 12S19 22 22 10"/><path d="M2 18C5 6 9 6 12 16S19 26 22 14" opacity=".6"/></svg></button>
- <button class="tb" data-tool="ornament" aria-label="Kowalstwo artystyczne" data-tip="Kowalstwo artystyczne (I)"><svg viewBox="0 0 24 24"><path d="M12 12C18 4 22 11 17 14C13 17 6 14 5 9C3 1 17 0 20 8M12 12C6 20 2 13 7 10C11 7 18 10 19 15C21 23 7 24 4 16"/></svg></button>
- <button class="tb" data-tool="rect" data-tip="Prostokąt (P)"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></svg></button>
- <button class="tb" data-tool="plate" data-tip="Blacha (K)"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/><path d="M4 14l8-8M8 18l10-10M14 18l6-6"/></svg></button>
- <button class="tb" data-tool="circle" data-tip="Okrąg / otwór (O)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 9v6M9 12h6"/></svg></button>
- <button class="tb" data-tool="dim" data-tip="Wymiar (W)"><svg viewBox="0 0 24 24"><path d="M4 8v10M20 8v10M4 13h16M4 13l3-2M4 13l3 2M20 13l-3-2M20 13l-3 2"/></svg></button>
- <button class="tb" data-tool="text" data-tip="Tekst (T)"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg></button>
- <button class="tb" data-tool="weld" data-tip="Spoina (S)"><svg viewBox="0 0 24 24"><path d="M3 20L12 11h9M13 11l0-6 6 6"/></svg></button>
- <button class="tb" data-tool="tralki" data-tip="Tralki w ramę (J)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><path d="M8 4v16M12 4v16M16 4v16"/></svg></button>
- <button class="tb" data-tool="sheet" data-tip="Wypełnij ramę blachą (H)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><rect x="6" y="6" width="12" height="12" fill="currentColor" opacity=".25"/><circle cx="12" cy="12" r="2"/></svg></button>
- <button class="tb" data-tool="arc3" data-tip="Łuk przez 3 punkty (N)"><svg viewBox="0 0 24 24"><path d="M3 18A11 11 0 0 1 21 18"/><circle cx="3" cy="18" r="1.4"/><circle cx="12" cy="9.3" r="1.4"/><circle cx="21" cy="18" r="1.4"/></svg></button>
- <button class="tb" data-tool="angle" data-tip="Kąt (A)"><svg viewBox="0 0 24 24"><path d="M4 20h16M4 20L16 6"/><path d="M11 20a7 7 0 0 0-2.2-5"/></svg></button>
- <button class="tb" data-tool="fillet" data-tip="Zaokrąglenie narożnika (Z)"><svg viewBox="0 0 24 24"><path d="M4 20V12a8 8 0 0 1 8-8h8"/></svg></button>
- <button class="tb" data-tool="move" data-tip="Przesuń (M)"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button>
- <span class="sep" style="width:22px;height:1px;margin:6px 0"></span>
- <button class="tb" data-act="rotL" data-tip="Obróć rysunek 90° (R)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 3v4h4"/></svg></button>
- <button class="tb" data-act="rot0" data-tip="Wyprostuj widok (0°)"><svg viewBox="0 0 24 24"><path d="M12 4v16M8 8l4-4 4 4"/></svg></button>
- <button class="tb" data-act="fit" data-tip="Dopasuj (F)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
- <button class="tb" data-act="underOp" data-tip="Podkład: przezroczystość"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/></svg></button>
+ <button class="tb" data-tool="ornament" aria-label="Kowalstwo artystyczne" data-tip="Kowalstwo artystyczne (I)" aria-label="Kowalstwo artystyczne (I)"><svg viewBox="0 0 24 24"><path d="M12 12C18 4 22 11 17 14C13 17 6 14 5 9C3 1 17 0 20 8M12 12C6 20 2 13 7 10C11 7 18 10 19 15C21 23 7 24 4 16"/></svg></button>
+ <button class="tb" data-tool="rect" data-tip="Prostokąt (P)" aria-label="Prostokąt (P)"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/></svg></button>
+ <button class="tb" data-tool="plate" data-tip="Blacha (K)" aria-label="Blacha (K)"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12"/><path d="M4 14l8-8M8 18l10-10M14 18l6-6"/></svg></button>
+ <button class="tb" data-tool="circle" data-tip="Okrąg / otwór (O)" aria-label="Okrąg / otwór (O)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 9v6M9 12h6"/></svg></button>
+ <span class="hr"></span>
+ <button class="tb" data-tool="dim" data-tip="Wymiar (W)" aria-label="Wymiar (W)"><svg viewBox="0 0 24 24"><path d="M4 8v10M20 8v10M4 13h16M4 13l3-2M4 13l3 2M20 13l-3-2M20 13l-3 2"/></svg></button>
+ <button class="tb" data-tool="text" data-tip="Tekst (T)" aria-label="Tekst (T)"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13"/></svg></button>
+ <button class="tb" data-tool="weld" data-tip="Spoina (S)" aria-label="Spoina (S)"><svg viewBox="0 0 24 24"><path d="M3 20L12 11h9M13 11l0-6 6 6"/></svg></button>
+ <span class="hr"></span>
+ <button class="tb" data-tool="tralki" data-tip="Tralki w ramę (J)" aria-label="Tralki w ramę (J)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><path d="M8 4v16M12 4v16M16 4v16"/></svg></button>
+ <button class="tb" data-tool="sheet" data-tip="Wypełnij ramę blachą (H)" aria-label="Wypełnij ramę blachą (H)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18"/><rect x="6" y="6" width="12" height="12" fill="currentColor" opacity=".25"/><circle cx="12" cy="12" r="2"/></svg></button>
+ <button class="tb" data-tool="arc3" data-tip="Łuk przez 3 punkty (N)" aria-label="Łuk przez 3 punkty (N)"><svg viewBox="0 0 24 24"><path d="M3 18A11 11 0 0 1 21 18"/><circle cx="3" cy="18" r="1.4"/><circle cx="12" cy="9.3" r="1.4"/><circle cx="21" cy="18" r="1.4"/></svg></button>
+ <button class="tb" data-tool="angle" data-tip="Kąt (A)" aria-label="Kąt (A)"><svg viewBox="0 0 24 24"><path d="M4 20h16M4 20L16 6"/><path d="M11 20a7 7 0 0 0-2.2-5"/></svg></button>
+ <button class="tb" data-tool="fillet" data-tip="Zaokrąglenie narożnika (Z)" aria-label="Zaokrąglenie narożnika (Z)"><svg viewBox="0 0 24 24"><path d="M4 20V12a8 8 0 0 1 8-8h8"/></svg></button>
+ <button class="tb" data-tool="move" data-tip="Przesuń (M)" aria-label="Przesuń (M)"><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg></button>
+ <span class="hr"></span>
+ <button class="tb" data-act="rotL" data-tip="Obróć rysunek 90° (R)" aria-label="Obróć rysunek 90° (R)"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2"/><path d="M4 3v4h4"/></svg></button>
+ <button class="tb" data-act="rot0" data-tip="Wyprostuj widok (0°)" aria-label="Wyprostuj widok (0°)"><svg viewBox="0 0 24 24"><path d="M12 4v16M8 8l4-4 4 4"/></svg></button>
+  <button class="tb" data-act="underOp" data-tip="Podkład: przezroczystość" aria-label="Podkład: przezroczystość"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 3-3 4 4"/></svg></button>
 </nav>
 <main id="main">
- <section id="w2d"><span class="lbl">RYSUNEK 2D</span><canvas id="c2d"></canvas></section>
- <div id="drawer" hidden><div class="dh"><span>Lista cięcia i zestawienie (na żywo)</span><button id="drX" aria-label="Zamknij listę">×</button></div><div id="drB"></div></div>
- <section id="w3d"><span class="lbl">MODEL 3D</span><div id="v3d"></div><div class="viewbar"><button class="tb" data-view="przod">Przód</button><button class="tb" data-view="gora">Góra</button><button class="tb" data-view="bok">Bok</button><button class="tb" data-view="izo">Izometria</button><button class="tb" data-act="spin" title="Obracaj automatycznie">⟳</button><button class="tb" data-act="png3d" title="Zapisz obraz 3D">PNG</button></div></section>
+ <section id="w2d"><span class="lbl">Rysunek 2D</span><canvas id="c2d"></canvas>
+  <div class="zoom"><button class="tb" data-act="zoomOut" title="Pomniejsz" aria-label="Pomniejsz">−</button><button class="tb" data-act="fit" title="Dopasuj do okna (F)">Dopasuj</button><button class="tb" data-act="zoomIn" title="Powiększ" aria-label="Powiększ">+</button></div></section>
+ <section id="w3d"><span class="lbl">Model 3D</span><div id="v3d"></div><div class="viewbar"><button class="tb" data-view="przod">Przód</button><button class="tb" data-view="gora">Góra</button><button class="tb" data-view="bok">Bok</button><button class="tb" data-view="izo">Izometria</button><button class="tb" data-act="spin" title="Obracaj automatycznie" aria-label="Obracaj automatycznie">⟳</button></div></section>
+ <div id="welcome" hidden></div>
 </main>
+<div id="drawer" hidden><div class="dh"><div class="dtabs" role="tablist"><button role="tab" data-dr="lista">Lista cięcia</button><button role="tab" data-dr="rozkroj">Rozkrój prętów</button><button role="tab" data-dr="wycena">Wycena</button></div><span id="drSum"></span><button id="drX" aria-label="Zamknij zestawienie">×</button></div><div id="drB"></div></div>
 <aside id="lib" aria-label="Biblioteka"></aside>
 <aside id="right"><div id="props"></div></aside>
 <footer id="bottom">
- <input id="cmd" placeholder="Polecenie lub wymiar (np. 1200, 500<45)" autocomplete="off">
+ <input id="cmd" placeholder="Wpisz wymiar: 1200 lub 500<45" autocomplete="off" aria-label="Wymiar lub polecenie">
  <span id="hint"></span>
- <button class="st" id="t_grid" data-act="grid" title="Siatka (G)">SIATKA</button><button class="st" id="t_snap" data-act="snap" title="Przyciąganie (F3)">PRZYCIĄG.</button><button class="st" id="t_ortho" data-act="ortho" title="Orto (F8)">ORTO</button>
- <span id="units" title="Jednostki rysunku">mm</span><select id="planeSel" title="Aktywna płaszczyzna (głębokość 3D)"></select><select id="snapSel" title="Tryb przyciągania"></select>
- <span id="coords">X 0  Y 0 mm</span><button id="prevBtn" hidden title="Wróć do projektu sprzed otwarcia/zastąpienia">↶ Poprzedni projekt</button><span id="saved"></span><span id="autosaved"></span><span id="lic"></span>
+ <button class="st" id="t_grid" data-act="grid" title="Siatka (G)">Siatka</button><button class="st" id="t_snap" data-act="snap" title="Przyciąganie (F3)">Przyciąganie</button><button class="st" id="t_ortho" data-act="ortho" title="Kąty proste (F8)">Orto</button>
+ <select id="planeSel" title="Aktywna płaszczyzna (głębokość 3D)"></select><select id="snapSel" title="Tryb przyciągania"></select>
+ <span id="coords">X 0  Y 0 mm</span><span id="saved"></span><span id="autosaved"></span><span id="lic"></span>
 </footer>
 </div>
 <dialog id="dlg"><div class="dh"><span id="dlgT"></span><button id="dlgX" aria-label="Zamknij">×</button></div><div id="dlgB"></div></dialog>
+<div id="toasts" aria-live="polite"></div>
 <input type="file" id="fileIn" accept=".cctvgw,.json" hidden>
 {{LICENSE_HTML}}
 <script>{{JS}}</script>

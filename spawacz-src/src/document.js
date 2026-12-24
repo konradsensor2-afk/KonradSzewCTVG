@@ -20,6 +20,7 @@ var APP_NAME = 'CCTVG Spawacz CAD',
   },
   isNum = (n) => typeof n == 'number' && Number.isFinite(n),
   isPoint = (n) => n && typeof n == 'object' && isNum(n.x) && isNum(n.y);
+const blankDoc = () => ({ app: APP_NAME, version: FORMAT_BASE, name: 'Nowy projekt', client: '', author: '', entities: [], underlay: null, created: new Date().toISOString() });
 function checkEntity(n) {
   if (!n || typeof n != 'object' || Array.isArray(n)) return 'element nie jest obiektem';
   if (typeof n.type != 'string') return 'brak typu elementu';
@@ -318,4 +319,4 @@ function createRevision() {
     },
   };
 }
-export { createRevision, serializeDoc, validateDoc, readAutosave };
+export { blankDoc, createRevision, serializeDoc, validateDoc, readAutosave };

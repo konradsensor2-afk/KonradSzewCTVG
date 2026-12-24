@@ -14,11 +14,18 @@ import {
   layoutBars,
   SNAP_MODES,
 } from './frames.js';
-import { createRevision, serializeDoc, validateDoc, readAutosave } from './document.js';
+import { blankDoc, createRevision, serializeDoc, validateDoc, readAutosave } from './document.js';
+import { icon } from './icons.js';
+import { esc, fmt, mm, parseNum, uid } from './util.js';
+import { cutTable, sheetTable, stockView, quoteTable, toCSV } from './report.js';
+import { quote, QUOTE_DEFAULTS, QUOTE_FIELDS } from './quote.js';
+import { BUILDERS, build, builderDefaults } from './builder.js';
+import { duplicate, gridArray, mirror, rectToFrame, rotate, scale, splitLine, translate } from './edit.js';
+import { sampleGateParabola, sampleBalustrade, sampleControl, sampleGate, sampleCurves, sampleArtCatalog, sampleArtFence } from './examples.js';
 import { createView3D } from './view3d.js';
 import { stockPlan, STOCK_DEFAULTS } from './stock.js';
 import { toDXF } from './dxf.js';
-import { memberEndsCached, memberOutline, crossings, JOINTS } from './cuts.js';
+import { extensionAt, memberEndsCached, memberOutline, crossings, JOINTS } from './cuts.js';
 import {
   bbox,
   dist,
@@ -44,40 +51,17 @@ import { recognizeSketch } from './sketch.js';
 var DEMO = __DEMO__,
   APP = 'CCTVG Spawacz CAD',
   VERSION = __VERSION__,
-  $ = (n) => document.getElementById(n),
-  uid = () => Math.random().toString(36).slice(2, 10),
-  esc = (n) =>
-    String(n ?? '').replace(
-      /[&<>"']/g,
-      (t) =>
-        ({
-          '&': '&amp;',
-          '<': '&lt;',
-          '>': '&gt;',
-          '"': '&quot;',
-          "'": '&#39;',
-        })[t],
-    ),
-  fmt = (n, t = 0) =>
-    Number(n).toLocaleString('pl-PL', {
-      minimumFractionDigits: t,
-      maximumFractionDigits: t,
-    });
-function toast(n, t = 2600) {
-  let e = document.createElement('div');
-  e.className = 'toast';
-  e.textContent = n;
-  document.body.append(e);
-  setTimeout(() => e.remove(), t);
+  $ = (n) => document.getElementById(n);
+function toast(text, ms = 2600) {
+  const box = $('toasts');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.textContent = text;
+  while (box.children.length > 2) box.firstChild.remove();
+  box.append(t);
+  setTimeout(() => t.remove(), ms);
 }
-var parseNum = (n) => {
-    let t = String(n ?? '')
-      .trim()
-      .replace(/\s/g, '')
-      .replace(',', '.');
-    return t === '' ? NaN : Number(t);
-  },
-  hhmm = (n) =>
+var hhmm = (n) =>
     n
       ? n.toLocaleTimeString('pl-PL', {
           hour: '2-digit',
@@ -101,16 +85,6 @@ var parseNum = (n) => {
       }
     },
   },
-  blankDoc = () => ({
-    app: APP,
-    version: 3,
-    name: 'Nowy projekt',
-    client: '',
-    author: '',
-    entities: [],
-    underlay: null,
-    created: new Date().toISOString(),
-  }),
   doc = blankDoc(),
   st = {
     tool: 'select',
@@ -192,8 +166,23 @@ var REV = createRevision(),
     undo: [],
     redo: [],
   };
+// Krok historii: elementy + podkład (obiekt podkładu nigdy nie jest zmieniany w miejscu, więc wystarczy odwołanie).
+const takeState = () => ({ entities: JSON.stringify(doc.entities), underlay: doc.underlay });
+function applyState(state) {
+  doc.entities = JSON.parse(state.entities);
+  if (doc.underlay !== state.underlay) {
+    doc.underlay = state.underlay;
+    loadUnderlay();
+  }
+  const ids = new Set(doc.entities.map((e) => e.id));
+  st.sel = new Set([...st.sel].filter((id) => ids.has(id)));
+  st.pts = [];
+  REV.edit();
+  changed();
+  v3.select([...st.sel]);
+}
 function snapshot() {
-  hist.undo.push(JSON.stringify(doc.entities));
+  hist.undo.push(takeState());
   if (hist.undo.length > 300) hist.undo.shift();
   hist.redo = [];
   REV.edit();
@@ -203,22 +192,14 @@ function touched() {
   changed();
 }
 function undo() {
-  if (hist.undo.length) {
-    hist.redo.push(JSON.stringify(doc.entities));
-    doc.entities = JSON.parse(hist.undo.pop());
-    st.sel.clear();
-    REV.edit();
-    changed();
-  }
+  if (!hist.undo.length) return toast('Nie ma już czego cofnąć.', 1200);
+  hist.redo.push(takeState());
+  applyState(hist.undo.pop());
 }
 function redo() {
-  if (hist.redo.length) {
-    hist.undo.push(JSON.stringify(doc.entities));
-    doc.entities = JSON.parse(hist.redo.pop());
-    st.sel.clear();
-    REV.edit();
-    changed();
-  }
+  if (!hist.redo.length) return toast('Nie ma czego ponowić.', 1200);
+  hist.undo.push(takeState());
+  applyState(hist.redo.pop());
 }
 var byEid = (n) => doc.entities.find((t) => t.id === n),
   cv = $('c2d'),
@@ -237,7 +218,7 @@ function resize() {
   cv.style.height = H + 'px';
   draw();
 }
-new ResizeObserver(resize).observe(cv.parentElement);
+new ResizeObserver(() => resize()).observe(cv.parentElement);
 var v3 = createView3D(
   $('v3d'),
   () => doc,
@@ -289,38 +270,13 @@ function fit(n = doc.entities) {
   st.view.s = Math.min((W - 120) / (e * s + i * r), (H - 120) / (e * r + i * s));
   draw();
 }
-var COL = () =>
-    st.theme === 'dark'
-      ? {
-          bg: '#1c1d20',
-          ink: '#eceef1',
-          quiet: '#8d9099',
-          grid: '#25262a',
-          grid2: '#30323a',
-          fill: '#2a2c31',
-          sel: '#ff8a1f',
-          snap: '#2ee06a',
-          dim: '#d4d6db',
-          weld: '#fbbf24',
-          err: '#ff4d4d',
-          infill: '#5aa9ff',
-        }
-      : {
-          bg: '#ffffff',
-          ink: '#111111',
-          quiet: '#6b7280',
-          grid: '#f1f1f1',
-          grid2: '#e2e2e2',
-          fill: '#f1f2f4',
-          sel: '#ea580c',
-          snap: '#16a34a',
-          dim: '#333333',
-          weld: '#111111',
-          err: '#dc2626',
-          infill: '#1d6fd1',
-        },
+const COLORS = {
+  dark: { bg: '#15181d', ink: '#e9ecf0', quiet: '#838d99', grid: '#1c2026', grid2: '#272d35', fill: '#2a313a', sel: '#ff8330', selFill: 'rgba(255,131,48,.2)', snap: '#2ee06a', dim: '#b9c1cb', weld: '#fbbf24', err: '#ff6b6b', infill: '#6fb2ff', plate: '#223246' },
+  light: { bg: '#ffffff', ink: '#171a1f', quiet: '#6b7480', grid: '#f1f3f5', grid2: '#e1e5ea', fill: '#e9edf1', sel: '#d9530c', selFill: 'rgba(217,83,12,.14)', snap: '#138a43', dim: '#3f4854', weld: '#8a3b00', err: '#c22626', infill: '#1d6fd1', plate: '#e8f0f9' },
+};
+var COL = () => COLORS[st.theme === 'dark' ? 'dark' : 'light'],
   underlayImg = null;
-function draw() {
+function draw(preview = false) {
   if (!W) return;
   let n = COL();
   cx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -342,6 +298,7 @@ function draw() {
   if (st.grid) drawGrid(n);
   for (let t of doc.entities) drawEnt(t, st.sel.has(t.id) ? n.sel : null, n);
   drawPreview(n);
+  if (st.marks) drawMarks(n);
   if (st.box) {
     cx.save();
     let t = st.box.a,
@@ -354,7 +311,7 @@ function draw() {
     cx.restore();
   }
   if (st.snapPt && st.tool !== 'select') drawSnap(n);
-  if (DEMO) {
+  if (DEMO && preview !== true) {
     cx.save();
     cx.translate(W - 30, H - 30);
     cx.font = '800 64px Segoe UI, Arial';
@@ -370,6 +327,43 @@ function draw() {
     cx.fillText(`obrót widoku: ${fmt((st.view.rot * 180) / Math.PI, 0)}°`, 12, H - 12);
     cx.restore();
   }
+}
+let markCache = { rev: -1, marks: [] };
+/** Numery pozycji z listy cięcia – łączą rysunek z kartką przy pile. */
+function positionMarks() {
+  if (markCache.rev === REV.rev && markCache.doc === doc) return markCache.marks;
+  const marks = [];
+  for (const row of cutList(doc))
+    for (const id of new Set(row.ids)) {
+      const e = byEid(id);
+      if (!e) continue;
+      if (e.type === 'line') marks.push({ p: mid(e.a, e.b), n: row.pos });
+      else if (e.type === 'curve') marks.push({ p: curvePoint(e, 0.5), n: row.pos });
+      else if (e.type === 'ornament') marks.push({ p: mid(e.a, e.b), n: row.pos });
+      else if (e.type === 'infill') {
+        const bar = balusterGeometry(doc.entities, e).bars?.find((b) => Math.abs(b.length - row.length) < 0.06);
+        if (bar) marks.push({ p: mid(bar.a, bar.b), n: row.pos });
+      }
+    }
+  markCache = { rev: REV.rev, doc, marks };
+  return marks;
+}
+function drawMarks(col) {
+  cx.save();
+  cx.font = '700 11px Segoe UI, Arial';
+  cx.textAlign = 'center';
+  cx.textBaseline = 'middle';
+  for (const m of positionMarks()) {
+    const p = w2s(m.p);
+    const w = Math.max(18, cx.measureText(m.n).width + 9);
+    cx.beginPath();
+    cx.roundRect(p.x - w / 2, p.y - 9, w, 18, 9);
+    cx.fillStyle = col.ink;
+    cx.fill();
+    cx.fillStyle = col.bg;
+    cx.fillText(m.n, p.x, p.y + 0.5);
+  }
+  cx.restore();
 }
 function drawGrid(n) {
   let t = st.view.s,
@@ -473,32 +467,16 @@ function drawEnt(n, t, e) {
   if (n.type === 'line') {
     let s = n.profile && byId(n.profile);
     if (s) {
-      let r = drawWidth(n) / 2,
-        o = dist(n.a, n.b) || 1,
-        a = (-(n.b.y - n.a.y) / o) * r,
-        l = ((n.b.x - n.a.x) / o) * r,
-        c = [
-          {
-            x: n.a.x + a,
-            y: n.a.y + l,
-          },
-          {
-            x: n.b.x + a,
-            y: n.b.y + l,
-          },
-          {
-            x: n.b.x - a,
-            y: n.b.y - l,
-          },
-          {
-            x: n.a.x - a,
-            y: n.a.y - l,
-          },
-        ].map(w2s);
+      const info = memberEndsCached(doc.entities).get(n.id);
+      const saved = info && doc.entities.includes(n);
+      const r = drawWidth(n) / 2,
+        o = dist(n.a, n.b) || 1;
       cx.beginPath();
-      c.forEach((h, u) => (u ? cx.lineTo(h.x, h.y) : cx.moveTo(h.x, h.y)));
+      memberOutline(n, saved ? info : null)
+        .map(w2s)
+        .forEach((h, u) => (u ? cx.lineTo(h.x, h.y) : cx.moveTo(h.x, h.y)));
       cx.closePath();
-      cx.fillStyle = t ? 'rgba(249,115,22,0.16)' : e.fill;
+      cx.fillStyle = t ? e.selFill : e.fill;
       cx.fill();
       cx.strokeStyle = i;
       cx.lineWidth = t ? 2 : 1.4;
@@ -507,29 +485,17 @@ function drawEnt(n, t, e) {
         let h = s.t || 2,
           u = r - h;
         if (u * st.view.s > 2) {
-          let d = u / r;
+          const dir = { x: (n.b.x - n.a.x) / o, y: (n.b.y - n.a.y) / o };
           cx.beginPath();
           cx.setLineDash([4, 3]);
-          seg2(
-            {
-              x: n.a.x + a * d,
-              y: n.a.y + l * d,
-            },
-            {
-              x: n.b.x + a * d,
-              y: n.b.y + l * d,
-            },
-          );
-          seg2(
-            {
-              x: n.a.x - a * d,
-              y: n.a.y - l * d,
-            },
-            {
-              x: n.b.x - a * d,
-              y: n.b.y - l * d,
-            },
-          );
+          for (const side of [u, -u]) {
+            const ea = saved ? extensionAt(info.a.planes, side) : 0;
+            const eb = saved ? extensionAt(info.b.planes, side) : 0;
+            seg2(
+              { x: n.a.x - dir.y * side - dir.x * ea, y: n.a.y + dir.x * side - dir.y * ea },
+              { x: n.b.x - dir.y * side + dir.x * eb, y: n.b.y + dir.x * side + dir.y * eb },
+            );
+          }
           cx.strokeStyle = e.quiet;
           cx.lineWidth = 0.8;
           cx.stroke();
@@ -603,7 +569,7 @@ function drawEnt(n, t, e) {
     s &&
       (o(curveOutline(n, bendWidth(s) / 2, r)),
       cx.closePath(),
-      (cx.fillStyle = t ? 'rgba(249,115,22,0.16)' : e.fill),
+      (cx.fillStyle = t ? e.selFill : e.fill),
       cx.fill(),
       (cx.strokeStyle = i),
       (cx.lineWidth = t ? 2 : 1.4),
@@ -775,11 +741,23 @@ function drawEnt(n, t, e) {
       cx.lineTo(h - 4, o.y - 12);
       cx.moveTo(h + 4, o.y);
       cx.lineTo(h + 4, o.y - 12);
-    } else if (n.kind === 'V' || n.kind === 'Y') {
+    } else if (n.kind === 'V') {
       cx.moveTo(h - 8, o.y - 13);
       cx.lineTo(h, o.y);
       cx.lineTo(h + 8, o.y - 13);
-    } else if (n.kind === 'X' || n.kind === 'K') {
+    } else if (n.kind === 'Y') {
+      cx.moveTo(h - 8, o.y - 15);
+      cx.lineTo(h, o.y - 7);
+      cx.lineTo(h + 8, o.y - 15);
+      cx.moveTo(h, o.y - 7);
+      cx.lineTo(h, o.y);
+    } else if (n.kind === 'K') {
+      cx.moveTo(h - 5, o.y - 12);
+      cx.lineTo(h - 5, o.y + 12);
+      cx.moveTo(h + 7, o.y - 12);
+      cx.lineTo(h - 5, o.y);
+      cx.lineTo(h + 7, o.y + 12);
+    } else if (n.kind === 'X') {
       cx.moveTo(h - 8, o.y - 12);
       cx.lineTo(h + 8, o.y + 12);
       cx.moveTo(h + 8, o.y - 12);
@@ -1047,21 +1025,7 @@ function drawPreview(n) {
   }
   cx.restore();
 }
-function shifted(n, t, e) {
-  let i = (s) =>
-    s && {
-      x: s.x + t,
-      y: s.y + e,
-    };
-  return {
-    ...n,
-    a: i(n.a),
-    b: i(n.b),
-    c: i(n.c),
-    p: i(n.p),
-    q: i(n.q),
-  };
-}
+const shifted = translate;
 function axisSnap(n, t) {
   let e = 12 / st.view.s,
     i = null,
@@ -1307,17 +1271,8 @@ function setTool(n) {
   st.pts = [];
   st.tanFrom = null;
   {
-    let t = {
-      tralki: 'tralki',
-      sheet: 'blacha',
-      plate: 'blacha',
-      arc3: 'kowal',
-      curve: 'kowal',
-      ornament: 'kowal',
-      dim: 'wym',
-      angle: 'wym',
-      fillet: st.tab === 'rama' ? 'rama' : 'szkic',
-    }[n];
+    const inTab = TABS[st.tab][1].some(([t, e]) => t === 't' && e === n);
+    let t = !inTab && { tralki: 'rama', sheet: 'rama', plate: 'blacha', arc3: 'kowal', curve: 'kowal', ornament: 'kowal', dim: 'wym', angle: 'wym', weld: 'wym', fillet: 'zmien', move: 'zmien', line: 'szkic', rect: 'szkic', text: 'szkic' }[n];
     if (t) st.tab = t;
   }
   document.querySelectorAll('[data-tool]').forEach((t) => t.classList.toggle('on', t.dataset.tool === n));
@@ -1501,18 +1456,7 @@ function commitPoint(n) {
       changed();
     }
   } else if (e === 'text') {
-    let i = prompt('Tekst na rysunku:');
-    if (i) {
-      snapshot();
-      doc.entities.push({
-        id: uid(),
-        type: 'text',
-        p: n,
-        text: i,
-        h: Math.round(16 / st.view.s) || 40,
-      });
-      changed();
-    }
+    addText(n);
   } else if (e === 'weld') {
     if (t.length) {
       snapshot();
@@ -1540,11 +1484,21 @@ function commitPoint(n) {
     else {
       let i = dist(t[0], n);
       st.pts = [];
-      let s = parseFloat(String(prompt('Prawdziwa długość tego odcinka w mm:', '1000')).replace(',', '.'));
-      if (s > 0 && i > 0) scaleAll(s / i, t[0]);
+      scaleFromSegment(i, t[0]);
       setTool('select');
     }
   draw();
+}
+async function addText(p) {
+  const v = await askForm('Tekst na rysunku', [{ k: 'text', label: 'Treść', value: '' }, { k: 'h', label: 'Wysokość liter [mm]', value: Math.max(5, Math.round(16 / st.view.s / 5) * 5) || 40, num: true, min: 1, max: 5000 }], { ok: 'Wstaw' });
+  if (!v || !v.text) return;
+  snapshot();
+  doc.entities.push({ id: uid(), type: 'text', p, text: v.text, h: v.h });
+  changed();
+}
+async function scaleFromSegment(drawn, origin) {
+  const v = await askForm('Skala zdjęcia', [{ k: 'len', label: 'Prawdziwa długość wskazanego odcinka [mm]', value: 1000, num: true, min: 1 }], { ok: 'Przeskaluj', hint: 'Cały rysunek i podkład zmienią rozmiar tak, by ten odcinek miał podaną długość.' });
+  if (v && drawn > 0) scaleAll(v.len / drawn, origin);
 }
 function insidePlate(n) {
   return doc.entities.some(
@@ -1564,23 +1518,8 @@ function moveSel(n, t) {
 }
 function scaleAll(n, t) {
   snapshot();
-  let e = (i) =>
-    i && {
-      x: t.x + (i.x - t.x) * n,
-      y: t.y + (i.y - t.y) * n,
-    };
-  doc.entities = doc.entities.map((i) => ({
-    ...i,
-    a: e(i.a),
-    b: e(i.b),
-    c: e(i.c),
-    p: e(i.p),
-    q: e(i.q),
-    r: i.r ? i.r * n : i.r,
-    rise: i.type === 'curve' ? i.rise * n : i.rise,
-    height: i.type === 'ornament' ? i.height * n : i.height,
-    off: i.off ? i.off * n : i.off,
-  }));
+  let e = (p) => ({ x: t.x + (p.x - t.x) * n, y: t.y + (p.y - t.y) * n });
+  doc.entities = doc.entities.map((i) => scale(i, n, t));
   if (doc.underlay) {
     let i = doc.underlay,
       s = e({
@@ -2152,27 +2091,146 @@ function drawAngle(n, t, e) {
       24,
     );
 }
-function mirrorSel() {
-  let n = [...st.sel];
-  if (!n.length) return toast('Zaznacz elementy do odbicia.');
-  let t = n.map(byEid).filter(Boolean),
-    e = bbox(t);
-  if (!e) return;
-  let i = (e.x0 + e.x1) / 2,
-    s = (r) =>
-      r && {
-        x: 2 * i - r.x,
-        y: r.y,
-      };
-  snapshot();
-  for (let r of t) {
-    for (let o of ['a', 'b', 'c', 'p', 'q', 'v', 'p1', 'p2']) if (r[o]) r[o] = s(r[o]);
-    if (r.type === 'curve') r.rise = -r.rise;
-    if (r.type === 'ornament') r.flipX = !r.flipX;
-    if (r.type === 'text') r.rot = -(r.rot || 0);
+const selected = () => doc.entities.filter((e) => st.sel.has(e.id));
+/** Zaznaczenie razem z wypełnieniami, których cała rama jest zaznaczona. */
+function selectedWithInfills() {
+  const list = selected();
+  const has = new Set(list.map((e) => e.id));
+  for (const e of doc.entities) {
+    if (e.type !== 'infill' || has.has(e.id)) continue;
+    const refs = Object.values(e.members).filter(Boolean);
+    if (refs.length && refs.every((id) => has.has(id))) list.push(e);
   }
+  return list;
+}
+function addCopies(copies, message) {
+  if (!copies.length) return toast('Nie ma czego skopiować – zaznacz elementy razem z ramą.');
+  snapshot();
+  doc.entities.push(...copies);
+  st.sel = new Set(copies.map((e) => e.id));
   changed();
-  toast('Odbito lustrzanie względem pionowej osi zaznaczenia.');
+  selChanged();
+  toast(message);
+}
+function replaceSelected(list, fn) {
+  const map = new Map(list.map((e) => [e.id, fn(e)]));
+  snapshot();
+  doc.entities = doc.entities.flatMap((e) => map.get(e.id) ?? [e]);
+  st.sel = new Set([...map.values()].flat().map((e) => e.id));
+  changed();
+  selChanged();
+}
+function needSelection() {
+  if (st.sel.size) return true;
+  toast('Najpierw zaznacz elementy (V).');
+  return false;
+}
+function mirrorSel() {
+  if (!needSelection()) return;
+  const list = selectedWithInfills();
+  const box = bbox(list);
+  if (!box) return;
+  replaceSelected(list, (e) => mirror(e, (box.x0 + box.x1) / 2));
+  toast('Odbito względem pionowej osi zaznaczenia.');
+}
+function duplicateSel() {
+  if (!needSelection()) return;
+  const copies = duplicate(selectedWithInfills(), 100, -100);
+  addCopies(copies, 'Skopiowano. Kopię przesuniesz narzędziem Przesuń (M) albo strzałkami.');
+}
+async function arraySel() {
+  if (!needSelection()) return;
+  const list = selectedWithInfills();
+  const box = bbox(list);
+  const v = await askForm('Powiel w szyku', [
+    { k: 'cols', label: 'Liczba w poziomie (z oryginałem)', value: 3, num: true, int: true, min: 1, max: 100 },
+    { k: 'dx', label: 'Odstęp w poziomie [mm]', value: Math.round(box.x1 - box.x0 + 100), num: true },
+    { k: 'rows', label: 'Liczba w pionie (z oryginałem)', value: 1, num: true, int: true, min: 1, max: 100 },
+    { k: 'dy', label: 'Odstęp w pionie [mm]', value: Math.round(box.y1 - box.y0 + 100), num: true },
+  ], { ok: 'Powiel', hint: 'Odstęp to odległość między tym samym punktem kolejnych kopii.' });
+  if (!v || v.cols * v.rows < 2) return;
+  if (v.cols * v.rows * list.length > 5000) return toast('To byłoby ponad 5000 elementów – zmniejsz liczbę kopii.', 4000);
+  addCopies(gridArray(list, v.cols, v.rows, v.dx, v.dy), `Dodano ${v.cols * v.rows - 1} kopii.`);
+}
+async function rotateSel() {
+  if (!needSelection()) return;
+  const v = await askForm('Obróć zaznaczenie', [{ k: 'deg', label: 'Kąt [°] – dodatni w lewo', value: 90, num: true }], { ok: 'Obróć', hint: 'Obrót wokół środka zaznaczenia.' });
+  if (!v || !(v.deg % 360)) return;
+  const list = selectedWithInfills();
+  const box = bbox(list);
+  const origin = { x: (box.x0 + box.x1) / 2, y: (box.y0 + box.y1) / 2 };
+  const turned = list.map((e) => rotate(e, v.deg, origin));
+  if (turned.includes(null)) return toast('Blachy, tralki i wypełnienia obracają się tylko co 90°.', 4000);
+  const byId_ = new Map(list.map((e, i) => [e.id, turned[i]]));
+  replaceSelected(list, (e) => byId_.get(e.id));
+}
+function splitSel() {
+  const lines = (st.sel.size ? selected() : doc.entities).filter((e) => e.type === 'line');
+  const chosen = new Set(lines.map((e) => e.id));
+  const cuts = new Map();
+  for (const line of lines) {
+    const pts = [];
+    for (const o of doc.entities) {
+      if (o === line || o.type !== 'line') continue;
+      // z pary zaznaczonych belek dzielimy tę narysowaną później
+      if (chosen.has(o.id) && doc.entities.indexOf(o) > doc.entities.indexOf(line)) continue;
+      const p = segInter(line.a, line.b, o.a, o.b);
+      if (p) pts.push(p);
+    }
+    const parts = pts.length ? splitLine(line, pts) : [line];
+    if (parts.length > 1) cuts.set(line.id, parts);
+  }
+  if (!cuts.size) return toast('Zaznaczone belki nie przecinają innych.');
+  snapshot();
+  doc.entities = doc.entities.flatMap((e) => cuts.get(e.id) || [e]);
+  st.sel = new Set([...cuts.values()].flat().map((e) => e.id));
+  changed();
+  selChanged();
+  toast(`Podzielono ${cuts.size} ${cuts.size === 1 ? 'belkę' : 'belek'} w miejscach przecięcia.`);
+}
+function rectsToFrames() {
+  const rects = selected().filter((e) => e.type === 'rect' && !e.plate);
+  if (!rects.length) return toast('Zaznacz zwykły prostokąt (P). Zamieni się w ramę z wybranego profilu.', 3500);
+  const width = sectionSize(byId(st.profile), 0).inPlane;
+  const map = new Map(rects.map((r) => [r.id, rectToFrame(r, st.profile, width)]));
+  if ([...map.values()].includes(null)) return toast('Prostokąt jest za mały na ramę z profilu ' + byId(st.profile).name + '.', 4000);
+  snapshot();
+  doc.entities = doc.entities.flatMap((e) => map.get(e.id) || [e]);
+  st.sel = new Set([...map.values()].flat().map((e) => e.id));
+  changed();
+  selChanged();
+  toast(`Rama z profilu ${byId(st.profile).name}. Prostokąt był wymiarem zewnętrznym.`);
+}
+let clipboard = [];
+function copySel() {
+  if (!st.sel.size) return;
+  clipboard = JSON.parse(JSON.stringify(selectedWithInfills()));
+  toast(`Skopiowano elementów: ${clipboard.length}. Wklej: Ctrl+V.`, 1600);
+}
+function pasteClip() {
+  if (!clipboard.length) return;
+  const box = bbox(clipboard);
+  const at = st.mouse ? s2w(st.mouse) : { x: st.view.ox, y: st.view.oy };
+  const dx = box ? Math.round(at.x - (box.x0 + box.x1) / 2) : 100;
+  const dy = box ? Math.round(at.y - (box.y0 + box.y1) / 2) : -100;
+  addCopies(duplicate(clipboard, dx, dy), 'Wklejono w miejscu kursora.');
+}
+function deleteSel() {
+  if (!st.sel.size) return;
+  snapshot();
+  doc.entities = doc.entities.filter((e) => !st.sel.has(e.id));
+  st.sel.clear();
+  changed();
+  selChanged();
+}
+let nudgeAt = 0;
+function nudgeSel(dx, dy) {
+  // seria naciśnięć strzałki to jeden krok cofania
+  if (Date.now() - nudgeAt > 800) snapshot();
+  else REV.edit();
+  nudgeAt = Date.now();
+  doc.entities = doc.entities.map((e) => (st.sel.has(e.id) ? shifted(e, dx, dy) : e));
+  changed();
 }
 var MYLIB_KEY = DEMO ? 'sp_demo_mylib' : 'sp_mylib',
   myLib = () => {
@@ -2182,13 +2240,11 @@ var MYLIB_KEY = DEMO ? 'sp_demo_mylib' : 'sp_mylib',
       return [];
     }
   };
-function saveToLib() {
+async function saveToLib() {
   let n = byEid([...st.sel][0]);
   if (!n || !['curve', 'ornament'].includes(n.type)) return toast('Zaznacz profil gięty lub ornament, aby zapisać go w bibliotece.');
-  let t = prompt(
-    'Nazwa elementu w Mojej bibliotece:',
-    n.type === 'curve' ? CURVE_KINDS[n.shape] + ' ' + fmt(dist(n.a, n.b)) + ' mm' : ORNAMENTS[n.shape]?.name || 'Ornament',
-  );
+  const v = await askForm('Zapisz w Mojej bibliotece', [{ k: 'name', label: 'Nazwa', value: n.type === 'curve' ? CURVE_KINDS[n.shape] + ' ' + fmt(dist(n.a, n.b)) + ' mm' : ORNAMENTS[n.shape]?.name || 'Ornament' }]);
+  const t = v?.name;
   if (!t) return;
   let e = dist(n.a, n.b),
     i =
@@ -2297,15 +2353,18 @@ function boxSelect(n, t, e) {
     c = (h) => h && h.x >= r && h.x <= o && h.y >= a && h.y <= l;
   e || st.sel.clear();
   for (let h of doc.entities) {
-    let u = h.type === 'ornament' ? ornamentPaths(h).flat() : h.type === 'curve' ? curvePoints(h) : [h.a, h.b, h.c, h.p].filter(Boolean);
+    let u = h.type === 'ornament' ? ornamentPaths(h).flat() : h.type === 'curve' ? curvePoints(h) : [h.a, h.b, h.c, h.p, h.v].filter(Boolean);
     if (u.length && u.every(c)) st.sel.add(h.id);
   }
+  for (let h of doc.entities) if (h.type === 'infill' && Object.values(h.members).every((id) => !id || st.sel.has(id))) st.sel.add(h.id);
   selChanged();
 }
 function selChanged() {
   v3.select([...st.sel]);
   panel();
   draw();
+  if (drawerOpen())
+    document.querySelectorAll('#drB tr[data-ids]').forEach((row) => row.classList.toggle('sel', row.dataset.ids.split(' ').some((id) => st.sel.has(id))));
 }
 var shiftDown = false,
   spaceDown = false;
@@ -2487,7 +2546,18 @@ addEventListener('keydown', (n) => {
     return;
   }
   let t = n.key.toLowerCase();
-  if (n.ctrlKey && t === 'z') {
+  if ($('dlg').open) return;
+  if (n.ctrlKey && ['c', 'x', 'v', 'd'].includes(t) && !(n.target.id === 'cmd' && $('cmd').value)) {
+    n.preventDefault();
+    if (t === 'v') pasteClip();
+    else if (t === 'd') duplicateSel();
+    else {
+      copySel();
+      if (t === 'x') deleteSel();
+    }
+    return;
+  }
+  if (n.ctrlKey && t === 'z' && !n.shiftKey) {
     n.preventDefault();
     undo();
     return;
@@ -2519,6 +2589,12 @@ addEventListener('keydown', (n) => {
     return;
   }
   if (!(n.target.id === 'cmd' && $('cmd').value.trim())) {
+    if (t.startsWith('arrow') && st.sel.size && st.tool === 'select') {
+      n.preventDefault();
+      const step = n.shiftKey ? 10 : 1;
+      nudgeSel({ arrowleft: -step, arrowright: step }[t] || 0, { arrowup: step, arrowdown: -step }[t] || 0);
+      return;
+    }
     if (t === 'tab' && st.tool !== 'select' && st.cands.length > 1) {
       n.preventDefault();
       st.snapIdx++;
@@ -2549,12 +2625,7 @@ addEventListener('keydown', (n) => {
       return;
     }
     if (t === 'delete' || t === 'backspace') {
-      if (st.sel.size) {
-        snapshot();
-        doc.entities = doc.entities.filter((e) => !st.sel.has(e.id));
-        st.sel.clear();
-        changed();
-      }
+      deleteSel();
       n.preventDefault();
       return;
     }
@@ -2645,7 +2716,10 @@ $('cmd').addEventListener('keydown', (n) => {
       x: s.x + Math.cos(a) * +o[1],
       y: s.y + Math.sin(a) * +o[1],
     };
-  } else if ((o = t.match(/^(-?[\d.]+)\s*[;x×* ]\s*(-?[\d.]+)$/i))) {
+  } else if (
+    (o = t.match(/^(-?[\d.,]+)\s*[;x×* ]\s*(-?[\d.,]+)$/i)) ||
+    (['rect', 'plate'].includes(st.tool) && s && (o = t.match(/^(-?[\d.]+)\s*,\s*(-?[\d.]+)$/)))
+  ) {
     let a = +o[1].replace(',', '.'),
       l = +o[2].replace(',', '.');
     if ((st.tool === 'rect' || st.tool === 'plate') && s)
@@ -3031,8 +3105,8 @@ function panel() {
           let a = byId(r.profile),
             l = sectionSize(a, 0),
             c = sectionSize(a, 90);
-          e += `<p class="muted">Masa: <b>${fmt((kgPerM(a) * o) / 1e3, 2)} kg</b> (teoretyczna)</p><label>Obrót przekroju<select id="eSecRot"><option value="0" ${r.secRot ? '' : 'selected'}>0° – w rysunku ${fmt(l.inPlane, 1)} mm, w głąb ${fmt(l.depth, 1)} mm</option><option value="90" ${r.secRot === 90 ? 'selected' : ''}>90° – w rysunku ${fmt(c.inPlane, 1)} mm, w głąb ${fmt(c.depth, 1)} mm</option></select></label>
-          <label>Połączenie – początek<select id="eJA"><option value="">ucios (auto)</option><option value="czolowe" ${r.jointA === 'czolowe' ? 'selected' : ''}>czołowe (cięcie 90°)</option></select></label><label>Połączenie – koniec<select id="eJB"><option value="">ucios (auto)</option><option value="czolowe" ${r.jointB === 'czolowe' ? 'selected' : ''}>czołowe (cięcie 90°)</option></select></label>`;
+          e += cutInfo(r) + `<label>Obrót przekroju<select id="eSecRot"><option value="0" ${r.secRot ? '' : 'selected'}>0° – w rysunku ${fmt(l.inPlane, 1)} mm, w głąb ${fmt(l.depth, 1)} mm</option><option value="90" ${r.secRot === 90 ? 'selected' : ''}>90° – w rysunku ${fmt(c.inPlane, 1)} mm, w głąb ${fmt(c.depth, 1)} mm</option></select></label>
+          ${jointSelect('eJA', 'Połączenie – początek', r.jointA)}${jointSelect('eJB', 'Połączenie – koniec', r.jointB)}`;
         }
       }
       r.type === 'ornament' && (e += ornamentForm(r, 'a', true));
@@ -3060,13 +3134,13 @@ function panel() {
           .join(
             '',
           )}</select></label><label>Grubość a [mm]<input id="ewA" type="number" value="${r.a || 4}"></label><label class="chk"><input id="ewAround" type="checkbox" ${r.around ? 'checked' : ''}> obwodowa ○</label><label>Długość spoiny [mm] (0 = auto)<input id="ewLen" type="number" value="${r.len || 0}"></label>`;
-      e += '<div class="row2"><button id="eDel" class="btn ghost">Usuń</button><button id="eDup" class="btn ghost">Kopiuj</button></div>';
+      e += selActions(t);
     }
   } else if (t.length > 1) {
     let r = t.map(byEid).filter((o) => o?.type === 'line' || ['curve', 'ornament'].includes(o?.type));
     e += `<h4>Zaznaczono: ${t.length}</h4>`;
     if (r.length) e += `<label>Zmień przekrój zaznaczonych profili</label>${profBtn('', 'm')}`;
-    e += '<div class="row2"><button id="eDel" class="btn ghost">Usuń</button><button id="eDup" class="btn ghost">Kopiuj</button></div>';
+    e += selActions(t);
   }
   let i = totals(doc),
     s = weldSummary(doc);
@@ -3075,7 +3149,30 @@ function panel() {
   bindPanel();
   bindExtra();
 }
+const ACTION_BUTTONS = [
+  ['duplicate', 'Kopiuj'],
+  ['array', 'Szyk'],
+  ['rotate', 'Obróć'],
+  ['mirror', 'Lustro'],
+];
+function selActions(ids) {
+  const list = ids.map(byEid).filter(Boolean);
+  const extra = [];
+  if (list.some((e) => e.type === 'line')) extra.push(['split', 'Podziel w przecięciach']);
+  if (list.some((e) => e.type === 'rect' && !e.plate)) extra.push(['toframe', 'Zamień na ramę']);
+  return `<div class="acts">${ACTION_BUTTONS.map(([a, label]) => `<button type="button" class="act" data-sel="${a}">${icon(a)}${label}</button>`).join('')}</div><div class="row2" style="margin-top:0">${extra.map(([a, label]) => `<button type="button" class="btn ghost" data-sel="${a}">${icon(a)}${label}</button>`).join('')}<button type="button" class="btn ghost" data-sel="delete">Usuń</button></div>`;
+}
+/** Jak uciąć zaznaczoną belkę: długość po dłuższym boku i kąty na obu końcach. */
+function cutInfo(line) {
+  const info = memberEndsCached(doc.entities).get(line.id);
+  if (!info) return '';
+  const end = (e) => `${e.angles.map((a) => fmtAngle(a)).join(' + ')} · ${{ prosto: 'prosto', ucios: 'ucios', T: 'do lica', przelotowa: 'przelotowa', naroże: 'w naroże' }[e.kind]}`;
+  const kg = (kgPerM(byId(line.profile)) * info.net) / 1000;
+  return `<div class="cutInfo"><span>Długość cięcia</span><b class="big">${mm(info.cut)} mm</b><span>Początek</span><b>${end(info.a)}</b><span>Koniec</span><b>${end(info.b)}</b><span>Masa</span><b>${fmt(kg, 2)} kg</b>${info.a.coped || info.b.coped ? '<span class="wide">Koniec trzeba dopasować do krzywizny rury.</span>' : ''}</div>`;
+}
+const jointSelect = (id, label, value) => `<label>${label}<select id="${id}">${Object.entries(JOINTS).map(([k, name]) => `<option value="${k}" ${(value || '') === k ? 'selected' : ''}>${name}</option>`).join('')}</select></label>`;
 function bindPanel() {
+  document.querySelectorAll('#props [data-sel]').forEach((b) => (b.onclick = () => (b.dataset.sel === 'delete' ? deleteSel() : ACT[b.dataset.sel]())));
   let n = (r, o, a) => {
     let l = $(r);
     if (l) l.addEventListener(o, a);
@@ -3405,26 +3502,6 @@ function bindPanel() {
       }
       changed();
     }
-  });
-  n('eDel', 'click', () => {
-    snapshot();
-    doc.entities = doc.entities.filter((r) => !st.sel.has(r.id));
-    st.sel.clear();
-    changed();
-  });
-  n('eDup', 'click', () => {
-    snapshot();
-    let r = 50,
-      o = doc.entities
-        .filter((a) => st.sel.has(a.id))
-        .map((a) => ({
-          ...shifted(JSON.parse(JSON.stringify(a)), r, -r),
-          id: uid(),
-        }));
-    doc.entities.push(...o);
-    st.sel = new Set(o.map((a) => a.id));
-    changed();
-    toast('Skopiowano – przesuń kopię narzędziem Przesuń (M)');
   });
 }
 var EDGE_NAMES = {
@@ -3950,6 +4027,7 @@ function loadDoc(n, t = true) {
   v3.refit();
   changed();
   fit();
+  $('welcome').hidden = true;
 }
 function download(n, t, e) {
   let i = URL.createObjectURL(
@@ -4047,96 +4125,134 @@ function niceScale(n, t = 0.264) {
   let e = 1 / (n * t);
   return '1:' + ([1, 2, 2.5, 5, 10, 15, 20, 25, 50, 100].find((r) => r >= e) || Math.ceil(e));
 }
-var cutsText = (n) => (n.cuts.length ? n.cuts.map((t) => (t === 90 ? '⊥ 90°' : '∠ ' + fmt(t, t % 1 ? 1 : 0) + '°')).join(' / ') : '—');
-function cutTable(n, { from: t = 0, to: e = n.length, total: i = true } = {}) {
-  let s = n.slice(t, e),
-    r = n.reduce((a, l) => a + l.length * l.qty, 0),
-    o = n.reduce((a, l) => a + l.kg * l.qty, 0);
-  return `<table class="tbl"><thead><tr><th>Poz.</th><th>Profil</th><th>Długość [mm]</th><th>Cięcia</th><th>Szt.</th><th>Σ dł. [mm]</th><th>kg/szt.</th><th>kg razem</th><th>Uwagi</th></tr></thead><tbody>${s.map((a) => `<tr><td>${a.pos}</td><td>${esc(a.profile.name)}</td><td><b>${fmt(a.length, 1)}</b>${a.axisLen ? '<br><small>długość osi (geometryczna)</small>' : ''}</td><td>${a.bend && !a.infill ? 'do uzgodnienia' : cutsText(a)}</td><td>${a.qty}</td><td>${fmt(a.length * a.qty, 1)}</td><td>${fmt(a.kg, 2)}</td><td>${fmt(a.kg * a.qty, 2)}</td><td>${esc(a.bend || '')}</td></tr>`).join('') || '<tr><td colspan="9" class="muted">Brak belek z profilu – narysuj je narzędziem Belka (B).</td></tr>'}</tbody>${i && n.length ? `<tfoot><tr><td colspan="4"><b>Razem</b></td><td>${n.reduce((a, l) => a + l.qty, 0)}</td><td><b>${fmt(r, 1)}</b></td><td></td><td><b>${fmt(o, 2)}</b></td><td></td></tr></tfoot>` : ''}</table>`;
-}
-function sheetTable(n) {
-  return n.length
-    ? `<h4>Blachy</h4><table class="tbl"><thead><tr><th>Element</th><th>Grubość</th><th>Materiał</th><th>Szt.</th><th>Pole brutto [m²]</th><th>Otwory / wycięcia</th><th>kg brutto</th><th>kg netto</th></tr></thead><tbody>${n.map((t) => `<tr><td>${esc(t.name)}</td><td>${fmt(t.t, 1)} mm</td><td>${esc(t.material)}</td><td>${t.qty}</td><td>${fmt(t.gross / 1e6, 4)}</td><td>${t.holes} / ${t.cutouts}</td><td>${fmt(t.kgGross, 2)}</td><td><b>${fmt(t.kgNet, 2)}</b></td></tr>`).join('')}</tbody></table>`
-    : '';
-}
 var drawerOpen = () => !$('drawer').hidden;
-function openCutList() {
-  let n = $('drawer');
-  n.hidden = !n.hidden;
-  n.hidden || (renderCutList(), st.tab !== 'lista' && setTab('lista'));
+function openCutList(tab) {
+  const d = $('drawer');
+  if (typeof tab === 'string') {
+    d.hidden = !d.hidden && st.drTab === tab;
+    st.drTab = tab;
+  } else d.hidden = !d.hidden;
+  if (!d.hidden) renderCutList();
+  renderRibbon();
   setTimeout(() => {
     resize();
     v3.resize();
   }, 20);
 }
-function renderCutList() {
-  let n = totals(doc),
-    t = stockPlan(n.cl),
-    e = weldSummary(doc),
-    i = +doc.allowance || 0;
-  $('drB').innerHTML = `<div class="drRev">Rewizja ${REV.rev} · ${esc(doc.name)}</div>${cutTable(n.cl)}${sheetTable(n.sheets)}
-   <p class="muted">Długości w pełnej precyzji, zaokrąglone tylko do wyświetlenia (0,1 mm). Profile gięte i ornamenty: długość geometryczna osi – bez naddatku chwytowego, korekt gięcia i sprężynowania. Masy teoretyczne z katalogu (stal 7850 kg/m³); nie są masą wykonawczą.</p>
-   <label class="allow">Naddatek na cięcie (osobno, nie wliczany do długości) [mm/szt.] <input id="allowIn" type="text" inputmode="decimal" value="${i}"></label>${
-     i
-       ? `<p class="muted">Do cięcia z naddatkiem: ${fmt(
-           n.cl.reduce((s, r) => s + (r.length + i) * r.qty, 0),
-           1,
-         )} mm (geometrycznie ${fmt(
-           n.cl.reduce((s, r) => s + r.length * r.qty, 0),
-           1,
-         )} mm).</p>`
-       : ''
-   }
-   <h4>Zakup prętów (6 m, rzaz 3 mm)</h4><table class="tbl"><thead><tr><th>Profil</th><th>Prętów 6 m</th><th>Potrzeba [m]</th><th>Odpad [m]</th></tr></thead><tbody>${t.map((s) => `<tr><td>${esc(s.profile.name)}</td><td><b>${s.bars}</b></td><td>${fmt(s.total / 1e3, 2)}</td><td>${fmt(s.waste / 1e3, 2)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">—</td></tr>'}</tbody></table>
-   <div class="stats"><div><b>${fmt(n.kg, 1)} kg</b><span>masa teoretyczna (netto)</span></div><div><b>${fmt(n.paint, 2)} m²</b><span>malowanie</span></div><div><b>${e.count} / ${fmt(e.lengthMm / 1e3, 2)} m</b><span>spoiny / długość</span></div><div><b>${fmt(e.wireKg, 2)} kg</b><span>drut ~ (szacunek)</span></div></div>
-   <div class="row2"><button class="btn" id="dlCsv">⬇ CSV / Excel</button><button class="btn" id="dlSheet">🖨 Arkusz A3</button></div>`;
-  $('allowIn').onchange = (s) => {
-    let r = parseNum(s.target.value);
-    if (!(r >= 0)) return ((s.target.value = i), toast('Naddatek nie może być ujemny.'));
-    doc.allowance = r;
+const stockOptions = () => ({ ...STOCK_DEFAULTS, ...(doc.stock || {}) });
+const allowance = () => (doc.allowance > 0 ? +doc.allowance : 0);
+const quoteParams = () => ({ ...QUOTE_DEFAULTS, ...(doc.quote || readRates()) });
+function readRates() {
+  try {
+    return JSON.parse(store.get('sp_stawki') || '{}');
+  } catch {
+    return {};
+  }
+}
+/** Pole liczbowe w panelu zestawienia: sprawdza zakres i zapisuje w projekcie. */
+function drawerField(id, min, max, save) {
+  const input = $(id);
+  if (!input) return;
+  const before = input.value;
+  input.onchange = () => {
+    const v = parseNum(input.value === '' ? '0' : input.value);
+    if (!(v >= min && v <= max)) {
+      input.value = before;
+      return toast(`Podaj wartość od ${min} do ${max}.`);
+    }
+    save(v);
     touched();
   };
-  $('dlCsv').onclick = () => {
-    if (demoBlock()) return;
-    let s = (a) => '"' + String(a).replace(/"/g, '""') + '"',
-      r = (a) => (Math.round(a * 10) / 10).toFixed(1).replace('.', ','),
-      o = [['Poz', 'Profil', 'Długość mm', 'Cięcie 1', 'Cięcie 2', 'Szt', 'Suma długości mm', 'kg/szt', 'kg razem', 'Uwagi / kształt']].concat(
-        n.cl.map((a) => [
-          a.pos,
-          a.profile.name,
-          r(a.length),
-          a.cuts[0] ?? '',
-          a.cuts[1] ?? '',
-          a.qty,
-          r(a.length * a.qty),
-          a.kg.toFixed(2).replace('.', ','),
-          (a.kg * a.qty).toFixed(2).replace('.', ','),
-          a.bend || '',
-        ]),
-      );
-    for (let a of n.sheets)
-      o.push([
-        '',
-        a.name,
-        '',
-        '',
-        '',
-        a.qty,
-        '',
-        a.kgNet.toFixed(2).replace('.', ','),
-        a.kgNet.toFixed(2).replace('.', ','),
-        `${a.material} gr. ${a.t} mm, brutto ${a.kgGross.toFixed(2).replace('.', ',')} kg, otwory ${a.holes}, wycięcia ${a.cutouts}`,
-      ]);
-    download(
-      '\uFEFF' +
-        o.map((a) => a.map(s).join(';')).join(`\r
-`),
-      (doc.name || 'projekt') + '-lista-ciecia.csv',
-      'text/csv',
-    );
-  };
-  $('dlSheet').onclick = openSheet;
 }
+function renderCutList() {
+  const sum = totals(doc);
+  const plan = stockPlan(sum.cl, stockOptions(), allowance());
+  const tab = (st.drTab ||= 'lista');
+  document.querySelectorAll('[data-dr]').forEach((b) => {
+    b.classList.toggle('on', b.dataset.dr === tab);
+    b.setAttribute('aria-selected', b.dataset.dr === tab);
+  });
+  const pieces = sum.cl.reduce((n, r) => n + r.qty, 0);
+  $('drSum').textContent = pieces || sum.sheets.length ? `${pieces} szt. · ${fmt(sum.kg, 1)} kg · ${plan.reduce((n, p) => n + p.bars, 0)} prętów do kupienia` : '';
+  const scroll = $('drB').scrollTop;
+  $('drB').innerHTML = { lista: listTab, rozkroj: stockTab, wycena: quoteTab }[tab](sum, plan);
+  $('drB').scrollTop = scroll;
+  if (tab === 'lista') bindListTab();
+  if (tab === 'rozkroj') bindStockTab();
+  if (tab === 'wycena') bindQuoteTab();
+}
+function listTab(sum) {
+  const weld = weldSummary(doc);
+  const cross = crossings(doc.entities);
+  const mitred = sum.cl.some((r) => r.axis && Math.abs(r.axis - r.length) > 0.05);
+  return `${cross.length ? `<div class="sum err">Belki przenikają się w ${cross.length} ${cross.length === 1 ? 'miejscu' : 'miejscach'}. Na liście są jako całe – zaznacz tę, którą trzeba przeciąć, i wybierz „Podziel w przecięciach”. <button class="btn ghost" id="drCross" style="padding:2px 9px;margin-left:6px">Pokaż</button></div>` : ''}${cutTable(sum.cl)}${sheetTable(sum.sheets)}
+  <div class="stats" style="grid-template-columns:repeat(4,1fr)"><div><b>${fmt(sum.kg, 1)} kg</b><span>masa teoretyczna netto</span></div><div><b>${fmt(sum.paint, 2)} m²</b><span>powierzchnia malowania</span></div><div><b>${weld.count} / ${fmt(weld.lengthMm / 1e3, 2)} m</b><span>spoiny / długość</span></div><div><b>${fmt(weld.wireKg, 2)} kg</b><span>drut (szacunek)</span></div></div>
+  <p class="muted">${mitred ? 'Długość podana po dłuższym boku, razem ze skosem. Pod spodem długość osi. ' : ''}Kliknij wiersz, aby zaznaczyć elementy na rysunku. Profile gięte: długość osi bez naddatku na gięcie. Masy z wymiarów katalogowych.</p>`;
+}
+function bindListTab() {
+  document.querySelectorAll('#drB tr[data-ids]').forEach((row) => {
+    const ids = row.dataset.ids.split(' ');
+    row.classList.toggle('sel', st.sel.size > 0 && ids.some((id) => st.sel.has(id)));
+    row.onclick = () => {
+      if (st.tool !== 'select') setTool('select');
+      st.sel = new Set(ids);
+      selChanged();
+    };
+  });
+  if ($('drCross'))
+    $('drCross').onclick = () => {
+      st.sel = new Set(crossings(doc.entities).flatMap((c) => c.ids));
+      selChanged();
+    };
+}
+function stockTab(sum, plan) {
+  const o = stockOptions();
+  const over = plan.reduce((n, p) => n + p.over, 0);
+  return `<div class="bar2"><label>Długość pręta [mm]<input id="skBar" inputmode="decimal" value="${o.bar}"></label><label>Rzaz [mm]<input id="skKerf" inputmode="decimal" value="${o.kerf}"></label><label>Odcięcie końca pręta [mm]<input id="skTrim" inputmode="decimal" value="${o.trim}"></label><label>Naddatek na sztukę [mm]<input id="skAdd" inputmode="decimal" value="${allowance()}"></label></div>${over ? `<div class="sum err">${over} ${over === 1 ? 'kawałek jest dłuższy' : 'kawałki są dłuższe'} niż pręt handlowy – trzeba je złożyć z kilku odcinków albo zamówić dłuższy pręt.</div>` : ''}${stockView(plan)}`;
+}
+function bindStockTab() {
+  const set = (k) => (v) => (doc.stock = { ...stockOptions(), [k]: v });
+  drawerField('skBar', 500, 20000, set('bar'));
+  drawerField('skKerf', 0, 20, set('kerf'));
+  drawerField('skTrim', 0, 400, set('trim'));
+  drawerField('skAdd', 0, 500, (v) => (doc.allowance = v));
+}
+function quoteTab(sum, plan) {
+  const p = quoteParams();
+  const input = ([k, label]) => `<label>${label}<input id="q_${k}" inputmode="decimal" value="${p[k] ? String(p[k]).replace('.', ',') : ''}" placeholder="0"></label>`;
+  return `<div class="quote"><div class="qf">${QUOTE_FIELDS.map(input).join('')}<label>VAT<select id="q_vat">${[23, 8, 0].map((v) => `<option ${+p.vat === v ? 'selected' : ''} value="${v}">${v}%</option>`).join('')}</select></label><label class="chk"><input type="checkbox" id="q_waste" ${p.waste ? 'checked' : ''}> licz całe kupione pręty (z odpadem)</label></div><div>${quoteTable(quote(sum, plan, p))}<div class="row2"><button class="btn" id="qPrint">Drukuj ofertę</button></div></div></div>`;
+}
+function bindQuoteTab() {
+  const set = (k) => (v) => {
+    doc.quote = { ...quoteParams(), [k]: v };
+    const { hours, extra, transport, wire, ...rates } = doc.quote;
+    store.set('sp_stawki', JSON.stringify(rates));
+  };
+  for (const [k] of QUOTE_FIELDS) drawerField('q_' + k, 0, 1e6, set(k));
+  $('q_vat').onchange = (e) => (set('vat')(+e.target.value), touched());
+  $('q_waste').onchange = (e) => (set('waste')(e.target.checked), touched());
+  $('qPrint').onclick = printQuote;
+}
+function printQuote() {
+  if (demoBlock()) return;
+  const sum = totals(doc);
+  const q = quote(sum, stockPlan(sum.cl, stockOptions(), allowance()), quoteParams());
+  if (!q.rows.length) return toast('Najpierw wpisz stawki.');
+  const image = render2DImage(1400, 700);
+  const zl = (v) => fmt(v, 2) + ' zł';
+  const w = open('', '_blank');
+  if (!w) return toast('Zezwól na wyskakujące okna.');
+  // klient dostaje cenę końcową – bez kosztów własnych i narzutu
+  w.document.write(`<!doctype html><html lang="pl"><head><meta charset="utf-8"><title>Oferta – ${esc(doc.name)}</title><style>@page{size:A4;margin:14mm}body{font:13px "Segoe UI",Arial;color:#171a1f;max-width:190mm;margin:20px auto}h1{font-size:24px;margin:0 0 4px}img{width:100%;border:1px solid #c9cfd7;margin:16px 0}table{width:100%;border-collapse:collapse}td{padding:7px 0;border-bottom:1px solid #dfe3e8}td:last-child{text-align:right}.sum td{font-size:18px;font-weight:700;border:0}button{position:fixed;top:12px;right:12px;padding:10px 16px}@media print{button{display:none}}</style></head><body><button onclick="print()">Drukuj / zapisz PDF</button><h1>Oferta: ${esc(doc.name)}</h1><div>${doc.client ? 'Dla: ' + esc(doc.client) + ' · ' : ''}${new Date().toLocaleDateString('pl-PL')}${doc.author ? ' · ' + esc(doc.author) : ''}</div><img src="${image.url}" alt=""><table><tr><td>Masa konstrukcji (teoretyczna)</td><td>${fmt(sum.kg, 1)} kg</td></tr><tr><td>Wartość netto</td><td>${zl(q.net)}</td></tr><tr><td>VAT ${q.params.vat}%</td><td>${zl(q.vat)}</td></tr><tr class="sum"><td>Do zapłaty</td><td>${zl(q.gross)}</td></tr></table></body></html>`);
+  w.document.close();
+}
+function exportCSV() {
+  if (demoBlock()) return;
+  const sum = totals(doc);
+  if (!sum.cl.length && !sum.sheets.length) return toast('Lista cięcia jest pusta.');
+  download(toCSV(sum.cl, sum.sheets, stockPlan(sum.cl, stockOptions(), allowance())), fileName('-lista-ciecia.csv'), 'text/csv');
+}
+const fileName = (suffix) => (doc.name || 'projekt').replace(/[\\/:*?"<>|]/g, '_') + suffix;
 function openSheet() {
   if (DEMO) toast('🖨 W wersji demo arkusz jest tylko podglądem – druk i PDF w pełnej wersji');
   clearTimeout(rebuildTimer);
@@ -4235,461 +4351,25 @@ function openExamples() {
         }),
     );
 }
-function sampleGateParabola() {
-  let n = [],
-    t = 'zamkniety-40x40x3',
-    e = (r) => 'g' + r;
-  n.push(
-    {
-      id: e('L'),
-      type: 'line',
-      a: {
-        x: 0,
-        y: 0,
-      },
-      b: {
-        x: 0,
-        y: 1e3,
-      },
-      profile: t,
-    },
-    {
-      id: e('R'),
-      type: 'line',
-      a: {
-        x: 2040,
-        y: 0,
-      },
-      b: {
-        x: 2040,
-        y: 1e3,
-      },
-      profile: t,
-    },
-  );
-  n.push(
-    {
-      id: e('B'),
-      type: 'line',
-      a: {
-        x: 0,
-        y: 0,
-      },
-      b: {
-        x: 2040,
-        y: 0,
-      },
-      profile: t,
-    },
-    {
-      id: e('T'),
-      type: 'curve',
-      shape: 'parabola',
-      a: {
-        x: 0,
-        y: 1e3,
-      },
-      b: {
-        x: 2040,
-        y: 1e3,
-      },
-      rise: 300,
-      cycles: 1,
-      profile: t,
-    },
-  );
-  n.push({
-    id: e('I'),
-    type: 'infill',
-    ...BALUSTER_DEFAULTS,
-    kind: 'tralki',
-    members: {
-      left: e('L'),
-      right: e('R'),
-      bottom: e('B'),
-      top: e('T'),
-    },
-  });
-  n.push(
-    {
-      id: e('D1'),
-      type: 'dim',
-      a: {
-        x: -20,
-        y: 0,
-      },
-      b: {
-        x: 2060,
-        y: 0,
-      },
-      off: -160,
-    },
-    {
-      id: e('D2'),
-      type: 'dim',
-      a: {
-        x: 2040,
-        y: 0,
-      },
-      b: {
-        x: 2040,
-        y: 1e3,
-      },
-      off: -180,
-    },
-  );
-  n.push({
-    id: e('A1'),
-    type: 'angdim',
-    v: {
-      x: 0,
-      y: 0,
-    },
-    p1: {
-      x: 300,
-      y: 0,
-    },
-    p2: {
-      x: 0,
-      y: 300,
-    },
-    mode: 'inner',
-    from: 'front',
-  });
-  n.push({
-    id: e('S'),
-    type: 'weld',
-    p: {
-      x: 0,
-      y: 0,
-    },
-    q: {
-      x: -200,
-      y: -260,
-    },
-    kind: 'pachwinowa',
-    a: 3,
-    around: true,
-  });
-  n.push({
-    id: e('X'),
-    type: 'text',
-    p: {
-      x: 0,
-      y: 1520,
-    },
-    text: 'Skrzydło bramy 2080 mm – łuk paraboliczny H 300, tralki 20×20 (maks. prześwit 110)',
-    h: 50,
-  });
-  return {
-    ...blankDoc(),
-    name: 'Brama z łukiem parabolicznym',
-    client: 'Przykład 1.2.1',
-    author: 'CCTVG',
-    entities: n,
-  };
-}
-function sampleBalustrade() {
-  let n = [],
-    t = 'zamkniety-40x40x3',
-    e = (i) => 'b' + i;
-  for (let [i, s] of [
-    ['P0', 0],
-    ['P1', 1040],
-    ['P2', 2080],
-  ])
-    n.push({
-      id: e(i),
-      type: 'line',
-      a: {
-        x: s,
-        y: -20,
-      },
-      b: {
-        x: s,
-        y: 960,
-      },
-      profile: t,
-    });
-  n.push(
-    {
-      id: e('B'),
-      type: 'line',
-      a: {
-        x: 0,
-        y: 0,
-      },
-      b: {
-        x: 2080,
-        y: 0,
-      },
-      profile: t,
-    },
-    {
-      id: e('T'),
-      type: 'line',
-      a: {
-        x: 0,
-        y: 940,
-      },
-      b: {
-        x: 2080,
-        y: 940,
-      },
-      profile: t,
-    },
-  );
-  n.push({
-    id: e('S'),
-    type: 'infill',
-    ...SHEET_DEFAULTS,
-    kind: 'blacha',
-    thickness: 2,
-    clearance: 5,
-    position: 'przod',
-    members: {
-      left: e('P0'),
-      right: e('P1'),
-      bottom: e('B'),
-      top: e('T'),
-    },
-  });
-  for (let i = 0; i < 3; i++)
-    for (let s = 0; s < 5; s++)
-      n.push({
-        id: e(`h${i}${s}`),
-        type: 'circle',
-        c: {
-          x: 180 + s * 170,
-          y: 250 + i * 220,
-        },
-        r: 30,
-        hole: true,
-      });
-  n.push({
-    id: e('I'),
-    type: 'infill',
-    ...BALUSTER_DEFAULTS,
-    kind: 'tralki',
-    members: {
-      left: e('P1'),
-      right: e('P2'),
-      bottom: e('B'),
-      top: e('T'),
-    },
-  });
-  n.push(
-    {
-      id: e('D1'),
-      type: 'dim',
-      a: {
-        x: 20,
-        y: 470,
-      },
-      b: {
-        x: 1020,
-        y: 470,
-      },
-      off: 520,
-      label: 'światło 1000',
-    },
-    {
-      id: e('D2'),
-      type: 'dim',
-      a: {
-        x: -20,
-        y: -20,
-      },
-      b: {
-        x: 2100,
-        y: -20,
-      },
-      off: -150,
-    },
-  );
-  n.push({
-    id: e('X'),
-    type: 'text',
-    p: {
-      x: 0,
-      y: 1200,
-    },
-    text: 'Balustrada: pole 1 – blacha 2 mm z otworami Ø60, pole 2 – tralki 20×20',
-    h: 50,
-  });
-  return {
-    ...blankDoc(),
-    name: 'Balustrada z blachą i otworami',
-    client: 'Przykład 1.2.1',
-    author: 'CCTVG',
-    entities: n,
-  };
-}
-function sampleControl() {
-  let n = 'zamkniety-40x40x3',
-    t = [];
-  [0, 200, 400].forEach((e, i) =>
-    t.push({
-      id: 'k' + i,
-      type: 'line',
-      a: {
-        x: 0,
-        y: e,
-      },
-      b: {
-        x: 1200,
-        y: e,
-      },
-      profile: n,
-    }),
-  );
-  t.push({
-    id: 'k3',
-    type: 'line',
-    a: {
-      x: 0,
-      y: 600,
-    },
-    b: {
-      x: 800,
-      y: 600,
-    },
-    profile: n,
-  });
-  t.push({
-    id: 'k4',
-    type: 'curve',
-    shape: 'arc',
-    a: {
-      x: 1500,
-      y: 0,
-    },
-    b: {
-      x: 2500,
-      y: 0,
-    },
-    rise: 500,
-    cycles: 1,
-    profile: 'zamkniety-20x20x2',
-  });
-  t.push({
-    id: 'k5',
-    type: 'curve',
-    shape: 'wave',
-    a: {
-      x: 1500,
-      y: 900,
-    },
-    b: {
-      x: 2500,
-      y: 900,
-    },
-    rise: 60,
-    cycles: 2,
-    profile: 'pret-_12',
-  });
-  t.push({
-    id: 'k6',
-    ...makeOrnament(
-      {
-        x: 3e3,
-        y: 300,
-      },
-      {
-        shape: 'voluteC',
-        width: 230,
-        height: 420,
-        profile: 'pret-_12',
-      },
-    ),
-  });
-  t.push({
-    id: 'k7',
-    type: 'text',
-    p: {
-      x: 0,
-      y: 1300,
-    },
-    text: 'Projekt kontrolny: 3×1200 + 1×800, półokrąg R500, fala, woluta C',
-    h: 50,
-  });
-  return {
-    ...blankDoc(),
-    name: 'Projekt kontrolny 1.2.1',
-    client: 'Kontrola zestawienia',
-    author: 'CCTVG',
-    entities: t,
-  };
-}
 var ACT = {},
   TABS = {
-    szkic: [
-      'Szkic',
-      [
-        ['t', 'select', 'Zaznacz'],
-        ['t', 'line', 'Linia'],
-        ['t', 'beam', 'Belka'],
-        ['t', 'rect', 'Prostokąt'],
-        ['t', 'circle', 'Okrąg / otwór'],
-        ['t', 'text', 'Tekst'],
-        ['t', 'move', 'Przesuń'],
-        ['a', 'mirror', 'Odbij lustrzanie'],
-        ['t', 'fillet', 'Zaokrąglenie R'],
-        ['a', 'sketch', 'Ze zdjęcia'],
-      ],
-    ],
-    rama: [
-      'Rama',
-      [
-        ['t', 'beam', 'Belka z profilu'],
-        ['a', 'secrot', 'Obróć przekrój 90°'],
-        ['t', 'angle', 'Kąt / połączenie'],
-        ['t', 'fillet', 'Zaokrąglenie R'],
-        ['snap'],
-      ],
-    ],
-    tralki: ['Tralki', [['t', 'tralki', 'Wstaw tralki w ramę'], ['t', 'select', 'Edytuj zaznaczone'], ['snap']]],
-    kowal: [
-      'Kowalstwo',
-      [
-        ['t', 'arc3', 'Łuk 3-punktowy'],
-        ['a', 'arcR', 'Łuk z promienia'],
-        ['a', 'semi', 'Półokrąg'],
-        ['a', 'parab', 'Parabola'],
-        ['a', 'wave', 'Fala'],
-        ['a', 'volC', 'Woluta C'],
-        ['a', 'volS', 'Woluta S'],
-        ['a', 'art', 'Ornamenty…'],
-        ['a', 'artExamples', 'Wzornik'],
-        ['a', 'mirror', 'Odbij'],
-        ['a', 'mylib', 'Zapisz do biblioteki'],
-      ],
-    ],
-    blacha: ['Blacha', [['t', 'sheet', 'Wypełnij ramę blachą'], ['t', 'plate', 'Blacha prostokątna'], ['t', 'circle', 'Otwór (okrąg)'], ['snap']]],
-    wym: [
-      'Wymiary',
-      [
-        ['t', 'dim', 'Wymiar'],
-        ['t', 'angle', 'Kąt'],
-        ['a', 'span', 'Podział rozpiętości'],
-      ],
-    ],
-    lista: [
-      'Lista cięcia',
-      [
-        ['a', 'cut', 'Pokaż / ukryj listę'],
-        ['a', 'sheet', 'Arkusz A3'],
-        ['a', 'dxf', 'DXF'],
-      ],
-    ],
+    szkic: ['Rysuj', [['t', 'select', 'Zaznacz'], ['t', 'beam', 'Belka'], ['t', 'line', 'Linia'], ['t', 'rect', 'Prostokąt'], ['a', 'toframe', 'Zamień na ramę'], ['t', 'circle', 'Okrąg / otwór'], ['t', 'text', 'Tekst'], ['a', 'sketch', 'Ze zdjęcia']]],
+    zmien: ['Zmień', [['t', 'move', 'Przesuń'], ['a', 'duplicate', 'Kopiuj'], ['a', 'array', 'Szyk'], ['a', 'rotate', 'Obróć'], ['a', 'mirror', 'Lustro'], ['a', 'split', 'Podziel'], ['t', 'fillet', 'Zaokrąglij'], ['a', 'secrot', 'Obróć przekrój']]],
+    rama: ['Rama i tralki', [['a', 'builder', 'Kreator'], ['t', 'beam', 'Belka'], ['t', 'tralki', 'Tralki w ramę'], ['t', 'sheet', 'Blacha w ramę'], ['t', 'angle', 'Kąt połączenia'], ['snap']]],
+    kowal: ['Kowalstwo', [['t', 'arc3', 'Łuk 3 punkty'], ['a', 'arcR', 'Łuk z R'], ['a', 'semi', 'Półokrąg'], ['a', 'parab', 'Parabola'], ['a', 'wave', 'Fala'], ['a', 'volC', 'Woluta C'], ['a', 'volS', 'Woluta S'], ['a', 'art', 'Ornamenty'], ['a', 'artExamples', 'Wzornik'], ['a', 'curves', 'Wzornik łuków'], ['a', 'mylib', 'Do biblioteki']]],
+    blacha: ['Blacha', [['t', 'plate', 'Blacha'], ['t', 'circle', 'Otwór'], ['t', 'sheet', 'Wypełnij ramę'], ['a', 'dxfPlates', 'DXF na laser'], ['snap']]],
+    wym: ['Wymiary i spoiny', [['t', 'dim', 'Wymiar'], ['t', 'angle', 'Kąt'], ['t', 'weld', 'Spoina'], ['a', 'marks', 'Numery pozycji'], ['a', 'span', 'Podział rozpiętości']]],
+    lista: ['Zestawienie', [['a', 'cut', 'Lista cięcia'], ['a', 'stock', 'Rozkrój prętów'], ['a', 'quote', 'Wycena'], ['a', 'sheet', 'Arkusz A3'], ['a', 'dxf', 'DXF']]],
   };
+/** Ikona narzędzia jest już przy lewym pasku – bierzemy tę samą. */
+const toolIcon = (tool) => document.querySelector(`#left [data-tool="${tool}"] svg`)?.outerHTML || '';
 function snapSelect(n) {
   return `<label class="snapsel">Przyciąganie <select id="${n}">${SNAP_MODES.map(([t, e]) => `<option value="${t}" ${st.snapMode === t ? 'selected' : ''}>${e}</option>`).join('')}</select></label>`;
 }
 function setTab(n) {
   st.tab = n;
   renderRibbon();
-  if (n === 'lista' && !drawerOpen()) openCutList();
+  if (n === 'lista' && !drawerOpen()) openCutList('lista');
 }
 function renderRibbon() {
   let n = $('ribbon');
@@ -4698,7 +4378,7 @@ function renderRibbon() {
       .map(([t, [e]]) => `<button type="button" role="tab" class="tab ${st.tab === t ? 'on' : ''}" data-tab="${t}">${e}</button>`)
       .join(
         '',
-      )}</div><div class="ctx">${TABS[st.tab][1].map(([t, e, i]) => (t === 'snap' ? snapSelect('snapRib') : `<button type="button" class="rb ${t === 't' && st.tool === e ? 'on' : ''}" data-${t === 't' ? 'rt' : 'ra'}="${e}">${i}</button>`)).join('')}</div>`;
+      )}</div><div class="ctx">${TABS[st.tab][1].map(([t, e, i]) => (t === 'snap' ? snapSelect('snapRib') : `<button type="button" class="rb ${(t === 't' && st.tool === e) || (e === 'marks' && st.marks) ? 'on' : ''}" data-${t === 't' ? 'rt' : 'ra'}="${e}">${t === 't' ? toolIcon(e) : icon(e)}${i}</button>`)).join('')}</div>`;
     n.querySelectorAll('[data-tab]').forEach((t) => (t.onclick = () => setTab(t.dataset.tab)));
     n.querySelectorAll('[data-rt]').forEach(
       (t) =>
@@ -4778,7 +4458,7 @@ function renderLib() {
    ${r(
      'Gięte',
      [
-       ['semi', 'Półokrąg', curveIcon('arc', 30)],
+       ['semi', 'Półokrąg', curveIcon('arc', 16)],
        ['R', 'Łuk z R', curveIcon('arc', 10)],
        ['arc3', 'Łuk 3-pkt', curveIcon('arc', 16)],
        ['parabola', 'Parabola', curveIcon('parabola', 16)],
@@ -4837,7 +4517,7 @@ function bindLayout() {
     draw();
   };
   $('prevBtn').onclick = backToPrevious;
-  $('drX').onclick = openCutList;
+  $('drX').onclick = () => openCutList();
   let n = $('props');
   n.addEventListener(
     'change',
@@ -4877,19 +4557,23 @@ function bindLayout() {
   if (innerWidth >= 1400) document.body.classList.add('libon');
 }
 function exportDXF() {
-  demoBlock() ||
-    (download(toDXF(doc), (doc.name || 'projekt') + '.dxf', 'application/dxf'),
-    toast(
-      'Zapisano DXF – warstwy: PROFILE, OSIE, PROFILE_GIETE, OSIE_GIETE, KOWALSTWO, OSIE_KOWALSTWO, BLACHY, BLACHY_WYPELNIENIE, OTWORY, TRALKI, OSIE_TRALEK, KATY, WYMIARY, SPOINY',
-    ));
+  if (demoBlock()) return;
+  download(toDXF(doc), fileName('.dxf'), 'application/dxf');
+  toast('Zapisano DXF w milimetrach. Każdy rodzaj elementu jest na osobnej warstwie.');
+}
+function exportPlates() {
+  if (demoBlock()) return;
+  if (!doc.entities.some((e) => (e.type === 'rect' && e.plate) || (e.type === 'infill' && e.kind === 'blacha'))) return toast('W projekcie nie ma blach.');
+  download(toDXF(doc, { only: 'blachy' }), fileName('-blachy.dxf'), 'application/dxf');
+  toast('Zapisano DXF z konturami blach i otworami – do lasera lub plazmy.');
 }
 function exportPNG() {
   if (demoBlock()) return;
   let n = render2DImage(2400, 1600);
-  download(dataURLtoBlob(n.url), (doc.name || 'projekt') + '.png');
+  download(dataURLtoBlob(n.url), fileName('.png'));
 }
 function export3D() {
-  demoBlock() || download(dataURLtoBlob(v3.snapshot()), (doc.name || 'projekt') + '-3d.png');
+  demoBlock() || download(dataURLtoBlob(v3.snapshot()), fileName('-3d.png'));
 }
 function dataURLtoBlob(n) {
   let [t, e] = n.split(','),
@@ -5051,10 +4735,46 @@ function startScaleUnder() {
   hint('Skalowanie: kliknij dwa końce odcinka o znanej długości na zdjęciu.');
   toast('Kliknij dwa punkty o znanej odległości na zdjęciu', 4e3);
 }
-function showDialog(n, t) {
-  $('dlgT').textContent = n;
-  $('dlgB').innerHTML = t;
-  $('dlg').showModal();
+function showDialog(title, html, size = '') {
+  $('dlg').className = size;
+  $('dlgT').textContent = title;
+  $('dlgB').innerHTML = html;
+  if (!$('dlg').open) $('dlg').showModal();
+}
+/**
+ * Małe okno z polami zamiast systemowych okienek „prompt”.
+ * Zwraca wartości albo null po anulowaniu.
+ */
+function askForm(title, fields, { ok = 'Zapisz', hint: text = '' } = {}) {
+  return new Promise((resolve) => {
+    showDialog(title, `<form class="form" novalidate>${text ? `<p class="hintline">${esc(text)}</p>` : ''}${fields.map((f) => `<label>${esc(f.label)}<input name="${f.k}" ${f.num ? 'inputmode="decimal"' : ''} value="${esc(f.value ?? '')}" placeholder="${esc(f.placeholder || '')}" autocomplete="off"></label>`).join('')}<div class="row2"><button type="button" class="btn ghost" data-no>Anuluj</button><button class="btn">${esc(ok)}</button></div></form>`, 'small');
+    const form = $('dlgB').querySelector('form');
+    let result = null;
+    form.elements[0].select();
+    form.querySelector('[data-no]').onclick = closeDialog;
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const out = {};
+      for (const f of fields) {
+        const input = form.elements[f.k];
+        if (!f.num) {
+          out[f.k] = input.value.trim();
+          continue;
+        }
+        const v = parseNum(input.value);
+        const bad = !Number.isFinite(v) ? 'Podaj liczbę.' : f.int && !Number.isInteger(v) ? 'Podaj liczbę całkowitą.' : v < (f.min ?? -1e6) || v > (f.max ?? 1e6) ? `Zakres ${f.min ?? -1e6}–${f.max ?? 1e6}.` : '';
+        if (bad) {
+          input.dataset.orig = input.value;
+          fieldError(input, bad);
+          return input.focus();
+        }
+        out[f.k] = v;
+      }
+      result = out;
+      closeDialog();
+    };
+    $('dlg').addEventListener('close', () => resolve(result), { once: true });
+  });
 }
 function closeDialog() {
   $('dlg').close();
@@ -5089,450 +4809,6 @@ function toggle(n) {
     1200,
   );
   draw();
-}
-function sampleGate() {
-  let n = [],
-    t = (o, a, l) =>
-      n.push({
-        id: uid(),
-        type: 'line',
-        a: o,
-        b: a,
-        profile: l,
-      });
-  t(
-    {
-      x: -100,
-      y: -400,
-    },
-    {
-      x: -100,
-      y: 1600,
-    },
-    'zamkniety-80x80x4',
-  );
-  t(
-    {
-      x: 2 * 1500 + 100,
-      y: -400,
-    },
-    {
-      x: 2 * 1500 + 100,
-      y: 1600,
-    },
-    'zamkniety-80x80x4',
-  );
-  for (let o of [0, 1520]) {
-    t(
-      {
-        x: o,
-        y: 0,
-      },
-      {
-        x: o + 1480,
-        y: 0,
-      },
-      'zamkniety-60x40x3',
-    );
-    t(
-      {
-        x: o + 1480,
-        y: 0,
-      },
-      {
-        x: o + 1480,
-        y: 1400,
-      },
-      'zamkniety-60x40x3',
-    );
-    t(
-      {
-        x: o + 1480,
-        y: 1400,
-      },
-      {
-        x: o,
-        y: 1400,
-      },
-      'zamkniety-60x40x3',
-    );
-    t(
-      {
-        x: o,
-        y: 1400,
-      },
-      {
-        x: o,
-        y: 0,
-      },
-      'zamkniety-60x40x3',
-    );
-    for (let l = o + 120; l < o + 1480 - 60; l += 120)
-      t(
-        {
-          x: l,
-          y: 30,
-        },
-        {
-          x: l,
-          y: 1370,
-        },
-        'zamkniety-20x20x2',
-      );
-    n.push({
-      id: uid(),
-      type: 'weld',
-      p: {
-        x: o,
-        y: 1400,
-      },
-      q: {
-        x: o + 180,
-        y: 1620,
-      },
-      kind: 'pachwinowa',
-      a: 3,
-      around: true,
-    });
-  }
-  n.push({
-    id: uid(),
-    type: 'rect',
-    a: {
-      x: 1440,
-      y: 600,
-    },
-    b: {
-      x: 1600,
-      y: 800,
-    },
-    plate: 5,
-  });
-  n.push({
-    id: uid(),
-    type: 'circle',
-    c: {
-      x: 1520,
-      y: 700,
-    },
-    r: 9,
-    hole: true,
-  });
-  n.push({
-    id: uid(),
-    type: 'dim',
-    a: {
-      x: -100,
-      y: -400,
-    },
-    b: {
-      x: 3100,
-      y: -400,
-    },
-    off: -180,
-  });
-  n.push({
-    id: uid(),
-    type: 'dim',
-    a: {
-      x: 0,
-      y: 0,
-    },
-    b: {
-      x: 0,
-      y: 1400,
-    },
-    off: 260,
-  });
-  n.push({
-    id: uid(),
-    type: 'dim',
-    a: {
-      x: 0,
-      y: 1400,
-    },
-    b: {
-      x: 1480,
-      y: 1400,
-    },
-    off: 160,
-  });
-  n.push({
-    id: uid(),
-    type: 'text',
-    p: {
-      x: 0,
-      y: 1850,
-    },
-    text: 'Brama dwuskrzydłowa 3000 × 1400 – profile zamknięte',
-    h: 60,
-  });
-  return {
-    ...blankDoc(),
-    name: 'Brama dwuskrzydłowa',
-    client: 'Klient przykładowy',
-    author: 'CCTVG',
-    entities: n,
-  };
-}
-function sampleCurves() {
-  let n = [],
-    t = 'zamkniety-20x20x2';
-  for (let [e, i] of Object.keys(CURVE_KINDS).entries()) {
-    let s = (e % 2) * 1550,
-      r = 1400 - Math.floor(e / 2) * 800,
-      o = i === 's' ? 120 : i === 'wave' ? 125 : 180;
-    n.push({
-      id: uid(),
-      type: 'curve',
-      a: {
-        x: s,
-        y: r,
-      },
-      b: {
-        x: s + 1150,
-        y: r,
-      },
-      shape: i,
-      rise: o,
-      cycles: 2,
-      profile: t,
-    });
-    n.push({
-      id: uid(),
-      type: 'text',
-      p: {
-        x: s,
-        y: r + 315,
-      },
-      h: 46,
-      text: CURVE_KINDS[i],
-    });
-    n.push({
-      id: uid(),
-      type: 'dim',
-      a: {
-        x: s,
-        y: r,
-      },
-      b: {
-        x: s + 1150,
-        y: r,
-      },
-      off: -230,
-    });
-  }
-  return {
-    ...blankDoc(),
-    name: 'Biblioteka profili giętych',
-    author: 'CCTVG',
-    entities: n,
-  };
-}
-function sampleArtCatalog() {
-  let n = [];
-  Object.values(ORNAMENTS).forEach((t, e) => {
-    let i = (e % 5) * 700,
-      s = 1600 - Math.floor(e / 5) * 880,
-      r = Math.min(430 / t.width, 530 / t.height);
-    n.push({
-      id: uid(),
-      ...makeOrnament(
-        {
-          x: i,
-          y: s,
-        },
-        {
-          shape: t.key,
-          width: t.width * r,
-          height: t.height * r,
-          profile: 'pret-_12',
-        },
-      ),
-    });
-    n.push({
-      id: uid(),
-      type: 'text',
-      p: {
-        x: i - 245,
-        y: s - 345,
-      },
-      h: 46,
-      text: t.name,
-    });
-  });
-  return {
-    ...blankDoc(),
-    name: 'Wzornik kowalstwa · 15 wzorów',
-    author: 'CCTVG',
-    entities: n,
-  };
-}
-function sampleArtFence(n) {
-  let t = [],
-    s = (a, l, c = 'zamkniety-40x40x3') =>
-      t.push({
-        id: uid(),
-        type: 'line',
-        a,
-        b: l,
-        profile: c,
-      }),
-    r = (a, l, c, h, u, d = 'pret-_12') =>
-      t.push({
-        id: uid(),
-        ...makeOrnament(
-          {
-            x: l,
-            y: c,
-          },
-          {
-            shape: a,
-            width: h,
-            height: u,
-            profile: d,
-          },
-        ),
-      }),
-    o =
-      {
-        classic: 'Przęsło klasyczne',
-        rose: 'Przęsło z rozetami',
-        geo: 'Przęsło geometryczne',
-      }[n] || 'Przęsło ozdobne';
-  s(
-    {
-      x: 0,
-      y: -140,
-    },
-    {
-      x: 0,
-      y: 1300,
-    },
-    'zamkniety-80x80x4',
-  );
-  s(
-    {
-      x: 2400,
-      y: -140,
-    },
-    {
-      x: 2400,
-      y: 1300,
-    },
-    'zamkniety-80x80x4',
-  );
-  for (let a of [100, 390, 1100])
-    s(
-      {
-        x: 40,
-        y: a,
-      },
-      {
-        x: 2360,
-        y: a,
-      },
-    );
-  for (let a = 0; a < 6; a++) {
-    let l = 230 + a * 388;
-    s(
-      {
-        x: l - 178,
-        y: 120,
-      },
-      {
-        x: l - 178,
-        y: 1080,
-      },
-      'zamkniety-20x20x2',
-    );
-    if (n === 'classic') {
-      r('classical', l, 745, 335, 665);
-      r('ring', l, 245, 210, 250);
-    } else if (n === 'rose') {
-      r('rose6', l, 750, 300, 300);
-      s(
-        {
-          x: l,
-          y: 410,
-        },
-        {
-          x: l,
-          y: 595,
-        },
-        'pret-_12',
-      );
-      s(
-        {
-          x: l,
-          y: 905,
-        },
-        {
-          x: l,
-          y: 1080,
-        },
-        'pret-_12',
-      );
-      r('heart', l, 245, 220, 250);
-    } else {
-      r('diamond', l, 745, 330, 665);
-      r('ring', l, 745, 155, 155);
-      r('diamond', l, 245, 210, 250);
-    }
-  }
-  s(
-    {
-      x: 2348,
-      y: 120,
-    },
-    {
-      x: 2348,
-      y: 1080,
-    },
-    'zamkniety-20x20x2',
-  );
-  t.push({
-    id: uid(),
-    type: 'dim',
-    a: {
-      x: 0,
-      y: 100,
-    },
-    b: {
-      x: 2400,
-      y: 100,
-    },
-    off: -330,
-  });
-  t.push({
-    id: uid(),
-    type: 'dim',
-    a: {
-      x: 2400,
-      y: 100,
-    },
-    b: {
-      x: 2400,
-      y: 1100,
-    },
-    off: -240,
-  });
-  t.push({
-    id: uid(),
-    type: 'text',
-    p: {
-      x: 0,
-      y: 1430,
-    },
-    h: 55,
-    text: o + ' · koncepcja',
-  });
-  return {
-    ...blankDoc(),
-    name: o + ' 2400 mm',
-    author: 'CCTVG',
-    entities: t,
-  };
 }
 function openArtExamples() {
   showDialog(
@@ -5588,7 +4864,8 @@ async function checkKey(n) {
   try {
     e = await t.json();
   } catch {}
-  if (t.status >= 500) throw Error('server');
+  // 429, 5xx lub odpowiedź bez pola „valid” to kłopot serwera albo sieci, a nie odmowa licencji
+  if (t.status >= 500 || t.status === 429 || t.status === 408 || typeof e.valid !== 'boolean') throw Error('server');
   return e;
 }
 async function licGate(n) {
@@ -5654,7 +4931,186 @@ $('licForm')?.addEventListener('submit', async (n) => {
     $('licMsg').textContent = 'Brak połączenia z serwerem licencji.';
   }
 });
+async function newProject() {
+  const v = await askForm('Nowy projekt', [{ k: 'name', label: 'Nazwa', value: 'Nowy projekt' }, { k: 'client', label: 'Klient', value: '' }], { ok: 'Utwórz' });
+  if (v && replaceDoc({ ...blankDoc(), name: v.name || 'Nowy projekt', client: v.client, author: doc.author || store.get('sp_autor') || '' })) {
+    showWelcome(false);
+    setTool('select');
+  }
+}
+async function editInfo() {
+  const v = await askForm('Opis projektu', [{ k: 'name', label: 'Nazwa projektu', value: doc.name }, { k: 'client', label: 'Klient', value: doc.client }, { k: 'author', label: 'Rysował', value: doc.author }], { hint: 'Te dane trafiają do tabelki na arkuszu A3 i na ofertę.' });
+  if (!v) return;
+  Object.assign(doc, v, { name: v.name || 'Nowy projekt' });
+  if (v.author) store.set('sp_autor', v.author);
+  touched();
+}
+function zoomBy(k) {
+  st.view.s = Math.max(0.002, Math.min(40, st.view.s * k));
+  draw();
+}
+
+/* Kreator konstrukcji z podglądem na żywo */
+const builderState = { kind: 'rama', params: {} };
+function openBuilder(kind = builderState.kind) {
+  builderState.kind = kind;
+  const params = (builderState.params[kind] ||= builderDefaults(kind));
+  const def = BUILDERS[kind];
+  const visible = def.fields.filter((f) => !f.when || f.when(params));
+  const control = (f) => {
+    if (f.type === 'profile') return `<label>${f.label}</label><button type="button" class="profBtn" data-kp="${f.k}">${secSvg(byId(params[f.k]))}<span><b>${esc(byId(params[f.k]).name)}</b><small>${esc(byId(params[f.k]).group)}</small></span><i>▾</i></button>`;
+    if (f.type === 'select') return `<label>${f.label}<select data-k="${f.k}">${f.options.map(([v, l]) => `<option value="${v}" ${params[f.k] === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+    if (f.type === 'check') return `<label class="chk"><input type="checkbox" data-k="${f.k}" ${params[f.k] ? 'checked' : ''}> ${f.label}</label>`;
+    return `<label>${f.label}<input data-k="${f.k}" inputmode="decimal" value="${Number.isFinite(params[f.k]) ? params[f.k] : ''}"></label>`;
+  };
+  showDialog(
+    'Kreator konstrukcji',
+    `<div class="kb"><div class="kbList">${Object.entries(BUILDERS).map(([k, b]) => `<button type="button" data-kind="${k}" class="${k === kind ? 'on' : ''}">${b.name}</button>`).join('')}</div><div class="kbF">${visible.map(control).join('')}</div><div><div class="kbP"><canvas></canvas><p></p></div><div class="row2"><button type="button" class="btn ghost" data-new>Wstaw do nowego projektu</button><button type="button" class="btn" data-add>Wstaw do rysunku</button></div></div></div>`,
+    'wide',
+  );
+  const box = $('dlgB');
+  let result;
+  const refresh = () => {
+    result = build(kind, params);
+    const note = box.querySelector('.kbP p');
+    note.className = result.ok ? '' : 'err';
+    if (result.ok) {
+      const sum = totals({ entities: result.entities });
+      note.textContent = `${sum.cl.reduce((n, r) => n + r.qty, 0)} elementów · ${fmt(sum.kg, 1)} kg. ${def.info}`;
+    } else note.textContent = result.error;
+    box.querySelectorAll('[data-k]').forEach((el) => el.classList.toggle('bad', !result.ok && el.dataset.k === result.field));
+    box.querySelectorAll('[data-add],[data-new]').forEach((b) => (b.disabled = !result.ok));
+    if (result.ok) previewOn(box.querySelector('.kbP canvas'), result.entities);
+  };
+  box.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => openBuilder(b.dataset.kind)));
+  box.querySelectorAll('[data-k]').forEach((el) => {
+    const f = def.fields.find((x) => x.k === el.dataset.k);
+    const read = () => (params[f.k] = f.type === 'check' ? el.checked : f.type === 'select' ? el.value : parseNum(el.value));
+    el.oninput = () => {
+      read();
+      refresh();
+    };
+    // zmiana mogła odsłonić lub ukryć inne pola
+    el.onchange = () => {
+      read();
+      const now = def.fields.filter((x) => !x.when || x.when(params));
+      if (now.length !== visible.length || now.some((x, i) => x !== visible[i])) openBuilder(kind);
+    };
+  });
+  box.querySelectorAll('[data-kp]').forEach(
+    (b) =>
+      (b.onclick = () => {
+        pickProfile(params[b.dataset.kp], (id) => {
+          if (id) params[b.dataset.kp] = id;
+          setTimeout(() => openBuilder(kind));
+        });
+        $('dlg').className = '';
+      }),
+  );
+  const insert = (fresh) => {
+    if (!result?.ok) return;
+    closeDialog();
+    if (fresh) {
+      if (!replaceDoc({ ...blankDoc(), name: result.name, author: doc.author || store.get('sp_autor') || '' })) return;
+    } else snapshot();
+    let list = result.entities;
+    const now = fresh ? null : bbox(doc.entities);
+    // obok istniejącego rysunku, nie na nim
+    if (now) list = list.map((e) => translate(e, now.x1 + 600 - bbox(list).x0, 0));
+    doc.entities.push(...list);
+    if (fresh) REV.edit();
+    showWelcome(false);
+    setTool('select');
+    st.sel = new Set();
+    v3.refit();
+    changed();
+    selChanged();
+    fit();
+    toast(`${result.name}: gotowe. Każdy element można dalej zmieniać.`);
+  };
+  box.querySelector('[data-add]').onclick = () => insert(false);
+  box.querySelector('[data-new]').onclick = () => insert(true);
+  requestAnimationFrame(refresh);
+}
+/** Rysuje dowolne elementy na podanym płótnie tym samym kodem co główny rysunek. */
+function previewOn(canvas, entities) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  const keep = { doc, W, H, DPR, cx, view: { ...st.view }, sel: st.sel, grid: st.grid, tool: st.tool, pts: st.pts, under: underlayImg, box: st.box, draft: st.draft, marks: st.marks, snapPt: st.snapPt };
+  canvas.width = w * 2;
+  canvas.height = h * 2;
+  try {
+    doc = { ...blankDoc(), entities };
+    [W, H, DPR] = [w, h, 2];
+    cx = canvas.getContext('2d');
+    underlayImg = null;
+    Object.assign(st, { sel: new Set(), grid: false, tool: 'select', pts: [], box: null, draft: null, marks: false, snapPt: null });
+    const b = bbox(entities);
+    Object.assign(st.view, { rot: 0, ox: (b.x0 + b.x1) / 2, oy: (b.y0 + b.y1) / 2, s: Math.min((w - 70) / Math.max(1, b.x1 - b.x0), (h - 60) / Math.max(1, b.y1 - b.y0)) });
+    draw(true);
+  } finally {
+    ({ doc, W, H, DPR, cx } = keep);
+    underlayImg = keep.under;
+    Object.assign(st.view, keep.view);
+    Object.assign(st, { sel: keep.sel, grid: keep.grid, tool: keep.tool, pts: keep.pts, box: keep.box, draft: keep.draft, marks: keep.marks, snapPt: keep.snapPt });
+  }
+}
+
+function showWelcome(on) {
+  const w = $('welcome');
+  w.hidden = !on;
+  if (!on) return;
+  const cards = [
+    ['builder', 'builder', 'Kreator', 'Rama, brama, balustrada lub kratownica z kilku wymiarów'],
+    ['new', 'new', 'Pusty rysunek', 'Rysujesz belki od zera, krok po kroku'],
+    ['sketch', 'sketch', 'Ze zdjęcia szkicu', 'Program odczyta linie z kartki i przeskaluje je'],
+    ['open', 'open', 'Otwórz projekt', 'Plik .cctvgw z dysku'],
+    ['sample', 'sample', 'Przykłady', 'Gotowe bramy i balustrady do przerobienia'],
+    ['artExamples', 'art', 'Kowalstwo', '15 ornamentów i trzy ozdobne przęsła'],
+  ];
+  w.innerHTML = `<div class="wel"><h1>Co robimy?</h1><p>Narysuj konstrukcję, a lista cięcia, rozkrój prętów i wycena policzą się same.</p><div class="welG">${cards.map(([act, ic, name, text]) => `<button type="button" data-w="${act}">${icon(ic)}<b>${name}</b><span>${text}</span></button>`).join('')}</div><div class="welF"><span>${DEMO ? 'Wersja demo: wszystko działa, zapis i eksport są w pełnej wersji.' : 'Praca zapisuje się sama na tym komputerze co 30 sekund.'}</span><span class="row2" style="margin:0">${DEMO && window.startDemo ? '<button class="btn" type="button" data-tour>Pokaż na żywo</button>' : ''}<button class="btn ghost" type="button" data-close>${doc.entities.length ? 'Wróć do rysunku' : 'Zamknij'}</button></span></div></div>`;
+  w.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => ACT[b.dataset.w]()));
+  w.querySelector('[data-close]').onclick = () => showWelcome(false);
+  const tour = w.querySelector('[data-tour]');
+  if (tour)
+    tour.onclick = () => {
+      showWelcome(false);
+      window.startDemo();
+    };
+}
+/** Menu z paska: jedno otwarte naraz, zamyka się po wyborze, kliknięciu obok i Esc. */
+function bindMenus() {
+  const menus = [...document.querySelectorAll('details.menu')];
+  const close = (except) => menus.forEach((m) => m !== except && (m.open = false));
+  menus.forEach((m) => m.addEventListener('toggle', () => m.open && close(m)));
+  addEventListener('pointerdown', (e) => close(e.target.closest('details.menu')));
+  menus.forEach((m) => m.querySelector('.pop').addEventListener('click', () => close()));
+  addEventListener('keydown', (e) => e.key === 'Escape' && close(), true);
+}
+/** Podpowiedzi lewego paska – poza paskiem, żeby nie obcinało ich przewijanie. */
+function bindTips() {
+  let tip = null;
+  const hide = () => (tip?.remove(), (tip = null));
+  document.querySelectorAll('#left [data-tip]').forEach((b) => {
+    b.addEventListener('pointerenter', () => {
+      hide();
+      const r = b.getBoundingClientRect();
+      tip = document.createElement('div');
+      tip.id = 'tip';
+      tip.textContent = b.dataset.tip;
+      tip.style.left = r.right + 8 + 'px';
+      tip.style.top = r.top + 4 + 'px';
+      document.body.append(tip);
+    });
+    b.addEventListener('pointerleave', hide);
+    b.addEventListener('click', hide);
+  });
+}
 function bindUI() {
+  document.querySelectorAll('[data-ic]').forEach((i) => (i.innerHTML = icon(i.dataset.ic)));
+  document.querySelectorAll('[data-dr]').forEach((b) => (b.onclick = () => ((st.drTab = b.dataset.dr), renderCutList())));
+  bindMenus();
+  bindTips();
   document
     .querySelectorAll('[data-tool]')
     .forEach((n) => (n.onclick = () => (n.dataset.tool === 'ornament' ? openOrnaments() : setTool(n.dataset.tool))));
@@ -5667,19 +5123,31 @@ function bindUI() {
       }),
   );
   ACT = {
-    new: () => {
-      let n = prompt('Nazwa nowego projektu:', 'Nowy projekt');
-      if (n !== null)
-        replaceDoc({
-          ...blankDoc(),
-          name: n.trim() || 'Nowy projekt',
-        });
-    },
+    new: newProject,
     open: openFile,
     save: saveFile,
     undo: undo,
     redo: redo,
-    cut: openCutList,
+    cut: () => openCutList(),
+    stock: () => openCutList('rozkroj'),
+    quote: () => openCutList('wycena'),
+    csv: exportCSV,
+    dxfPlates: exportPlates,
+    builder: () => openBuilder(),
+    welcome: () => showWelcome(true),
+    duplicate: duplicateSel,
+    array: arraySel,
+    rotate: rotateSel,
+    split: splitSel,
+    toframe: rectsToFrames,
+    marks: () => {
+      st.marks = !st.marks;
+      renderRibbon();
+      draw();
+      toast(st.marks ? 'Numery pozycji z listy cięcia są widoczne na rysunku.' : 'Numery pozycji ukryte.', 1600);
+    },
+    zoomIn: () => zoomBy(1.25),
+    zoomOut: () => zoomBy(0.8),
     sheet: openSheet,
     dxf: exportDXF,
     png: exportPNG,
@@ -5742,24 +5210,17 @@ function bindUI() {
       let n = !document.body.classList.toggle('nospin');
       v3.setAutoRotate(n);
     },
-    info: () => {
-      let n = prompt('Nazwa projektu:', doc.name);
-      if (n !== null) {
-        doc.name = n;
-        doc.client = prompt('Klient:', doc.client || '') ?? doc.client;
-        doc.author = prompt('Rysował:', doc.author || '') ?? doc.author;
-        touched();
-      }
-    },
+    info: editInfo,
     underOp: () => {
       if (!doc.underlay) return toast('Brak podkładu – wczytaj zdjęcie szkicu');
-      doc.underlay.opacity = doc.underlay.opacity > 0.3 ? 0.15 : doc.underlay.opacity > 0.1 ? 0 : 0.45;
+      doc.underlay = { ...doc.underlay, opacity: doc.underlay.opacity > 0.3 ? 0.15 : doc.underlay.opacity > 0.1 ? 0 : 0.45 };
       REV.edit();
       updateTitle();
       draw();
     },
     underDel: () => {
-      if (doc.underlay && confirm('Usunąć zdjęcie-podkład?')) {
+      if (doc.underlay) {
+        snapshot();
         doc.underlay = null;
         underlayImg = null;
         touched();
@@ -5770,14 +5231,8 @@ function bindUI() {
   bindLayout();
   document.body.classList.add('nospin');
 }
-var HELP = `<table class="tbl"><tbody>
-<tr><td><b>V</b> zaznacz · <b>L</b> linia · <b>B</b> belka · <b>U</b> profile gięte · <b>I</b> kowalstwo · <b>P</b> prostokąt · <b>K</b> blacha · <b>O</b> okrąg · <b>W</b> wymiar · <b>T</b> tekst · <b>S</b> spoina · <b>M</b> przesuń</td></tr>
-<tr><td>Rysując wpisz: <b>1200</b> Enter = długość w kierunku kursora · <b>500&lt;45</b> = 500 mm pod kątem 45° · <b>@300;200</b> = przesunięcie X;Y · <b>0;0</b> = punkt absolutny · prostokąt: <b>600;400</b></td></tr>
-<tr><td>Kółko = powiększ do kursora · środkowy przycisk / spacja / prawy przycisk = przesuń · <b>F</b> = dopasuj</td></tr>
-<tr><td>Obrót rysunku: <b>Ctrl + kółko</b> (co 1°, z Shift co 15°) · <b>R</b> = obrót o 90° · <b>Shift+R</b> w drugą stronę</td></tr>
-<tr><td>3D: lewy przycisk = obracanie, prawy/środkowy = przesuwanie, kółko = zoom · widoki: przód, góra, bok, izometria</td></tr>
-<tr><td><b>Shift</b> podczas rysowania = kąty co 45° · <b>F8</b> orto 90° · <b>F3</b> przyciąganie · <b>G</b> siatka · <b>1/2/3</b> = 2D / 3D / 2D+3D</td></tr>
-<tr><td><b>Ctrl+Z / Ctrl+Y</b> cofnij / ponów · <b>Ctrl+S</b> zapisz · <b>Ctrl+O</b> otwórz · <b>Ctrl+P</b> arkusz · <b>Delete</b> usuń · <b>Esc</b> przerwij</td></tr></tbody></table>`;
+const keyList = (rows) => `<dl>${rows.map(([k, t]) => `<dt>${k.split(' ').map((x) => (x === '/' ? '/' : `<kbd>${x.replace('<', '&lt;')}</kbd>`)).join(' ')}</dt><dd>${t}</dd>`).join('')}</dl>`;
+const HELP = `<div class="keys"><div><h4>Rysowanie</h4>${keyList([['B', 'belka z profilu'], ['L', 'linia'], ['P', 'prostokąt'], ['K', 'blacha'], ['O', 'okrąg lub otwór'], ['U', 'profil gięty'], ['N', 'łuk przez 3 punkty'], ['I', 'kowalstwo'], ['J / H', 'tralki / blacha w ramę'], ['Z', 'zaokrąglenie narożnika']])}<h4>Opis</h4>${keyList([['W', 'wymiar'], ['A', 'kąt'], ['S', 'spoina'], ['T', 'tekst']])}<h4>Wpisywanie wymiarów</h4>${keyList([['1200', 'długość w stronę kursora'], ['500<45', '500 mm pod kątem 45°'], ['<30', 'zablokuj kierunek 30°'], ['@300;200', 'przesunięcie o X;Y'], ['600;400', 'prostokąt szer.;wys.']])}</div><div><h4>Edycja</h4>${keyList([['V', 'zaznacz'], ['M', 'przesuń'], ['↑ ↓ ← →', 'przesuń zaznaczone o 1 mm, z Shift o 10 mm'], ['Ctrl+C / Ctrl+V', 'kopiuj i wklej przy kursorze'], ['Ctrl+D', 'powiel'], ['Ctrl+A', 'zaznacz wszystko'], ['Delete', 'usuń'], ['Ctrl+Z / Ctrl+Y', 'cofnij i ponów'], ['Esc', 'przerwij'], ['Tab', 'następny punkt przyciągania']])}<h4>Widok</h4>${keyList([['F', 'dopasuj do okna'], ['1 / 2 / 3', '2D, 3D, oba'], ['R', 'obróć rysunek o 90°'], ['Shift', 'podczas rysowania: kąty co 45°'], ['F8', 'kąty proste'], ['F3', 'przyciąganie'], ['G', 'siatka']])}<p class="muted">Kółko myszy przybliża, prawy przycisk przesuwa, Ctrl + kółko obraca rysunek. W 3D lewy przycisk obraca model.</p><h4>Plik</h4>${keyList([['Ctrl+S', 'zapisz'], ['Ctrl+O', 'otwórz'], ['Ctrl+P', 'arkusz A3']])}</div></div><p class="muted">CCTVG Spawacz CAD ${VERSION} · konradszewcctvg.org · pomoc: 731 263 588</p>`;
 async function start() {
   document.documentElement.dataset.theme = st.theme;
   bindUI();
@@ -5804,12 +5259,13 @@ async function start() {
       name: 'Nowy projekt',
     });
     corruptDialog(n);
-  } else loadDoc(sampleArtCatalog());
+  } else loadDoc(blankDoc());
   renderRibbon();
   renderLib();
   renderSnapBar();
   setTool('select');
   setMode('split');
+  if (!doc.entities.length && n.state !== 'corrupt') showWelcome(true);
   setTimeout(() => {
     fit();
     v3.refit();
@@ -5844,6 +5300,12 @@ async function start() {
     recognizeSketch: recognizeSketch,
     insertSketch: insertSketch,
     cutList: cutList,
+    openBuilder,
+    build,
+    toDXF,
+    showWelcome,
+    memberEnds: (list) => memberEndsCached(list),
+    act: (name) => ACT[name](),
     get doc() {
       return doc;
     },
