@@ -1790,8 +1790,13 @@ function tag(n, t, e, i, s = 0) {
   cx.save();
   cx.font = '600 12px Segoe UI, Arial';
   let o = cx.measureText(t).width + 14;
+  // opis zostaje w oknie także wtedy, gdy pole jest przy krawędzi
+  r.x = Math.max(o / 2 + 6, Math.min(W - o / 2 - 6, r.x));
+  r.y = Math.max(24 - s, Math.min(H - 20 - s, r.y));
   cx.fillStyle = e;
-  cx.fillRect(r.x - o / 2, r.y - 11 + s, o, 22);
+  cx.beginPath();
+  cx.roundRect(r.x - o / 2, r.y - 11 + s, o, 22, 5);
+  cx.fill();
   cx.fillStyle = i;
   cx.textAlign = 'center';
   cx.textBaseline = 'middle';
@@ -1909,7 +1914,7 @@ function drawInfill(n, t, e, i = false) {
     }
   }
   cx.restore();
-  if (t || i || st.drag || ['tralki', 'sheet'].includes(st.tool) || Object.values(n.members || {}).some((o) => st.sel.has(o))) {
+  if (t || i || st.drag?.id) {
     let o = s.F.Ti({
         x: (s.F.xl + s.F.xr) / 2,
         y: s.F.yb,

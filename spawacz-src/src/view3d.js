@@ -7,6 +7,8 @@ import {
   Quaternion,
   Curve,
   WebGLRenderer,
+  PMREMGenerator,
+  ACESFilmicToneMapping,
   Scene,
   PerspectiveCamera,
   MOUSE,
@@ -24,6 +26,7 @@ import {
   Raycaster,
   Vector2,
 } from 'three';
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { curvePoint, curveCycles } from './curves.js';
 import { isClosedPath, ornamentPaths } from './ornaments.js';
@@ -257,6 +260,7 @@ function createView3D(n, t, e) {
   });
   i.setPixelRatio(Math.min(devicePixelRatio, 2));
   n.appendChild(i.domElement);
+  i.toneMapping = ACESFilmicToneMapping;
   let s = new Scene(),
     r = new PerspectiveCamera(40, 1, 1, 2e5);
   r.up.set(0, 0, 1);
@@ -268,44 +272,33 @@ function createView3D(n, t, e) {
     MIDDLE: MOUSE.PAN,
     RIGHT: MOUSE.PAN,
   };
-  s.add(new HemisphereLight(16777215, 6710886, 1.6));
-  let a = new DirectionalLight(16777215, 1.6);
+  // odbicia pomieszczenia dają stali połysk bez wczytywania obrazów
+  const pmrem = new PMREMGenerator(i);
+  s.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  s.environmentIntensity = 0.75;
+  pmrem.dispose();
+  s.add(new HemisphereLight(16777215, 9079434, 0.8));
+  let a = new DirectionalLight(16777215, 1.8);
   a.position.set(1, -2, 3);
   s.add(a);
   let l = new Group();
   s.add(l);
-  let c = new GridHelper(1e4, 100);
+  let c = new GridHelper(1e4, 100, 0xb3bcc6, 0xd3d9e0);
   c.rotation.x = Math.PI / 2;
   s.add(c);
   let h = new Set(),
     u = false,
-    d = false;
+    d = false,
+    needsFrame = true;
   function f() {
     let C = e() === 'dark';
+    const steel = (color, metalness = 0.6, roughness = 0.42) => new MeshStandardMaterial({ color, metalness, roughness });
     return {
-      body: new MeshStandardMaterial({
-        color: C ? 10134445 : 14278114,
-        metalness: 0.55,
-        roughness: 0.42,
-      }),
-      sel: new MeshStandardMaterial({
-        color: 16347926,
-        metalness: 0.3,
-        roughness: 0.5,
-      }),
-      plate: new MeshStandardMaterial({
-        color: C ? 8226448 : 12896719,
-        metalness: 0.5,
-        roughness: 0.5,
-      }),
-      weld: new MeshStandardMaterial({
-        color: C ? 16498468 : 3621201,
-        metalness: 0.4,
-        roughness: 0.6,
-      }),
-      edge: new LineBasicMaterial({
-        color: C ? 15067115 : 1118481,
-      }),
+      body: steel(C ? 0xaab4c0 : 0xb4bdc7),
+      sel: steel(0xff7a24, 0.15, 0.55),
+      plate: steel(C ? 0x7f93ab : 0x9db3cc, 0.5, 0.45),
+      weld: steel(C ? 0xffc24a : 0xa8561c, 0.4, 0.6),
+      edge: new LineBasicMaterial({ color: C ? 0x0b0d10 : 0x39424d, transparent: true, opacity: C ? 0.7 : 0.55 }),
     };
   }
   function m(C, L) {
@@ -313,6 +306,7 @@ function createView3D(n, t, e) {
     C.add(S);
   }
   function x() {
+    needsFrame = true;
     let C = t(),
       L = f();
     l.children.slice().forEach((_) => {
@@ -323,7 +317,7 @@ function createView3D(n, t, e) {
     });
     const cuts = memberEndsCached(C.entities);
     let S = e() === 'dark';
-    s.background = new Color(S ? 723724 : 16777215);
+    s.background = new Color(S ? 0x15181d : 0xf3f5f7);
     for (let _ of C.entities)
       if (_.type === 'line' && _.profile) {
         let R = byId(_.profile);
@@ -435,14 +429,14 @@ function createView3D(n, t, e) {
         if (c.userData.span !== V) {
           s.remove(c);
           c.geometry.dispose();
-          c = new GridHelper(V, V / 100);
+          c = new GridHelper(V, V / 100, 0xb3bcc6, 0xd3d9e0);
           c.rotation.x = Math.PI / 2;
           c.userData.span = V;
           s.add(c);
         }
         let N = _.getCenter(new Vector3());
         c.position.set(N.x, N.y, _.min.z - 1);
-        c.material.color = new Color(S ? 2763306 : 15066597);
+        c.material.color = new Color(S ? 0x5a6573 : 0xffffff);
         c.material.transparent = true;
         c.material.opacity = 0.7;
       }
@@ -477,9 +471,11 @@ function createView3D(n, t, e) {
     r.far = R * 50;
     r.updateProjectionMatrix();
     o.update();
+    needsFrame = true;
   }
   let A = () => p('izo');
   function E() {
+    needsFrame = true;
     let C = n.clientWidth,
       L = n.clientHeight;
     !C ||
@@ -513,15 +509,19 @@ function createView3D(n, t, e) {
       }),
     );
   });
-  (function C() {
-    requestAnimationFrame(C);
+  // Rysujemy klatkę tylko wtedy, gdy coś się zmieniło – laptop w warsztacie dłużej pracuje na baterii.
+  o.addEventListener('change', () => (needsFrame = true));
+  (function frame() {
+    requestAnimationFrame(frame);
+    if (!n.clientWidth || !n.clientHeight) return;
     if (d) {
-      let L = o.target,
-        S = r.position.clone().sub(L);
-      S.applyAxisAngle(new Vector3(0, 0, 1), 6e-3);
-      r.position.copy(L.clone().add(S));
+      const from = r.position.clone().sub(o.target).applyAxisAngle(new Vector3(0, 0, 1), 6e-3);
+      r.position.copy(o.target.clone().add(from));
+      needsFrame = true;
     }
     o.update();
+    if (!needsFrame) return;
+    needsFrame = false;
     i.render(s, r);
   })();
   return {

@@ -218,6 +218,7 @@ function cutList(n) {
             qty: 0,
             ids: [],
             infill: true,
+            shape: a.cuts.every((c) => c >= 89.95) ? 'prosty' : undefined,
             special: l,
             bend: l ? 'Tralka · ' + l : 'Tralka',
           };
