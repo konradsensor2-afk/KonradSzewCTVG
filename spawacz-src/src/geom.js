@@ -1,3 +1,4 @@
+import { memberEnds } from './cuts.js';
 import { byId, kgPerM, perimeter } from './profiles.js';
 import { ornamentPaths, pathOutline, pathLength, ornamentLabel } from './ornaments.js';
 import { bendWidth, curveOutline, curvePoints, curveLength, curveLabel } from './curves.js';
@@ -137,51 +138,34 @@ function dimGeom(n) {
     L: t,
   };
 }
-function endCut(n, t, e) {
-  if ((t === 'a' ? n.jointA : n.jointB) === 'czolowe') return 90;
-  let i = n[t],
-    s = t === 'a' ? n.b : n.a;
-  for (let r of e)
-    if (r !== n) {
-      for (let o of ['a', 'b'])
-        if (dist(r[o], i) < 1) {
-          let a = o === 'a' ? r.b : r.a,
-            l = {
-              x: s.x - i.x,
-              y: s.y - i.y,
-            },
-            c = {
-              x: a.x - i.x,
-              y: a.y - i.y,
-            },
-            h = Math.abs(
-              (Math.acos(Math.max(-1, Math.min(1, (l.x * c.x + l.y * c.y) / (Math.hypot(l.x, l.y) * Math.hypot(c.x, c.y))))) * 180) / Math.PI,
-            );
-          return h > 179 || (o === 'a' ? r.jointA : r.jointB) === 'czolowe' ? 90 : Math.round((h / 2) * 10) / 10;
-        }
-    }
-  return 90;
+function cutNote(info) {
+  const notes = [];
+  if (info.a.kind === 'naroże' || info.b.kind === 'naroże') notes.push('koniec w naroże – dwa cięcia');
+  if (info.a.coped || info.b.coped) notes.push('dopasować do rury');
+  return notes.join('; ');
+}
+/** Układ cięć: prosty, jednostronny skos, trapez (skosy zbieżne) albo równoległobok (skosy zgodne). */
+function cutShape(info) {
+  const { a, b } = info;
+  if (!a.side && !b.side) return a.angle === 90 && b.angle === 90 ? 'prosty' : 'szpic';
+  if (!a.side || !b.side) return 'skos';
+  return a.side === b.side ? 'trapez' : 'rownoleglobok';
 }
 function cutList(n) {
-  let t = n.entities.filter((r) => r.type === 'line' && r.profile && byId(r.profile)),
-    e = new Map();
-  for (let r of t) {
-    let o = byId(r.profile),
-      a = dist(r.a, r.b),
-      l = endCut(r, 'a', t),
-      c = endCut(r, 'b', t),
-      h = [l, c].sort((f, m) => f - m),
-      u = `${o.id}|${a.toFixed(1)}|${h.join('/')}`,
-      d = e.get(u) || {
-        profile: o,
-        length: a,
-        cuts: h,
-        qty: 0,
-        ids: [],
-      };
-    d.qty++;
-    d.ids.push(r.id);
-    e.set(u, d);
+  let e = new Map();
+  const ends = memberEnds(n.entities);
+  for (const line of n.entities) {
+    const info = line.type === 'line' && ends.get(line.id);
+    if (!info) continue;
+    const profile = byId(line.profile);
+    const cuts = [info.a.angle, info.b.angle].sort((p, q) => p - q);
+    const shape = cutShape(info);
+    const note = cutNote(info);
+    const key = [profile.id, info.cut.toFixed(1), info.net.toFixed(1), cuts.join('/'), shape, note].join('|');
+    const row = e.get(key) || { profile, length: info.cut, axis: info.axis, net: info.net, cuts, shape, note, qty: 0, ids: [] };
+    row.qty++;
+    row.ids.push(line.id);
+    e.set(key, row);
   }
   for (let r of n.entities.filter((o) => o.type === 'curve' && byId(o.profile))) {
     let o = byId(r.profile),
@@ -246,53 +230,9 @@ function cutList(n) {
     s = 1;
   for (let r of i) {
     r.pos = s++;
-    r.kg = (kgPerM(r.profile) * r.length) / 1e3;
+    r.kg = (kgPerM(r.profile) * (r.net ?? r.length)) / 1e3;
   }
   return i;
-}
-function stockPlan(n, t = 6e3, e = 3) {
-  let i = new Map();
-  for (let r of n) {
-    let o = i.get(r.profile.id) || {
-      profile: r.profile,
-      pieces: [],
-    };
-    for (let a = 0; a < r.qty; a++) o.pieces.push(r.length);
-    i.set(r.profile.id, o);
-  }
-  let s = [];
-  for (let { profile: r, pieces: o } of i.values()) {
-    o.sort((c, h) => h - c);
-    let a = [];
-    for (let c of o) {
-      if (c > t) {
-        a.push({
-          used: c,
-          cuts: [c],
-          over: true,
-        });
-        continue;
-      }
-      let h = a.find((u) => !u.over && t - u.used >= c + (u.cuts.length ? e : 0));
-      if (h) {
-        h.used += c + e;
-        h.cuts.push(c);
-      } else
-        a.push({
-          used: c,
-          cuts: [c],
-        });
-    }
-    let l = o.reduce((c, h) => c + h, 0);
-    s.push({
-      profile: r,
-      bars: a.length,
-      total: l,
-      waste: Math.max(0, a.length * t - l),
-      detail: a,
-    });
-  }
-  return s;
 }
 function weldSummary(n) {
   let t = n.entities.filter((s) => s.type === 'weld'),
@@ -404,7 +344,7 @@ function totals(n) {
   let t = cutList(n),
     e = t.reduce((r, o) => r + o.kg * o.qty, 0),
     i = 0;
-  for (let r of t) i += (perimeter(r.profile) * r.length * r.qty) / 1e6;
+  for (let r of t) i += (perimeter(r.profile) * (r.net ?? r.length) * r.qty) / 1e6;
   let s = sheetList(n);
   for (let r of s) {
     e += r.kgNet;
@@ -417,169 +357,6 @@ function totals(n) {
     sheets: s,
   };
 }
-function toDXF(n) {
-  let t = ['0', 'SECTION', '2', 'ENTITIES'],
-    e = (s, r, o = '0') =>
-      t.push('0', 'LINE', '8', o, '10', s.x.toFixed(3), '20', s.y.toFixed(3), '30', '0', '11', r.x.toFixed(3), '21', r.y.toFixed(3), '31', '0'),
-    i = (s, r, o, a = 'OPISY', l = 0) =>
-      t.push(
-        '0',
-        'TEXT',
-        '8',
-        a,
-        '10',
-        s.x.toFixed(3),
-        '20',
-        s.y.toFixed(3),
-        '30',
-        '0',
-        '40',
-        String(r),
-        '1',
-        o.replace(
-          /[^\x20-\x7e]/g,
-          (c) =>
-            ({
-              ą: 'a',
-              ć: 'c',
-              ę: 'e',
-              ł: 'l',
-              ń: 'n',
-              ó: 'o',
-              ś: 's',
-              ź: 'z',
-              ż: 'z',
-              Ø: '%%c',
-              '°': '%%d',
-            })[c.toLowerCase()] || '?',
-        ),
-        '50',
-        l.toFixed(2),
-      );
-  for (let s of n.entities)
-    if (s.type === 'line') {
-      if (s.profile && byId(s.profile)) {
-        let r = drawWidth(s) / 2,
-          o = dist(s.a, s.b) || 1,
-          a = (-(s.b.y - s.a.y) / o) * r,
-          l = ((s.b.x - s.a.x) / o) * r;
-        e(
-          {
-            x: s.a.x + a,
-            y: s.a.y + l,
-          },
-          {
-            x: s.b.x + a,
-            y: s.b.y + l,
-          },
-          'PROFILE',
-        );
-        e(
-          {
-            x: s.a.x - a,
-            y: s.a.y - l,
-          },
-          {
-            x: s.b.x - a,
-            y: s.b.y - l,
-          },
-          'PROFILE',
-        );
-        e(
-          {
-            x: s.a.x + a,
-            y: s.a.y + l,
-          },
-          {
-            x: s.a.x - a,
-            y: s.a.y - l,
-          },
-          'PROFILE',
-        );
-        e(
-          {
-            x: s.b.x + a,
-            y: s.b.y + l,
-          },
-          {
-            x: s.b.x - a,
-            y: s.b.y - l,
-          },
-          'PROFILE',
-        );
-        e(s.a, s.b, 'OSIE');
-      } else e(s.a, s.b);
-    } else if (s.type === 'ornament') {
-      let r = byId(s.profile);
-      for (let o of ornamentPaths(s)) {
-        for (let a = 1; a < o.length; a++) e(o[a - 1], o[a], 'OSIE_KOWALSTWO');
-        if (r) {
-          let { left: a, right: l, closed: c } = pathOutline(o, bendWidth(r) / 2);
-          for (let h of [a, l]) for (let u = 1; u < h.length; u++) e(h[u - 1], h[u], 'KOWALSTWO');
-          c || (e(a[0], l[0], 'KOWALSTWO'), e(a.at(-1), l.at(-1), 'KOWALSTWO'));
-        }
-      }
-    } else if (s.type === 'curve') {
-      let r = curvePoints(s),
-        o = byId(s.profile);
-      for (let a = 1; a < r.length; a++) e(r[a - 1], r[a], 'OSIE_GIETE');
-      if (o) {
-        let a = curveOutline(s, bendWidth(o) / 2, r);
-        for (let l = 0; l < a.length; l++) e(a[l], a[(l + 1) % a.length], 'PROFILE_GIETE');
-      }
-    } else if (s.type === 'rect') {
-      let r = rectPts(s);
-      for (let o = 0; o < 4; o++) e(r[o], r[(o + 1) % 4], s.plate ? 'BLACHY' : '0');
-    } else if (s.type === 'circle')
-      t.push('0', 'CIRCLE', '8', s.hole ? 'OTWORY' : '0', '10', s.c.x.toFixed(3), '20', s.c.y.toFixed(3), '30', '0', '40', s.r.toFixed(3));
-    else if (s.type === 'dim') {
-      let r = dimGeom(s);
-      e(s.a, r.p1, 'WYMIARY');
-      e(s.b, r.p2, 'WYMIARY');
-      e(r.p1, r.p2, 'WYMIARY');
-      i(mid(r.p1, r.p2), 2.5 * (n.textScale || 10), String(Math.round(r.L)), 'WYMIARY', angDeg(r.p1, r.p2));
-    } else if (s.type === 'text') i(s.p, s.h || 30, s.text);
-    else if (s.type === 'infill' && s.kind === 'tralki') {
-      let r = balusterGeometry(n.entities, s);
-      if (r.ok)
-        for (let o of r.bars) {
-          let a = o.outline;
-          for (let l = 0; l < a.length; l++) e(a[l], a[(l + 1) % a.length], 'TRALKI');
-          e(o.a, o.b, 'OSIE_TRALEK');
-        }
-    } else if (s.type === 'infill' && s.kind === 'blacha') {
-      let r = sheetGeometry(n.entities, s);
-      if (r.ok) {
-        let o = r.outline;
-        for (let a = 0; a < o.length; a++) e(o[a], o[(a + 1) % o.length], 'BLACHY_WYPELNIENIE');
-      }
-    } else if (s.type === 'angdim') {
-      e(s.v, s.p1, 'KATY');
-      e(s.v, s.p2, 'KATY');
-    } else if (s.type === 'weld') {
-      e(s.p, s.q, 'SPOINY');
-      e(
-        s.q,
-        {
-          x: s.q.x + 120,
-          y: s.q.y,
-        },
-        'SPOINY',
-      );
-      i(
-        {
-          x: s.q.x + 10,
-          y: s.q.y + 8,
-        },
-        25,
-        weldLabel(s),
-        'SPOINY',
-      );
-    }
-  t.push('0', 'ENDSEC', '0', 'EOF');
-  return t.join(`\r
-`);
-}
 var WELD_KINDS = {
     pachwinowa: 'pachwinowa (trójkąt)',
     I: 'czołowa I',
@@ -589,4 +366,4 @@ var WELD_KINDS = {
     K: 'czołowa K',
   },
   weldLabel = (n) => (n.kind === 'pachwinowa' ? 'a' + (n.a || 4) : n.kind + (n.a ? ' ' + n.a : '')) + (n.around ? ' ○' : '') + (n.site ? ' ⚑' : '');
-export { WELD_KINDS, bbox, dist, mid, angDeg, rectPts, dimGeom, segInter, distToSeg, totals, weldSummary, stockPlan, toDXF, cutList };
+export { WELD_KINDS, bbox, dist, mid, angDeg, rectPts, dimGeom, segInter, distToSeg, totals, weldSummary, cutList, weldLabel };

@@ -16,6 +16,9 @@ import {
 } from './frames.js';
 import { createRevision, serializeDoc, validateDoc, readAutosave } from './document.js';
 import { createView3D } from './view3d.js';
+import { stockPlan, STOCK_DEFAULTS } from './stock.js';
+import { toDXF } from './dxf.js';
+import { memberEndsCached, memberOutline, crossings, JOINTS } from './cuts.js';
 import {
   bbox,
   dist,
@@ -28,8 +31,8 @@ import {
   WELD_KINDS,
   totals,
   weldSummary,
-  stockPlan,
-  toDXF,
+  
+  
   cutList,
 } from './geom.js';
 import { byId, kgPerM, PROFILES, CATEGORIES } from './profiles.js';

@@ -27,6 +27,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { curvePoint, curveCycles } from './curves.js';
 import { isClosedPath, ornamentPaths } from './ornaments.js';
+import { extensionAt, memberEndsCached } from './cuts.js';
 import { byId } from './profiles.js';
 import { balusterGeometry, sheetGeometry } from './frames.js';
 
@@ -130,7 +131,7 @@ function profileShape(n) {
   }
   return t;
 }
-function beamMesh(n, t, e, i, s) {
+function beamMesh(n, t, e, i, s, ends) {
   let r = new Vector3(n.x, 0, n.y),
     o = new Vector3(t.x, 0, t.y),
     a = r.distanceTo(o);
@@ -151,7 +152,19 @@ function beamMesh(n, t, e, i, s) {
   x && u.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), x));
   c.quaternion.copy(u);
   c.position.copy(r);
+  if (ends) cutBeamEnds(l, u, new Vector3(-h.z, 0, h.x), a, ends);
   return c;
+}
+/** Przesuwa wierzchołki obu końców bryły na płaszczyzny cięcia – ucios widać także w 3D. */
+function cutBeamEnds(geometry, quaternion, normal, length, ends) {
+  const pos = geometry.attributes.position;
+  const v = new Vector3();
+  for (let i = 0; i < pos.count; i++) {
+    const z = pos.getZ(i);
+    const t = v.set(pos.getX(i), pos.getY(i), 0).applyQuaternion(quaternion).dot(normal);
+    pos.setZ(i, z < length / 2 ? -extensionAt(ends.a.planes, t) : length + extensionAt(ends.b.planes, t));
+  }
+  pos.needsUpdate = true;
 }
 function curveGeometry(n, t) {
   class e extends Curve {
@@ -308,13 +321,14 @@ function createView3D(n, t, e) {
         R.geometry?.dispose?.();
       });
     });
+    const cuts = memberEndsCached(C.entities);
     let S = e() === 'dark';
     s.background = new Color(S ? 723724 : 16777215);
     for (let _ of C.entities)
       if (_.type === 'line' && _.profile) {
         let R = byId(_.profile);
         if (!R) continue;
-        let V = beamMesh(_.a, _.b, R, _.secRot, h.has(_.id) ? L.sel : L.body);
+        let V = beamMesh(_.a, _.b, R, _.secRot, h.has(_.id) ? L.sel : L.body, cuts.get(_.id));
         if (!V) continue;
         V.userData.id = _.id;
         m(V, L);
