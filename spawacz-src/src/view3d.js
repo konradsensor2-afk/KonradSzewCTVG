@@ -1,123 +1,534 @@
-import * as THREE from 'three';
+import {
+  Shape,
+  Path,
+  Vector3,
+  ExtrudeGeometry,
+  Mesh,
+  Quaternion,
+  Curve,
+  WebGLRenderer,
+  Scene,
+  PerspectiveCamera,
+  MOUSE,
+  HemisphereLight,
+  DirectionalLight,
+  Group,
+  GridHelper,
+  MeshStandardMaterial,
+  LineBasicMaterial,
+  LineSegments,
+  EdgesGeometry,
+  Color,
+  TorusGeometry,
+  Box3,
+  Raycaster,
+  Vector2,
+} from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { curvePoint, curveCycles } from './curves.js';
+import { isClosedPath, ornamentPaths } from './ornaments.js';
 import { byId } from './profiles.js';
+import { balusterGeometry, sheetGeometry } from './frames.js';
 
-// Przekrój profilu jako THREE.Shape (oś belki = Z lokalne, środek przekroju w (0,0))
-function section(p) {
-  const s = new THREE.Shape();
-  const rect = (sh, w, h) => { sh.moveTo(-w / 2, -h / 2); sh.lineTo(w / 2, -h / 2); sh.lineTo(w / 2, h / 2); sh.lineTo(-w / 2, h / 2); sh.closePath(); };
-  switch (p.kind) {
-    case 'rura': { s.absarc(0, 0, p.d / 2, 0, Math.PI * 2, false); const h = new THREE.Path(); h.absarc(0, 0, p.d / 2 - p.t, 0, Math.PI * 2, true); s.holes.push(h); break; }
-    case 'pret': s.absarc(0, 0, p.d / 2, 0, Math.PI * 2, false); break;
-    case 'zamkniety': { rect(s, p.b, p.h); const h = new THREE.Path(); h.moveTo(-p.b / 2 + p.t, -p.h / 2 + p.t); h.lineTo(-p.b / 2 + p.t, p.h / 2 - p.t); h.lineTo(p.b / 2 - p.t, p.h / 2 - p.t); h.lineTo(p.b / 2 - p.t, -p.h / 2 + p.t); h.closePath(); s.holes.push(h); break; }
-    case 'plaskownik': rect(s, p.t, p.b); break;
-    case 'katownik': { const a = p.b, c = p.h, t = p.t; s.moveTo(-a / 2, -c / 2); s.lineTo(a / 2, -c / 2); s.lineTo(a / 2, -c / 2 + t); s.lineTo(-a / 2 + t, -c / 2 + t); s.lineTo(-a / 2 + t, c / 2); s.lineTo(-a / 2, c / 2); s.closePath(); break; }
-    case 'pretkw': rect(s, p.b, p.h); break;
-    case 'teownik': { const { b, h, t } = p; s.moveTo(-b / 2, h / 2); s.lineTo(b / 2, h / 2); s.lineTo(b / 2, h / 2 - t); s.lineTo(t / 2, h / 2 - t); s.lineTo(t / 2, -h / 2); s.lineTo(-t / 2, -h / 2); s.lineTo(-t / 2, h / 2 - t); s.lineTo(-b / 2, h / 2 - t); s.closePath(); break; }
-    case 'zetownik': { const { b, h, t } = p; s.moveTo(-t / 2, -h / 2); s.lineTo(b - t / 2, -h / 2); s.lineTo(b - t / 2, -h / 2 + t); s.lineTo(t / 2, -h / 2 + t); s.lineTo(t / 2, h / 2); s.lineTo(-b + t / 2, h / 2); s.lineTo(-b + t / 2, h / 2 - t); s.lineTo(-t / 2, h / 2 - t); s.closePath(); break; }
-    case 'ipe': case 'ceownik': { const { h, b, tw, tf } = p; const c = p.kind === 'ceownik';
-      const x0 = c ? -b / 2 : -b / 2, wl = c ? -b / 2 : -tw / 2, wr = c ? -b / 2 + tw : tw / 2;
-      s.moveTo(x0, -h / 2); s.lineTo(b / 2, -h / 2); s.lineTo(b / 2, -h / 2 + tf); s.lineTo(wr, -h / 2 + tf); s.lineTo(wr, h / 2 - tf); s.lineTo(b / 2, h / 2 - tf); s.lineTo(b / 2, h / 2); s.lineTo(x0, h / 2);
-      if (!c) { s.lineTo(x0, h / 2 - tf); s.lineTo(wl, h / 2 - tf); s.lineTo(wl, -h / 2 + tf); s.lineTo(x0, -h / 2 + tf); }
-      s.closePath(); break; }
-    default: rect(s, 20, 20);
+function profileShape(n) {
+  let t = new Shape(),
+    e = (i, s, r) => {
+      i.moveTo(-s / 2, -r / 2);
+      i.lineTo(s / 2, -r / 2);
+      i.lineTo(s / 2, r / 2);
+      i.lineTo(-s / 2, r / 2);
+      i.closePath();
+    };
+  switch (n.kind) {
+    case 'rura': {
+      t.absarc(0, 0, n.d / 2, 0, Math.PI * 2, false);
+      let i = new Path();
+      i.absarc(0, 0, n.d / 2 - n.t, 0, Math.PI * 2, true);
+      t.holes.push(i);
+      break;
+    }
+    case 'pret':
+      t.absarc(0, 0, n.d / 2, 0, Math.PI * 2, false);
+      break;
+    case 'zamkniety': {
+      e(t, n.b, n.h);
+      let i = new Path();
+      i.moveTo(-n.b / 2 + n.t, -n.h / 2 + n.t);
+      i.lineTo(-n.b / 2 + n.t, n.h / 2 - n.t);
+      i.lineTo(n.b / 2 - n.t, n.h / 2 - n.t);
+      i.lineTo(n.b / 2 - n.t, -n.h / 2 + n.t);
+      i.closePath();
+      t.holes.push(i);
+      break;
+    }
+    case 'plaskownik':
+      e(t, n.t, n.b);
+      break;
+    case 'katownik': {
+      let i = n.b,
+        s = n.h,
+        r = n.t;
+      t.moveTo(-i / 2, -s / 2);
+      t.lineTo(i / 2, -s / 2);
+      t.lineTo(i / 2, -s / 2 + r);
+      t.lineTo(-i / 2 + r, -s / 2 + r);
+      t.lineTo(-i / 2 + r, s / 2);
+      t.lineTo(-i / 2, s / 2);
+      t.closePath();
+      break;
+    }
+    case 'pretkw':
+      e(t, n.b, n.h);
+      break;
+    case 'teownik': {
+      let { b: i, h: s, t: r } = n;
+      t.moveTo(-i / 2, s / 2);
+      t.lineTo(i / 2, s / 2);
+      t.lineTo(i / 2, s / 2 - r);
+      t.lineTo(r / 2, s / 2 - r);
+      t.lineTo(r / 2, -s / 2);
+      t.lineTo(-r / 2, -s / 2);
+      t.lineTo(-r / 2, s / 2 - r);
+      t.lineTo(-i / 2, s / 2 - r);
+      t.closePath();
+      break;
+    }
+    case 'zetownik': {
+      let { b: i, h: s, t: r } = n;
+      t.moveTo(-r / 2, -s / 2);
+      t.lineTo(i - r / 2, -s / 2);
+      t.lineTo(i - r / 2, -s / 2 + r);
+      t.lineTo(r / 2, -s / 2 + r);
+      t.lineTo(r / 2, s / 2);
+      t.lineTo(-i + r / 2, s / 2);
+      t.lineTo(-i + r / 2, s / 2 - r);
+      t.lineTo(-r / 2, s / 2 - r);
+      t.closePath();
+      break;
+    }
+    case 'ipe':
+    case 'ceownik': {
+      let { h: i, b: s, tw: r, tf: o } = n,
+        a = n.kind === 'ceownik',
+        l = -s / 2,
+        c = a ? -s / 2 : -r / 2,
+        h = a ? -s / 2 + r : r / 2;
+      t.moveTo(l, -i / 2);
+      t.lineTo(s / 2, -i / 2);
+      t.lineTo(s / 2, -i / 2 + o);
+      t.lineTo(h, -i / 2 + o);
+      t.lineTo(h, i / 2 - o);
+      t.lineTo(s / 2, i / 2 - o);
+      t.lineTo(s / 2, i / 2);
+      t.lineTo(l, i / 2);
+      a || (t.lineTo(l, i / 2 - o), t.lineTo(c, i / 2 - o), t.lineTo(c, -i / 2 + o), t.lineTo(l, -i / 2 + o));
+      t.closePath();
+      break;
+    }
+    default:
+      e(t, 20, 20);
   }
-  return s;
+  return t;
 }
-
-export function createView3D(host, getDoc, getTheme) {
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-  host.appendChild(renderer.domElement);
-  const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(40, 1, 1, 200000);
-  camera.up.set(0, 0, 1);
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true; controls.dampingFactor = 0.12;
-  controls.mouseButtons = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.PAN, RIGHT: THREE.MOUSE.PAN };
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 1.6));
-  const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(1, -2, 3); scene.add(sun);
-  const group = new THREE.Group(); scene.add(group);
-  let grid = new THREE.GridHelper(10000, 100); grid.rotation.x = Math.PI / 2; scene.add(grid);
-  let selectedIds = new Set(), fitted = false, autoRotate = false;
-
-  function materials() {
-    const dark = getTheme() === 'dark';
+function beamMesh(n, t, e, i, s) {
+  let r = new Vector3(n.x, 0, n.y),
+    o = new Vector3(t.x, 0, t.y),
+    a = r.distanceTo(o);
+  if (a < 0.5) return null;
+  let l = new ExtrudeGeometry(profileShape(e), {
+      depth: a,
+      bevelEnabled: false,
+      curveSegments: 24,
+    }),
+    c = new Mesh(l, s),
+    h = o.clone().sub(r).normalize(),
+    u = new Quaternion().setFromUnitVectors(new Vector3(0, 0, 1), h),
+    d = new Vector3(0, 1, 0).applyQuaternion(u),
+    f = new Vector3(-h.z, 0, h.x),
+    m = Math.atan2(d.clone().cross(f).dot(h), d.dot(f));
+  u.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), m));
+  let x = (e.kind === 'plaskownik' ? Math.PI / 2 : 0) + (i === 90 ? Math.PI / 2 : 0);
+  x && u.multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), x));
+  c.quaternion.copy(u);
+  c.position.copy(r);
+  return c;
+}
+function curveGeometry(n, t) {
+  class e extends Curve {
+    getPoint(s, r = new Vector3()) {
+      let o = curvePoint(n, s);
+      return r.set(o.x, 0, o.y);
+    }
+    getPointAt(s, r) {
+      return this.getPoint(s, r);
+    }
+    getTangent(s, r = new Vector3()) {
+      let o = this.getPoint(Math.max(0, s - 1e-5)),
+        a = this.getPoint(Math.min(1, s + 1e-5));
+      return r.copy(a).sub(o).normalize();
+    }
+    getTangentAt(s, r) {
+      return this.getTangent(s, r);
+    }
+    computeFrenetFrames(s) {
+      let r = [],
+        o = [],
+        a = [];
+      for (let l = 0; l <= s; l++) {
+        let c = this.getTangent(l / s),
+          h = new Vector3(0, 1, 0);
+        r.push(c);
+        o.push(h);
+        a.push(c.clone().cross(h).normalize());
+      }
+      return {
+        tangents: r,
+        normals: o,
+        binormals: a,
+      };
+    }
+  }
+  return new ExtrudeGeometry(profileShape(t), {
+    extrudePath: new e(),
+    steps: Math.max(96, curveCycles(n) * 48),
+    bevelEnabled: false,
+    curveSegments: 18,
+  });
+}
+function pathGeometry(n, t) {
+  let e = isClosedPath(n),
+    i = n.length - 1;
+  class s extends Curve {
+    getPoint(o, a = new Vector3()) {
+      let l = Math.max(0, Math.min(i, o * i)),
+        c = Math.min(i - 1, Math.floor(l)),
+        h = l - c,
+        u = n[c],
+        d = n[c + 1];
+      return a.set(u.x + (d.x - u.x) * h, 0, u.y + (d.y - u.y) * h);
+    }
+    getPointAt(o, a) {
+      return this.getPoint(o, a);
+    }
+    computeFrenetFrames(o) {
+      let a = [],
+        l = [],
+        c = [];
+      for (let h = 0; h <= o; h++) {
+        let u = n[h === 0 && e ? i - 1 : Math.max(0, h - 1)],
+          d = n[h === i && e ? 1 : Math.min(i, h + 1)],
+          f = new Vector3(d.x - u.x, 0, d.y - u.y).normalize(),
+          m = new Vector3(0, 1, 0);
+        a.push(f);
+        l.push(m);
+        c.push(f.clone().cross(m).normalize());
+      }
+      return {
+        tangents: a,
+        normals: l,
+        binormals: c,
+      };
+    }
+  }
+  return new ExtrudeGeometry(profileShape(t), {
+    extrudePath: new s(),
+    steps: i,
+    bevelEnabled: false,
+    curveSegments: 12,
+  });
+}
+function createView3D(n, t, e) {
+  let i = new WebGLRenderer({
+    antialias: true,
+    preserveDrawingBuffer: true,
+  });
+  i.setPixelRatio(Math.min(devicePixelRatio, 2));
+  n.appendChild(i.domElement);
+  let s = new Scene(),
+    r = new PerspectiveCamera(40, 1, 1, 2e5);
+  r.up.set(0, 0, 1);
+  let o = new OrbitControls(r, i.domElement);
+  o.enableDamping = true;
+  o.dampingFactor = 0.12;
+  o.mouseButtons = {
+    LEFT: MOUSE.ROTATE,
+    MIDDLE: MOUSE.PAN,
+    RIGHT: MOUSE.PAN,
+  };
+  s.add(new HemisphereLight(16777215, 6710886, 1.6));
+  let a = new DirectionalLight(16777215, 1.6);
+  a.position.set(1, -2, 3);
+  s.add(a);
+  let l = new Group();
+  s.add(l);
+  let c = new GridHelper(1e4, 100);
+  c.rotation.x = Math.PI / 2;
+  s.add(c);
+  let h = new Set(),
+    u = false,
+    d = false;
+  function f() {
+    let C = e() === 'dark';
     return {
-      body: new THREE.MeshStandardMaterial({ color: dark ? 0x9aa3ad : 0xd9dde2, metalness: 0.55, roughness: 0.42 }),
-      sel: new THREE.MeshStandardMaterial({ color: 0xf97316, metalness: 0.3, roughness: 0.5 }),
-      plate: new THREE.MeshStandardMaterial({ color: dark ? 0x7d8690 : 0xc4c9cf, metalness: 0.5, roughness: 0.5 }),
-      weld: new THREE.MeshStandardMaterial({ color: dark ? 0xfbbf24 : 0x374151, metalness: 0.4, roughness: 0.6 }),
-      edge: new THREE.LineBasicMaterial({ color: dark ? 0xe5e7eb : 0x111111 })
+      body: new MeshStandardMaterial({
+        color: C ? 10134445 : 14278114,
+        metalness: 0.55,
+        roughness: 0.42,
+      }),
+      sel: new MeshStandardMaterial({
+        color: 16347926,
+        metalness: 0.3,
+        roughness: 0.5,
+      }),
+      plate: new MeshStandardMaterial({
+        color: C ? 8226448 : 12896719,
+        metalness: 0.5,
+        roughness: 0.5,
+      }),
+      weld: new MeshStandardMaterial({
+        color: C ? 16498468 : 3621201,
+        metalness: 0.4,
+        roughness: 0.6,
+      }),
+      edge: new LineBasicMaterial({
+        color: C ? 15067115 : 1118481,
+      }),
     };
   }
-  function addEdges(mesh, m) { const e = new THREE.LineSegments(new THREE.EdgesGeometry(mesh.geometry, 25), m.edge); mesh.add(e); }
-
-  function rebuild() {
-    const doc = getDoc(), m = materials();
-    group.children.slice().forEach(c => { group.remove(c); c.traverse(o => { o.geometry?.dispose?.(); }); });
-    const dark = getTheme() === 'dark';
-    scene.background = new THREE.Color(dark ? 0x0b0b0c : 0xffffff);
-        for (const e of doc.entities) {
-      if (e.type === 'line' && e.profile) {
-        const p = byId(e.profile); if (!p) continue;
-        const a = new THREE.Vector3(e.a.x, 0, e.a.y), b = new THREE.Vector3(e.b.x, 0, e.b.y);
-        const len = a.distanceTo(b); if (len < 0.5) continue;
-        const geo = new THREE.ExtrudeGeometry(section(p), { depth: len, bevelEnabled: false, curveSegments: 24 });
-        const mesh = new THREE.Mesh(geo, selectedIds.has(e.id) ? m.sel : m.body);
-        const dir = b.clone().sub(a).normalize();
-        const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
-        // obróć przekrój tak, żeby wysokość profilu leżała w płaszczyźnie rysunku
-        const side = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
-        const want = new THREE.Vector3(-dir.z, 0, dir.x);
-        const ang = Math.atan2(side.clone().cross(want).dot(dir), side.dot(want));
-        q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), ang));
-        mesh.quaternion.copy(q); mesh.position.copy(a);
-        mesh.userData.id = e.id; addEdges(mesh, m); group.add(mesh);
-      } else if (e.type === 'rect' && e.plate) {
-        const w = Math.abs(e.b.x - e.a.x), h = Math.abs(e.b.y - e.a.y); if (w < 0.5 || h < 0.5) continue;
-        const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.lineTo(w, 0); sh.lineTo(w, h); sh.lineTo(0, h); sh.closePath();
-        for (const c of doc.entities) if (c.type === 'circle' && c.hole && c.c.x > Math.min(e.a.x, e.b.x) && c.c.x < Math.max(e.a.x, e.b.x) && c.c.y > Math.min(e.a.y, e.b.y) && c.c.y < Math.max(e.a.y, e.b.y)) {
-          const hp = new THREE.Path(); hp.absarc(c.c.x - Math.min(e.a.x, e.b.x), c.c.y - Math.min(e.a.y, e.b.y), c.r, 0, Math.PI * 2, true); sh.holes.push(hp); }
-        const geo = new THREE.ExtrudeGeometry(sh, { depth: e.plate, bevelEnabled: false, curveSegments: 32 });
-        const mesh = new THREE.Mesh(geo, selectedIds.has(e.id) ? m.sel : m.plate);
-        mesh.rotation.x = Math.PI / 2; mesh.position.set(Math.min(e.a.x, e.b.x), -e.plate / 2, Math.min(e.a.y, e.b.y));
-        mesh.userData.id = e.id; addEdges(mesh, m); group.add(mesh);
-      } else if (e.type === 'weld') {
-        const r = Math.max(4, (e.a || 4) * 1.3);
-        const mesh = new THREE.Mesh(new THREE.TorusGeometry(r * 2.2, r * 0.55, 10, 28), m.weld);
-        mesh.rotation.x = Math.PI / 2; mesh.position.set(e.p.x, 0, e.p.y); mesh.userData.id = e.id; group.add(mesh);
+  function m(C, L) {
+    let S = new LineSegments(new EdgesGeometry(C.geometry, 25), L.edge);
+    C.add(S);
+  }
+  function x() {
+    let C = t(),
+      L = f();
+    l.children.slice().forEach((_) => {
+      l.remove(_);
+      _.traverse((R) => {
+        R.geometry?.dispose?.();
+      });
+    });
+    let S = e() === 'dark';
+    s.background = new Color(S ? 723724 : 16777215);
+    for (let _ of C.entities)
+      if (_.type === 'line' && _.profile) {
+        let R = byId(_.profile);
+        if (!R) continue;
+        let V = beamMesh(_.a, _.b, R, _.secRot, h.has(_.id) ? L.sel : L.body);
+        if (!V) continue;
+        V.userData.id = _.id;
+        m(V, L);
+        l.add(V);
+      } else if (_.type === 'infill' && _.kind === 'tralki') {
+        let R = balusterGeometry(C.entities, _);
+        if (!R.ok) continue;
+        for (let V of R.bars) {
+          let N = beamMesh(V.a, V.b, R.profile, _.secRot, h.has(_.id) ? L.sel : L.body);
+          if (N) {
+            N.userData.id = _.id;
+            m(N, L);
+            l.add(N);
+          }
+        }
+      } else if (_.type === 'infill' && _.kind === 'blacha') {
+        let R = sheetGeometry(C.entities, _);
+        if (!R.ok) continue;
+        let V = new Shape();
+        R.outline.forEach((F, U) => (U ? V.lineTo(F.x, F.y) : V.moveTo(F.x, F.y)));
+        V.closePath();
+        for (let F of R.holes) {
+          let U = new Path();
+          U.absarc(F.c.x, F.c.y, F.r, 0, Math.PI * 2, true);
+          V.holes.push(U);
+        }
+        let N = new ExtrudeGeometry(V, {
+            depth: R.t,
+            bevelEnabled: false,
+            curveSegments: 32,
+          }),
+          I = new Mesh(N, h.has(_.id) ? L.sel : L.plate);
+        I.rotation.x = Math.PI / 2;
+        I.position.set(0, R.z1, 0);
+        I.userData.id = _.id;
+        m(I, L);
+        l.add(I);
+      } else if (_.type === 'ornament' && _.profile) {
+        let R = byId(_.profile);
+        if (!R) continue;
+        for (let V of ornamentPaths(_)) {
+          if (V.length < 2) continue;
+          let N = pathGeometry(V, R),
+            I = new Mesh(N, h.has(_.id) ? L.sel : L.body);
+          I.userData.id = _.id;
+          m(I, L);
+          l.add(I);
+        }
+      } else if (_.type === 'curve' && _.profile) {
+        let R = byId(_.profile);
+        if (!R || Math.hypot(_.b.x - _.a.x, _.b.y - _.a.y) < 0.5) continue;
+        let V = curveGeometry(_, R),
+          N = new Mesh(V, h.has(_.id) ? L.sel : L.body);
+        N.userData.id = _.id;
+        m(N, L);
+        l.add(N);
+      } else if (_.type === 'rect' && _.plate) {
+        let R = Math.abs(_.b.x - _.a.x),
+          V = Math.abs(_.b.y - _.a.y);
+        if (R < 0.5 || V < 0.5) continue;
+        let N = new Shape();
+        N.moveTo(0, 0);
+        N.lineTo(R, 0);
+        N.lineTo(R, V);
+        N.lineTo(0, V);
+        N.closePath();
+        for (let U of C.entities)
+          if (
+            U.type === 'circle' &&
+            U.hole &&
+            U.c.x > Math.min(_.a.x, _.b.x) &&
+            U.c.x < Math.max(_.a.x, _.b.x) &&
+            U.c.y > Math.min(_.a.y, _.b.y) &&
+            U.c.y < Math.max(_.a.y, _.b.y)
+          ) {
+            let q = new Path();
+            q.absarc(U.c.x - Math.min(_.a.x, _.b.x), U.c.y - Math.min(_.a.y, _.b.y), U.r, 0, Math.PI * 2, true);
+            N.holes.push(q);
+          }
+        let I = new ExtrudeGeometry(N, {
+            depth: _.plate,
+            bevelEnabled: false,
+            curveSegments: 32,
+          }),
+          F = new Mesh(I, h.has(_.id) ? L.sel : L.plate);
+        F.rotation.x = Math.PI / 2;
+        F.position.set(Math.min(_.a.x, _.b.x), -_.plate / 2, Math.min(_.a.y, _.b.y));
+        F.userData.id = _.id;
+        m(F, L);
+        l.add(F);
+      } else if (_.type === 'weld') {
+        let R = Math.max(4, (_.a || 4) * 1.3),
+          V = new Mesh(new TorusGeometry(R * 2.2, R * 0.55, 10, 28), L.weld);
+        V.rotation.x = Math.PI / 2;
+        V.position.set(_.p.x, 0, _.p.y);
+        V.userData.id = _.id;
+        l.add(V);
+      }
+    {
+      let _ = new Box3().setFromObject(l);
+      if (!_.isEmpty()) {
+        let R = _.getSize(new Vector3()),
+          V = Math.max(1e3, Math.ceil((Math.max(R.x, R.y) * 1.6) / 1e3) * 1e3);
+        if (c.userData.span !== V) {
+          s.remove(c);
+          c.geometry.dispose();
+          c = new GridHelper(V, V / 100);
+          c.rotation.x = Math.PI / 2;
+          c.userData.span = V;
+          s.add(c);
+        }
+        let N = _.getCenter(new Vector3());
+        c.position.set(N.x, N.y, _.min.z - 1);
+        c.material.color = new Color(S ? 2763306 : 15066597);
+        c.material.transparent = true;
+        c.material.opacity = 0.7;
       }
     }
-    { const bx = new THREE.Box3().setFromObject(group); if (!bx.isEmpty()) { const sz = bx.getSize(new THREE.Vector3()); const span = Math.max(1000, Math.ceil(Math.max(sz.x, sz.y) * 1.6 / 1000) * 1000); if (grid.userData.span !== span) { scene.remove(grid); grid.geometry.dispose(); grid = new THREE.GridHelper(span, span / 100); grid.rotation.x = Math.PI / 2; grid.userData.span = span; scene.add(grid); } const c = bx.getCenter(new THREE.Vector3()); grid.position.set(c.x, c.y, bx.min.z - 1); grid.material.color = new THREE.Color(dark ? 0x2a2a2a : 0xe5e5e5); grid.material.transparent = true; grid.material.opacity = 0.7; } }
-    if (!fitted && group.children.length) { fit(); fitted = true; }
+    if (!u && l.children.length) {
+      A();
+      u = true;
+    }
   }
-  function bounds() { const box = new THREE.Box3().setFromObject(group); if (box.isEmpty()) box.set(new THREE.Vector3(-500, -500, -50), new THREE.Vector3(500, 500, 50)); return box; }
-  function view(name) {
-    const box = bounds(), c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()).length() || 1000;
-    const d = size / (2 * Math.tan(camera.fov * Math.PI / 360)) * (camera.aspect < 1 ? 1.25 / camera.aspect : 1.05);
-    const dirs = { przod: [0, -1, 0.0001], tyl: [0, 1, 0.0001], gora: [0.0001, -0.0001, 1], bok: [1, 0, 0.0001], lewy: [-1, 0, 0.0001], izo: [0.75, -1.3, 0.7], izo2: [-0.9, -1.2, 0.85] };
-    const v = new THREE.Vector3(...(dirs[name] || dirs.izo)).normalize().multiplyScalar(d);
-    camera.position.copy(c.clone().add(v)); controls.target.copy(c); camera.near = d / 500; camera.far = d * 50; camera.updateProjectionMatrix(); controls.update();
+  function y() {
+    let C = new Box3().setFromObject(l);
+    C.isEmpty() && C.set(new Vector3(-500, -500, -50), new Vector3(500, 500, 50));
+    return C;
   }
-  const fit = () => view('izo');
-  function resize() { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); renderer.domElement.style.width = w + 'px'; renderer.domElement.style.height = h + 'px'; camera.aspect = w / h; camera.updateProjectionMatrix(); }
-  new ResizeObserver(resize).observe(host); resize();
-  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
-  let downAt = null;
-  renderer.domElement.addEventListener('pointerdown', e => { downAt = [e.clientX, e.clientY]; });
-  renderer.domElement.addEventListener('pointerup', e => {
-    if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) return;
-    const r = renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
-    ray.setFromCamera(ptr, camera); const hit = ray.intersectObjects(group.children, false)[0];
-    host.dispatchEvent(new CustomEvent('pick3d', { detail: { id: hit?.object?.userData?.id || null, add: e.shiftKey } }));
+  function p(C) {
+    let L = y(),
+      S = L.getCenter(new Vector3()),
+      R = ((L.getSize(new Vector3()).length() || 1e3) / (2 * Math.tan((r.fov * Math.PI) / 360))) * (r.aspect < 1 ? 1.25 / r.aspect : 1.05),
+      V = {
+        przod: [0, -1, 1e-4],
+        tyl: [0, 1, 1e-4],
+        gora: [1e-4, -1e-4, 1],
+        bok: [1, 0, 1e-4],
+        lewy: [-1, 0, 1e-4],
+        izo: [0.75, -1.3, 0.7],
+        izo2: [-0.9, -1.2, 0.85],
+      },
+      N = new Vector3(...(V[C] || V.izo)).normalize().multiplyScalar(R);
+    r.position.copy(S.clone().add(N));
+    o.target.copy(S);
+    r.near = R / 500;
+    r.far = R * 50;
+    r.updateProjectionMatrix();
+    o.update();
+  }
+  let A = () => p('izo');
+  function E() {
+    let C = n.clientWidth,
+      L = n.clientHeight;
+    !C ||
+      !L ||
+      (i.setSize(C, L, false),
+      (i.domElement.style.width = C + 'px'),
+      (i.domElement.style.height = L + 'px'),
+      (r.aspect = C / L),
+      r.updateProjectionMatrix());
+  }
+  new ResizeObserver(E).observe(n);
+  E();
+  let M = new Raycaster(),
+    z = new Vector2(),
+    P_15 = null;
+  i.domElement.addEventListener('pointerdown', (C) => {
+    P_15 = [C.clientX, C.clientY];
   });
-  (function loop() { requestAnimationFrame(loop); if (autoRotate) { const t = controls.target; const v = camera.position.clone().sub(t); v.applyAxisAngle(new THREE.Vector3(0, 0, 1), 0.006); camera.position.copy(t.clone().add(v)); } controls.update(); renderer.render(scene, camera); })();
+  i.domElement.addEventListener('pointerup', (C) => {
+    if (!P_15 || Math.hypot(C.clientX - P_15[0], C.clientY - P_15[1]) > 4) return;
+    let L = i.domElement.getBoundingClientRect();
+    z.set(((C.clientX - L.left) / L.width) * 2 - 1, (-(C.clientY - L.top) / L.height) * 2 + 1);
+    M.setFromCamera(z, r);
+    let S = M.intersectObjects(l.children, false)[0];
+    n.dispatchEvent(
+      new CustomEvent('pick3d', {
+        detail: {
+          id: S?.object?.userData?.id || null,
+          add: C.shiftKey,
+        },
+      }),
+    );
+  });
+  (function C() {
+    requestAnimationFrame(C);
+    if (d) {
+      let L = o.target,
+        S = r.position.clone().sub(L);
+      S.applyAxisAngle(new Vector3(0, 0, 1), 6e-3);
+      r.position.copy(L.clone().add(S));
+    }
+    o.update();
+    i.render(s, r);
+  })();
   return {
-    rebuild, view, fit, resize,
-    select(ids) { selectedIds = new Set(ids); rebuild(); },
-    setAutoRotate(v) { autoRotate = v; },
-    snapshot() { renderer.render(scene, camera); return renderer.domElement.toDataURL('image/png'); },
-    refit() { fitted = false; }
+    rebuild: x,
+    view: p,
+    fit: A,
+    resize: E,
+    select(C) {
+      h = new Set(C);
+      x();
+    },
+    setAutoRotate(C) {
+      d = C;
+    },
+    snapshot() {
+      i.render(s, r);
+      return i.domElement.toDataURL('image/png');
+    },
+    refit() {
+      u = false;
+    },
   };
 }
+export { createView3D };
