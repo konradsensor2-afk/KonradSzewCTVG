@@ -12,3 +12,7 @@
 .upg-tab{width:100%;border-collapse:collapse;font-size:14px}.upg-tab th,.upg-tab td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--ui-line)}.upg-tab th{color:var(--ui-muted);font-weight:550;font-size:13px}.upg-nazwa{font-weight:700}
 #upgrader-section details{margin:0 0 22px}#upgrader-section summary{cursor:pointer;font-weight:650;padding:10px 0}#upgrader-section select{max-width:340px}
 @media(max-width:800px){.upg-dwie{grid-template-columns:minmax(0,1fr)}.upg-tab thead{display:none}.upg-tab tr{display:block;padding:10px 0;border-bottom:1px solid var(--ui-line)}.upg-tab td{display:flex;justify-content:space-between;gap:14px;padding:4px 0;border:0;text-align:right}.upg-tab td[data-l]:before{content:attr(data-l);color:var(--ui-muted);font-weight:450;text-align:left}}
+/* Kod z telefonu (Konto) */
+.mfa2{margin-top:22px;border-top:1px solid var(--ui-line);padding-top:6px}.mfa2-ok{color:var(--ui-accent);font-weight:650}.mfa2-uw{color:#f2b84b;font-weight:650}.mfa2-zle{color:#ff8f80}
+:root[data-admin-theme=light] .mfa2-uw{color:#8a5700}:root[data-admin-theme=light] .mfa2-zle{color:#a62a1c}
+#mfa2-qr{display:block;width:210px;height:210px;background:#fff;border-radius:12px;padding:8px;margin:10px 0}#mfa2-sekret{overflow-wrap:anywhere;user-select:all}#mfa2-kod{display:block;max-width:190px;font-size:20px;letter-spacing:.15em}
