@@ -1,0 +1,34 @@
+name: Test CCTVG Upgrader
+on:
+  push:
+    branches: ['claude/upgrader-test']
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Oryginalny instalator Spawacza jako 1.4.1
+        shell: pwsh
+        run: |
+          (Get-Content spawacz/index.html -Raw -Encoding UTF8).Replace('1.4.0','1.4.1') | Set-Content installer/spawacz/index.html -Encoding utf8 -NoNewline
+          Copy-Item spawacz/demo.html installer/spawacz/
+          Set-Location installer/spawacz
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /codepage:65001 /win32icon:CCTVG-Spawacz.ico /reference:System.Windows.Forms.dll "/out:CCTVG Spawacz CAD.exe" Launcher.cs
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"; if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          (Get-Content spawacz.iss -Raw -Encoding UTF8) -replace '#define AppVersion "[^"]+"','#define AppVersion "1.4.1"' | Set-Content t.iss -Encoding utf8BOM
+          & $iscc /Q t.iss; if ($LASTEXITCODE) { throw 'Inno' }
+          Set-Location ../..; Copy-Item installer/spawacz/Output/CCTVG-Spawacz-CAD-Setup.exe upgrader-test/inno-oryg.exe
+          & upgrader-test/dolacz.exe upgrader-test/klient-test.exe upgrader-test/inno-oryg.exe upgrader-test/inno-1.4.1.exe cctvg-spawacz 'Spawacz CAD' 1.4.1 inno; if ($LASTEXITCODE) { throw 'dolacz' }
+      - name: Test
+        run: python upgrader-test/test.py
+        env: { PYTHONIOENCODING: utf-8 }
+      - name: Wyniki
+        if: always()
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP 'w'; New-Item -ItemType Directory $d | Out-Null; Copy-Item *.png,wynik.txt,*-log.txt $d -ErrorAction SilentlyContinue; Set-Location $d; git init -q -b w; git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm 'Wyniki testu Upgradera'
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" w:claude/upgrader-test-wyniki
