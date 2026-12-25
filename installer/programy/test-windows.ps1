@@ -45,6 +45,35 @@ $hub = Join-Path $env:LOCALAPPDATA 'Programs\CCTVG Programy\CCTVG Programy.exe';
 $run = (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).'CCTVG Programy'; Sprawdz 'sprawdzanie przy starcie wlaczone' ($run -match '--sprawdz') $run
 $f = Join-Path $out 'raport-prawdziwy-sklep.txt'; $q = Start-Process $hub -ArgumentList '--raport',"`"$f`"" -Wait -PassThru; Sprawdz 'prawdziwy sklep: 8 programow' ($q.ExitCode -eq 0); Get-Content $f -Encoding UTF8 | ForEach-Object { Napisz "      $_" }
 $p = Start-Process $hub -PassThru; Start-Sleep 7; Zdjecie 'okno'; $p.Kill(); $p.WaitForExit()
+
+# aktualizacja samego programu: wersja testowa w miejscu zainstalowanej ma zostac podmieniona i otwarta ponownie
+$env:CCTVG_TEST_SITE = 'http://127.0.0.1:8765'
+Invoke-WebRequest "$env:CCTVG_TEST_SITE/ustaw?wersja=1.5.0" -UseBasicParsing | Out-Null
+$przed = (Get-FileHash $hub).Hash; Copy-Item $t $hub -Force
+Start-Process $hub -ArgumentList '--self'; Start-Sleep 14; Zdjecie 'po-aktualizacji-programu'
+Sprawdz 'program aktualizuje sam siebie' ((Get-FileHash $hub).Hash -eq $przed)
+$o = @(Get-Process 'CCTVG Programy' -ErrorAction SilentlyContinue); Sprawdz 'po aktualizacji otwiera sie ponownie' ($o.Count -eq 1); $o | Stop-Process -Force
+
+# powiadomienie przy starcie Windows (zainstalowany Spawacz 1.4.0, w sklepie 1.5.0; potem brak nowosci)
+$p = Start-Process $t -ArgumentList '--sprawdz' -PassThru; Start-Sleep 4; Zdjecie 'powiadomienie'; Sprawdz 'jest nowosc: powiadomienie czeka' (-not $p.HasExited); if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
+Invoke-WebRequest "$env:CCTVG_TEST_SITE/ustaw?wersja=1.4.0" -UseBasicParsing | Out-Null
+$p = Start-Process $t -ArgumentList '--sprawdz' -PassThru; Sprawdz 'brak nowosci: cicho sie zamyka' ($p.WaitForExit(20000))
+Remove-Item Env:CCTVG_TEST_SITE
+
+# instalatory z GitHub: Rekrutacja (oraz sam plik uruchamiajacy) i Modul dla Firmy
+$gh = 'https://github.com/konradsensor2-afk/KonradSzewCTVG/releases/download'; $ProgressPreference = 'SilentlyContinue'
+$sam = Join-Path $env:RUNNER_TEMP 'sam.exe'; Invoke-WebRequest "$gh/rekrutacja-instalator/CCTVG.Rekrutacja.exe" -OutFile $sam -UseBasicParsing
+$q = Start-Process $sam -PassThru; Start-Sleep 7; Zdjecie 'rekrutacja-sam-plik'
+$f = Join-Path $out 'raport-rekrutacja-przed.txt'; Start-Process $hub -ArgumentList '--raport',"`"$f`"" -Wait
+Sprawdz 'sam plik 0,07 MB niczego nie instaluje' ([bool](Get-Content $f -Encoding UTF8 | Select-String '^cctvg1 .*\| Brak$'))
+foreach ($x in @(@('rekrutacja-instalator/CCTVG-Rekrutacja-Setup.exe','cctvg1'), @('modul-dla-firmy-instalator/CCTVG-Modul-dla-Firmy-Setup.exe','modul-dla-firmy'))) {
+  $e = Join-Path $env:RUNNER_TEMP ($x[1] + '.exe'); Invoke-WebRequest "$gh/$($x[0])" -OutFile $e -UseBasicParsing
+  Start-Process $e -ArgumentList '/VERYSILENT','/NORESTART' -Wait }
+$f = Join-Path $out 'raport-po-instalacji.txt'; Start-Process $hub -ArgumentList '--raport',"`"$f`"" -Wait
+foreach ($s in 'cctvg1','modul-dla-firmy') { $l = (Get-Content $f -Encoding UTF8 | Select-String "^$s \|").Line; Sprawdz "instalator z GitHub rozpoznany: $s" ($l -match '\.exe \|') $l }
+Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'CCTVG\\Rekrutacja' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+Start-Process (Join-Path $env:LOCALAPPDATA 'Programs\CCTVG Rekrutacja\CCTVG Rekrutacja.exe') -ErrorAction SilentlyContinue; Start-Sleep 7; Zdjecie 'rekrutacja-zainstalowana'
+
 Start-Process (Join-Path (Split-Path $hub) 'unins000.exe') -ArgumentList '/VERYSILENT' -Wait; Start-Sleep 3
 Sprawdz 'odinstalowanie czysci pliki' (-not (Test-Path $hub)); Sprawdz 'Spawacz CAD zostaje' (Test-Path $exe)
 Stop-Process -Id $srv.Id -Force

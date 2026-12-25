@@ -19,14 +19,14 @@ using Cctvg;
 [assembly: AssemblyCompany("CCTVG Konrad Szewc")]
 [assembly: AssemblyDescription("Instalowanie i aktualizowanie programów CCTVG")]
 [assembly: AssemblyCopyright("© CCTVG Konrad Szewc")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.0.1.0")]
+[assembly: AssemblyFileVersion("1.0.1.0")]
 
 namespace Cctvg
 {
     public static class App
     {
-        public const string Version = "1.0.0", Title = "CCTVG Programy", Phone = "731 263 588";
+        public const string Version = "1.0.1", Title = "CCTVG Programy", Phone = "731 263 588";
         [STAThread]
         static int Main(string[] args)
         {
@@ -190,7 +190,7 @@ namespace Cctvg
             Rectangle wa = Screen.PrimaryScreen.WorkingArea; ClientSize = new Size(Math.Min(Ui.S(820), wa.Width - 40), Math.Min(Ui.S(812), wa.Height - 60)); MinimumSize = new Size(Ui.S(640), Ui.S(420));
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
             Panel head = new Panel { Dock = DockStyle.Top, Height = Ui.S(92), BackColor = Color.White }, bottom = new Panel { Dock = DockStyle.Bottom, Height = Ui.S(40), BackColor = Ui.Soft };
-            title.Text = "Twoje programy CCTVG"; title.Font = Ui.F(17f, true); title.AutoSize = true; title.Location = new Point(Ui.S(24), Ui.S(16));
+            title.Text = "Programy CCTVG"; title.Font = Ui.F(17f, true); title.AutoSize = true; title.Location = new Point(Ui.S(24), Ui.S(16));
             sub.Text = "Sprawdzam aktualizacje…"; sub.ForeColor = Ui.Muted; sub.AutoSize = true; sub.Location = new Point(Ui.S(27), Ui.S(52));
             refresh.Width = Ui.S(150); all.Width = Ui.S(170); all.Visible = false;
             head.Controls.AddRange(new Control[] { title, sub, refresh, all });
@@ -254,6 +254,9 @@ namespace Cctvg
                 Ui_(delegate
                 {
                     self = u; if (working) return;
+#if TEST
+                    if (Array.IndexOf(Environment.GetCommandLineArgs(), "--self") < 0)
+#endif
                     if (MessageBox.Show(this, "Jest nowa wersja CCTVG Programy (" + u[0] + "). Zaktualizować teraz?", App.Title, MessageBoxButtons.YesNo, MessageBoxIcon.Information) != DialogResult.Yes) return;
                     working = true; Lock(); sub.Text = "Pobieram nową wersję CCTVG Programy…";
                     ThreadPool.QueueUserWorkItem(delegate
@@ -347,7 +350,7 @@ namespace Cctvg
                         List<Local> after = Reg.Installed();
                         got = Reg.For(r.P, r.E, after);
                         if (got == null) foreach (Local l in after) if (!before.Exists(delegate(Local b) { return b.Key == l.Key; }) && l.Name.ToLowerInvariant().IndexOf("demo") < 0) { got = l; break; }
-                        bad = false; msg = got != null ? null : "Instalator zakończył pracę. Program znajdziesz w menu Start.";
+                        bad = false; msg = got != null ? null : "Plik uruchomiony, ale Windows nie widzi zainstalowanego programu. Pomoc: " + App.Phone;
                     }
                 }
                 catch (OperationCanceledException) { msg = "Pobieranie przerwane."; bad = false; badKey = false; got = null; Ui_(delegate { Finish(r, "Pobieranie przerwane.", false, null, false, srv, done, false); }); return; }
@@ -381,7 +384,11 @@ namespace Cctvg
     {
         public static void Run()
         {
+#if TEST
+            Thread.Sleep(500);
+#else
             Thread.Sleep(20000);
+#endif
             Dictionary<string, Entry> st = Store.Load(); List<Local> inst = Reg.Installed(); List<string> up = new List<string>();
             foreach (Prog p in Catalog.All)
             {

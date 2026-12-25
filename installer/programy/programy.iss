@@ -1,6 +1,6 @@
 ﻿; CCTVG Programy – instalator (Inno Setup 6). Budowanie: .github/workflows/programy-installer.yml
 #define AppName "CCTVG Programy"
-#define AppVersion "1.0.0"
+#define AppVersion "1.0.1"
 #define Publisher "CCTVG Konrad Szewc"
 
 [Setup]

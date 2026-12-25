@@ -1,5 +1,5 @@
 # Sklep zastępczy do testów „CCTVG Programy”: tylko localhost, nic nie łączy się z prawdziwym sklepem.
-import json, os
+import hashlib, json, os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 OUT = 'installer/spawacz/Output/'
@@ -18,6 +18,10 @@ class H(BaseHTTPRequestHandler):
         if u.path == '/api/download':
             if q.get('product') != ['cctvg-spawacz']: return self.js({'ready': False})
             return self.js({'ready': True, 'storage': 'r2', 'version': v, 'size_mb': round(len(data(v)) / 1048576, 2), 'uploaded_at': DATES[v], 'file': 'exe'})
+        hub = 'installer/programy/Output/CCTVG-Programy-Setup.exe'
+        if u.path == '/programy/wersja.json' and cur['v'] == '1.5.0':
+            return self.js({'wersja': '9.0.0', 'plik': 'nowy.exe', 'sha256': hashlib.sha256(open(hub, 'rb').read()).hexdigest()})
+        if u.path == '/programy/nowy.exe': return self.send(200, open(hub, 'rb').read(), 'application/octet-stream')
         if u.path == '/plik': return self.send(200, data(v), 'application/octet-stream')
         self.js({}, 404)
     def do_POST(self):
