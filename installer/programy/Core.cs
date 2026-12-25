@@ -8,6 +8,7 @@ using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 using System.Web.Script.Serialization;
 using Microsoft.Win32;
 
@@ -90,6 +91,25 @@ namespace Cctvg
             if (n.Length == 0 || n.Contains("demo") || n.Contains("cctvg programy")) return false;
             foreach (string w in p.Words) if (n.Contains(w)) return true;
             return false;
+        }
+
+        // Program jest klienta, gdy jest zainstalowany albo zapisano do niego CD KEY.
+        public static bool Owned(Local l, string key) { return l != null || !string.IsNullOrEmpty(key); }
+
+        // Sprawdza w sklepie, do którego programu pasuje klucz. „link” zwraca adres instalatora albo rzuca AppError.
+        public static Prog Detect(string key, Func<string, string, string> link, out string error)
+        {
+            Prog[] all = Catalog.All; bool[] hit = new bool[all.Length]; bool offline = false, other = false;
+            Parallel.For(0, all.Length, delegate(int i)
+            {
+                try { link(all[i].Slug, key); hit[i] = true; }
+                catch (AppError e) { if (e.Offline) offline = true; else if (!e.BadKey) other = true; }
+            });
+            error = null;
+            for (int i = 0; i < all.Length; i++) if (hit[i]) return all[i];
+            error = offline ? "Brak połączenia z internetem albo ze sklepem. Spróbuj ponownie."
+                : "Ten klucz nie pasuje do żadnego programu CCTVG albo wygasł. Sprawdź, czy jest wpisany w całości." + (other ? " Pomoc: 731 263 588." : "");
+            return null;
         }
 
         public static string CleanKey(string s) { return Regex.Replace(s ?? "", @"\s", "").ToUpperInvariant(); }
@@ -198,7 +218,7 @@ namespace Cctvg
             catch (WebException e)
             {
                 HttpWebResponse x = e.Response as HttpWebResponse;
-                if (x == null) throw new AppError("Brak połączenia z internetem albo ze sklepem. Spróbuj ponownie.", false);
+                if (x == null) throw new AppError("Brak połączenia z internetem albo ze sklepem. Spróbuj ponownie.", false) { Offline = true };
                 code = (int)x.StatusCode; body = Body(x);
             }
             Dictionary<string, object> d;
@@ -260,7 +280,7 @@ namespace Cctvg
         }
     }
 
-    public class AppError : Exception { public readonly bool BadKey; public AppError(string m, bool badKey) : base(m) { BadKey = badKey; } }
+    public class AppError : Exception { public readonly bool BadKey; public bool Offline; public AppError(string m, bool badKey) : base(m) { BadKey = badKey; } }
 
     public static class Reg
     {

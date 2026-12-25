@@ -15,6 +15,11 @@ function Raport { $f = Join-Path $out 'raport.txt'; Start-Process $t -ArgumentLi
 
 Invoke-WebRequest "$env:CCTVG_TEST_SITE/ustaw?wersja=1.0.0" -UseBasicParsing | Out-Null
 $r = Raport; Sprawdz 'przed instalacja: brak' ($r -match '\| Brak$') $r
+# czysty komputer: pusta lista, potem „Dodaj program” sam rozpoznaje Spawacza po kluczu i go instaluje
+$p = Start-Process $t -PassThru; Start-Sleep 6; Zdjecie 'okno-puste'; $p.Kill(); $p.WaitForExit()
+$w = Join-Path $out 'dodaj.txt'; $p = Start-Process $t -ArgumentList '--dodaj','DOBRYKLUCZ-1234',"`"$w`"" -PassThru; if (-not $p.WaitForExit(60000)) { Zdjecie 'dodaj-zawieszony'; $p.Kill() }
+$d = Get-Content $w -Encoding UTF8 -ErrorAction SilentlyContinue; Sprawdz 'pusta lista, po kluczu tylko Spawacz' ($d -eq 'pusto|cctvg-spawacz:Aktualny') $d
+$p = Start-Process $t -ArgumentList '--dodaj','OBCYKLUCZ-9999',"`"$(Join-Path $out 'obcy.txt')`"" -PassThru; Start-Sleep 9; Zdjecie 'obcy-klucz'; Sprawdz 'obcy klucz: program pyta ponownie' (-not $p.HasExited); $p.Kill(); $p.WaitForExit()
 $a = Auto 'DOBRYKLUCZ-1234'; Sprawdz 'instalacja 1.0.0 z kluczem' ($a -match '^Aktualny\|1\.0\.0') $a
 $exe = Join-Path $env:LOCALAPPDATA 'Programs\CCTVG Spawacz CAD\CCTVG Spawacz CAD.exe'; Sprawdz 'plik programu na dysku' (Test-Path $exe)
 Invoke-WebRequest "$env:CCTVG_TEST_SITE/ustaw?wersja=1.4.0" -UseBasicParsing | Out-Null

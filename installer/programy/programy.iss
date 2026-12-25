@@ -1,6 +1,6 @@
 ﻿; CCTVG Programy – instalator (Inno Setup 6). Budowanie: .github/workflows/programy-installer.yml
 #define AppName "CCTVG Programy"
-#define AppVersion "1.0.1"
+#define AppVersion "1.1.0"
 #define Publisher "CCTVG Konrad Szewc"
 
 [Setup]
@@ -34,7 +34,7 @@ VersionInfoDescription={#AppName} – instalator
 Name: "polish"; MessagesFile: "compiler:Languages\Polish.isl"
 
 [Messages]
-polish.WelcomeLabel2=Jeden program do wszystkich programów CCTVG. Zainstalujesz w nim każdy kupiony program swoim kluczem CD KEY i dostaniesz znać o nowych wersjach.
+polish.WelcomeLabel2=Tu masz swoje programy CCTVG. Wpisz CD KEY, a program sam rozpozna, co kupiłeś, zainstaluje to i da znać o nowych wersjach.
 
 [Tasks]
 Name: "desktopicon"; Description: "Ikona na pulpicie"

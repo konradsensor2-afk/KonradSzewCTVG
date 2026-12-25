@@ -2,7 +2,7 @@ name: CCTVG Programy (instalator i aktualizator)
 on:
   workflow_dispatch:
   push:
-    branches: [main, 'claude/cctvg-programy']
+    branches: [main, 'claude/cctvg-programy', 'programy-*']
     paths: ['installer/programy/**', '.github/workflows/programy-installer.yml']
 permissions:
   contents: read

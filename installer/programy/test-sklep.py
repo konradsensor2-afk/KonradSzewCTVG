@@ -26,6 +26,6 @@ class H(BaseHTTPRequestHandler):
         self.js({}, 404)
     def do_POST(self):
         b = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
-        if b.get('key') != 'DOBRYKLUCZ-1234': return self.js({'ok': False, 'error': 'Brak aktywnej licencji na ten program lub klucz jest nieprawidłowy'}, 403)
+        if b.get('key') != 'DOBRYKLUCZ-1234' or b.get('product') != 'cctvg-spawacz': return self.js({'ok': False, 'error': 'Brak aktywnej licencji na ten program lub klucz jest nieprawidłowy'}, 403)
         self.js({'ok': True, 'url': 'http://127.0.0.1:8765/plik', 'expires_in': 900})
 ThreadingHTTPServer(('127.0.0.1', 8765), H).serve_forever()
