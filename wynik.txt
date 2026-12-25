@@ -1,0 +1,15 @@
+OK   Spawacz 1.4.0 z Upgraderem zainstalowany 0
+OK   Upgrader zna program {'kod': 'cctvg-spawacz', 'nazwa': 'Spawacz CAD', 'wersja': '1.4.0', 'folder': 'C:\\Users\\runneradmin\\AppData\\Local\\Programs\\CCTVG Spawacz CAD', 'start': 'CCTVG Spawacz CAD.exe'}
+OK   widzi 1.4.1 {'stan': 'jest', 'id': 'cctvg-spawacz-1.4.1', 'nazwa': 'Spawacz CAD', 'wersja': '1.4.1', 'masz': '1.4.0', 'zmiany': [], 'program': 'cctvg-spawacz', 'modul': False, 'pct': 0, 'krok': 0, 'sklep': True}
+OK   pyta o CD KEY 
+OK   zaktualizowany do 1.4.1 (oryginalny instalator Inno) {'stan': 'gotowe', 'id': 'cctvg-spawacz-1.4.1', 'nazwa': 'Spawacz CAD', 'wersja': '1.4.1', 'masz': '1.4.0', 'zmiany': [], 'program': 'cctvg-spawacz', 'modul': False, 'pct': 100, 'krok': 5, 'sklep': True}
+OK   zapisana wersja 1.4.1 
+OK   nowy program na dysku 
+OK   Upgrader ze strony znalazl starszy program {'stan': 'witaj', 'programy': [{'nazwa': 'Spawacz CAD', 'wersja': '1.4.1', 'kod': 'cctvg-spawacz'}]}
+OK   i zaktualizowal go {'stan': 'gotowe', 'id': 'cctvg-spawacz-1.4.2', 'nazwa': 'Spawacz CAD', 'wersja': '1.4.2', 'masz': '1.4.1', 'zmiany': [], 'program': 'cctvg-spawacz', 'modul': False, 'pct': 100, 'krok': 5, 'sklep': True}
+OK   odinstalowanie Upgradera klienta 
+OK   Spawacz zostaje 
+OK   wersja ze strony laczy sie z prawdziwym sklepem {'stan': 'aktualne'}
+OK   odinstalowanie Upgradera klienta 
+OK   Spawacz zostaje 
+Bledy: 0

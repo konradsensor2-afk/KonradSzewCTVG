@@ -1,0 +1,7 @@
+2026-12-25 14:11:21 ZNALEZIONY cctvg-spawacz 1.4.1 C:\Users\runneradmin\AppData\Local\Programs\CCTVG Spawacz CAD\CCTVG Spawacz CAD.exe
+2026-12-25 14:11:33 POKAZUJE cctvg-spawacz 1.4.2
+2026-12-25 14:11:34 INSTALUJE cctvg-spawacz 1.4.2
+2026-12-25 14:11:34 INSTALUJE cctvg-spawacz 1.4.2
+2026-12-25 14:11:35 SETUP paczka [/UPGRADER /S /D=C:\Users\runneradmin\AppData\Local\Programs\CCTVG Spawacz CAD]
+2026-12-25 14:11:36 INSTALATOR inno [/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /DIR="C:\Users\runneradmin\AppData\Local\Programs\CCTVG Spawacz CAD"] kod 0
+2026-12-25 14:11:36 GOTOWE 1.4.2
