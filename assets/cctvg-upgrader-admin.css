@@ -1,0 +1,14 @@
+/* CCTVG Studio – zakładka Upgrader */
+.upg-progs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr));gap:10px;margin:14px 0 26px}
+.upg-prog{display:flex;flex-direction:column;gap:3px;text-align:left;margin:0;padding:15px 16px;background:var(--ui-raised);color:var(--ui-text);border:2px solid var(--ui-line);border-radius:14px;font-weight:450;font-size:13px}
+.upg-prog b{font-size:15px;font-weight:700}.upg-prog span{color:var(--ui-muted)}.upg-prog[aria-pressed=true]{border-color:var(--ui-accent)}
+.upg-dwie{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:34px;align-items:start}.upg-dwie h3{margin-top:0}
+#upg-strefa{display:block;border:2px dashed var(--ui-line);border-radius:14px;padding:16px;margin:0 0 17px;background:var(--ui-field)}#upg-strefa.nad{border-color:var(--ui-accent)}#upg-strefa input{margin-bottom:4px}
+#upg-wersja,#upg-filtr{display:block}#upg-wersja{max-width:190px}#upg-wyslij{width:100%;min-height:52px;font-size:16px;margin-top:10px}#upg-pasek{width:100%}
+.upg-status{font-weight:650;overflow-wrap:anywhere}.upg-status:empty{display:none}
+#upgrader-section .upg-ok{color:var(--ui-accent)}#upgrader-section .upg-cz{color:#f2b84b}#upgrader-section .upg-zle{color:#ff8f80}
+:root[data-admin-theme=light] #upgrader-section .upg-cz{color:#8a5700}:root[data-admin-theme=light] #upgrader-section .upg-zle{color:#a62a1c}
+.upg-wer{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--ui-line)}.upg-wer>div{min-width:0;overflow-wrap:anywhere}
+.upg-tab{width:100%;border-collapse:collapse;font-size:14px}.upg-tab th,.upg-tab td{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--ui-line)}.upg-tab th{color:var(--ui-muted);font-weight:550;font-size:13px}.upg-nazwa{font-weight:700}
+#upgrader-section details{margin:0 0 22px}#upgrader-section summary{cursor:pointer;font-weight:650;padding:10px 0}#upgrader-section select{max-width:340px}
+@media(max-width:800px){.upg-dwie{grid-template-columns:minmax(0,1fr)}.upg-tab thead{display:none}.upg-tab tr{display:block;padding:10px 0;border-bottom:1px solid var(--ui-line)}.upg-tab td{display:flex;justify-content:space-between;gap:14px;padding:4px 0;border:0;text-align:right}.upg-tab td[data-l]:before{content:attr(data-l);color:var(--ui-muted);font-weight:450;text-align:left}}
