@@ -5,7 +5,7 @@ on:
     branches: [main, 'claude/cctvg-programy', 'programy-*']
     paths: ['installer/programy/**', '.github/workflows/programy-installer.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -46,3 +46,9 @@ jobs:
             wyniki/**
             installer/programy/Output/CCTVG-Programy-Setup.exe
           retention-days: 7
+      - name: Wyniki na tymczasowej galezi
+        shell: bash
+        run: |
+          mkdir -p /tmp/w && cp wyniki/* "installer/programy/Output/CCTVG-Programy-Setup.exe" /tmp/w/
+          cd /tmp/w && git init -q -b wyniki && git config user.name ci && git config user.email ci@users.noreply.github.com && git add -A && git commit -qm wyniki
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" wyniki:programy-tmp-wyniki
