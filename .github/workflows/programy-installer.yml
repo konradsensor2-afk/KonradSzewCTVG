@@ -1,0 +1,48 @@
+name: CCTVG Programy (instalator i aktualizator)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, 'claude/cctvg-programy']
+    paths: ['installer/programy/**', '.github/workflows/programy-installer.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Program EXE i testy logiki
+        shell: pwsh
+        working-directory: installer/programy
+        run: |
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $r = '/reference:System.Web.Extensions.dll','/reference:System.Security.dll','/reference:System.Windows.Forms.dll','/reference:System.Drawing.dll'
+          & $csc /nologo /codepage:65001 /out:Testy.exe $r Core.cs Testy.cs; if ($LASTEXITCODE) { throw 'Testy: blad kompilacji' }
+          ./Testy.exe; if ($LASTEXITCODE) { throw 'Testy logiki nie przeszly' }
+          & $csc /nologo /target:winexe /optimize+ /codepage:65001 /win32icon:CCTVG-Programy.ico /win32manifest:app.manifest "/out:CCTVG Programy.exe" $r Core.cs Program.cs; if ($LASTEXITCODE) { throw 'Blad kompilacji' }
+          & $csc /nologo /target:winexe /define:TEST /codepage:65001 /win32icon:CCTVG-Programy.ico /win32manifest:app.manifest /out:test.exe $r Core.cs Program.cs; if ($LASTEXITCODE) { throw 'Blad kompilacji testowej' }
+      - name: Instalatory (CCTVG Programy oraz Spawacz 1.0.0 i 1.4.0 do testu aktualizacji)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          & $iscc /Q installer/programy/programy.iss; if ($LASTEXITCODE) { throw 'Inno: programy' }
+          Copy-Item spawacz/index.html,spawacz/demo.html installer/spawacz/
+          Push-Location installer/spawacz
+          & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ /codepage:65001 /win32icon:CCTVG-Spawacz.ico /reference:System.Windows.Forms.dll "/out:CCTVG Spawacz CAD.exe" Launcher.cs
+          (Get-Content spawacz.iss -Raw -Encoding UTF8) -replace '#define AppVersion "[^"]+"','#define AppVersion "1.0.0"' -replace 'OutputBaseFilename=.*','OutputBaseFilename=stary' | Set-Content stary.iss -Encoding utf8BOM
+          & $iscc /Q stary.iss; if ($LASTEXITCODE) { throw 'Inno: stary' }
+          & $iscc /Q spawacz.iss; if ($LASTEXITCODE) { throw 'Inno: spawacz' }
+          Pop-Location
+      - name: Test na Windows
+        shell: pwsh
+        run: ./installer/programy/test-windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CCTVG-Programy
+          path: |
+            wyniki/**
+            installer/programy/Output/CCTVG-Programy-Setup.exe
+          retention-days: 7
