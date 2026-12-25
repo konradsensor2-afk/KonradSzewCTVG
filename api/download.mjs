@@ -8,10 +8,12 @@ const licenseUrl='https://kssagkxicloqifejauvf.supabase.co/functions/v1/cctvg-do
 const aliases={'cctvg':['cctvg','cctvg-igi'],'cctvg-budowlanka':['cctvg-budowlanka','budowlanka'],'cctvg-hydraulik-windows':['cctvg-hydraulik-windows','cctvg-hydraulik-pro','cctvg-hydraulikpro']};
 // Aplikacja na telefon wydawana na klucz wersji EXE (osobny folder, żeby nie mieszać wersji .exe i .apk).
 const licencjaZ={'cctvg-budowlanka-android':'cctvg-budowlanka'};
+// Plik APK wgrany przez pomyłkę do wersji Windows (lub odwrotnie) nie może zastąpić właściwego instalatora.
+const typPliku={'cctvg-budowlanka':'exe','cctvg-budowlanka-android':'apk'};
 const slugRe=/^[a-z0-9][a-z0-9-]{0,63}$/;
 const folders=slug=>aliases[slug]??[slug];
 export async function newest(slug){
- const re=new RegExp('^installers/('+folders(slug).join('|')+')/[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}/[a-zA-Z0-9][a-zA-Z0-9._-]{0,159}\\.(exe|apk)$','i');
+ const re=new RegExp('^installers/('+folders(slug).join('|')+')/[a-zA-Z0-9][a-zA-Z0-9._-]{0,31}/[a-zA-Z0-9][a-zA-Z0-9._-]{0,159}\\.('+(typPliku[slug]??'exe|apk')+')$','i');
  const all=(await Promise.all(folders(slug).map(f=>listFiles('installers/'+f+'/')))).flat();
  const ok=all.filter(x=>re.test(x.pathname)&&!x.pathname.includes('..')&&x.size>1024);
  ok.sort((a,b)=>new Date(b.uploadedAt)-new Date(a.uploadedAt));
