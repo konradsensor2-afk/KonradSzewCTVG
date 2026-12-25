@@ -6,6 +6,8 @@ import {listFiles,signedGet,probe,allowedDownloadHost,usingR2} from './_storage.
 const licenseUrl='https://kssagkxicloqifejauvf.supabase.co/functions/v1/cctvg-download-v1';
 // Dodatkowe foldery, w których mógł zostać wgrany instalator danego programu.
 const aliases={'cctvg':['cctvg','cctvg-igi'],'cctvg-budowlanka':['cctvg-budowlanka','budowlanka'],'cctvg-hydraulik-windows':['cctvg-hydraulik-windows','cctvg-hydraulik-pro','cctvg-hydraulikpro']};
+// Aplikacja na telefon wydawana na klucz wersji EXE (osobny folder, żeby nie mieszać wersji .exe i .apk).
+const licencjaZ={'cctvg-budowlanka-android':'cctvg-budowlanka'};
 const slugRe=/^[a-z0-9][a-z0-9-]{0,63}$/;
 const folders=slug=>aliases[slug]??[slug];
 export async function newest(slug){
@@ -24,7 +26,7 @@ export async function status(slug){
 export async function signedFor(slug,key){
  const item=await newest(slug);
  if(!item)return {code:503,body:{ok:false,error:'Instalator tego programu nie został jeszcze wgrany. Skontaktuj się z CCTVG: 731 263 588.'}};
- const response=await fetch(licenseUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product:slug,key,mode:'blob-verify'}),signal:AbortSignal.timeout(10000)});
+ const response=await fetch(licenseUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({product:licencjaZ[slug]??slug,key,mode:'blob-verify'}),signal:AbortSignal.timeout(10000)});
  const data=await response.json();
  if(!response.ok||data.ok!==true||data.blob_verified!==true)return {code:response.ok?403:response.status,body:{ok:false,error:data.error||'Brak aktywnej licencji'}};
  const url=new URL(await signedGet(item.pathname,900));
