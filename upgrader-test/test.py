@@ -43,6 +43,14 @@ def sklep():
     api(K,'zainstaluj');c=czekaj(K,'klucz');ok('pyta o CD KEY',c['stan']=='klucz');zdj('2-klucz');api(K,'klucz',{'klucz':'dobryklucz-1234'});api(K,'zainstaluj');c=czekaj(K,'gotowe','blad');zdj('3-gotowe');ok('zaktualizowany do 1.4.1 (oryginalny instalator Inno)',c['stan']=='gotowe',c)
     j=json.load(open(K+'programy\\cctvg-spawacz.json',encoding='utf-8-sig'));ok('zapisana wersja 1.4.1',j['wersja']=='1.4.1');h=open(L+'Programs\\CCTVG Spawacz CAD\\index.html',encoding='utf8').read();ok('nowy program na dysku','1.4.1' in h)
     ok('podglad dostal wynik',any(x['stan']=='zainstalowana' and x['wersja']=='1.4.1' for x in S['log']),[(x['stan'],x['wersja']) for x in S['log']])
+def powtorki():
+    z=0
+    for i in range(14):
+        S['v']='1.4.0';S['f']=T+'test-1.4.0.exe';subprocess.run([T+'test-1.4.0.exe','/S'],timeout=120);time.sleep(4)
+        S['v']='1.4.1';S['f']=T+'inno-1.4.1.exe';api(K,'sprawdz');c=czekaj(K,'jest',t=20);api(K,'zainstaluj');c=czekaj(K,'gotowe','blad','klucz',t=60)
+        if c['stan']!='gotowe':z+=1;print('proba',i,c)
+        api(K,'klient-zamknij')
+    ok('14 aktualizacji pod rzad',z==0,z)
 def panel():
     p=subprocess.run([T+'panel.exe','/S'],timeout=120);ok('Upgrader 0.3.0 zainstalowany',p.returncode==0);x=L+'Programs\\CCTVG\\Upgrader\\';subprocess.Popen([x+'CCTVG Upgrader.exe']);time.sleep(9);zdj('4-panel')
     pa=x+'paczki\\'
@@ -54,7 +62,7 @@ def panel():
     api(D,'upload?nazwa=inno.exe',raw=open(T+'inno-oryg.exe','rb').read());q=api(D,'dolacz',{'kod':'cctvg-spawacz','nazwa':'Spawacz CAD','wersja':'1.4.1'});ok('panel sam doklada Upgradera',os.path.exists(q.get('cel','')),q)
 def sprzatanie():
     x=L+'Programs\\CCTVG\\Upgrader klienta\\';subprocess.run([x+'CCTVG Upgrader.exe','--odinstaluj','/S'],timeout=60);time.sleep(8);ok('odinstalowanie Upgradera klienta',not os.path.exists(x+'CCTVG Upgrader.exe'),os.listdir(x) if os.path.exists(x) else '');ok('Spawacz zostaje',os.path.exists(L+'Programs\\CCTVG Spawacz CAD\\CCTVG Spawacz CAD.exe'))
-for f in(sklep,panel,sprzatanie):bezp(f)
+for f in(sklep,powtorki,panel,sprzatanie):bezp(f)
 for d,n in((K,'klient'),(D,'panel')):
     if os.path.exists(d+'log.txt'):open(n+'-log.txt','w',encoding='utf8').write(open(d+'log.txt',encoding='utf8').read())
 out.write('Bledy: %d'%zle);out.close();os._exit(1 if zle else 0)
