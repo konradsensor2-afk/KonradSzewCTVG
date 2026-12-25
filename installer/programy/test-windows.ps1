@@ -17,11 +17,11 @@ Invoke-WebRequest "$env:CCTVG_TEST_SITE/ustaw?wersja=1.0.0" -UseBasicParsing | O
 $r = Raport; Sprawdz 'przed instalacja: brak' ($r -match '\| Brak$') $r
 $a = Auto 'DOBRYKLUCZ-1234'; Sprawdz 'instalacja 1.0.0 z kluczem' ($a -match '^Aktualny\|1\.0\.0') $a
 $exe = Join-Path $env:LOCALAPPDATA 'Programs\CCTVG Spawacz CAD\CCTVG Spawacz CAD.exe'; Sprawdz 'plik programu na dysku' (Test-Path $exe)
-Invoke-WebRequest "$env:CCTVG_TEST_SITE/ustaw?wersja=1.4.0" -UseBasicParsing | Out-Null
-$r = Raport; Sprawdz 'sklep ma 1.4.0: widzi aktualizacje' ($r -match '\| Aktualizacja$') $r
+Invoke-WebRequest "$env:CCTVG_TEST_SITE/ustaw?wersja=1.4.1" -UseBasicParsing | Out-Null
+$r = Raport; Sprawdz 'sklep ma 1.4.1: widzi aktualizacje' ($r -match '\| Aktualizacja$') $r
 $p = Start-Process $t -PassThru; Start-Sleep 5; Zdjecie 'okno-aktualizacja'; $p.Kill(); $p.WaitForExit()
-$a = Auto 'DOBRYKLUCZ-1234'; Sprawdz 'aktualizacja do 1.4.0' ($a -match '^Aktualny\|1\.4\.0') $a
-$h = (Get-Content (Join-Path (Split-Path $exe) 'index.html') -Raw -Encoding UTF8); Sprawdz 'program na dysku to 1.4.0' ($h -match 'Spawacz CAD 1\.4\.0')
+$a = Auto 'DOBRYKLUCZ-1234'; Sprawdz 'aktualizacja do 1.4.1' ($a -match '^Aktualny\|1\.4\.1') $a
+$h = (Get-Content (Join-Path (Split-Path $exe) 'index.html') -Raw -Encoding UTF8); Sprawdz 'program na dysku to 1.4.1' ($h -match 'Spawacz CAD 1\.4\.1')
 $st = Get-Content (Join-Path $env:LOCALAPPDATA 'CCTVG\Programy\stan.json') -Raw; Sprawdz 'klucz zaszyfrowany' (-not ($st -match 'DOBRYKLUCZ'))
 Sprawdz 'pobrane pliki posprzatane' (@(Get-ChildItem (Join-Path $env:LOCALAPPDATA 'CCTVG\Programy\Pobrane') -ErrorAction SilentlyContinue).Count -eq 0)
 
@@ -32,8 +32,8 @@ $p = Start-Process $t -ArgumentList '--auto','cctvg-spawacz','ZLYKLUCZ-9999',"`"
 Invoke-WebRequest "$env:CCTVG_TEST_SITE/ustaw?wersja=9.9.9" -UseBasicParsing | Out-Null
 $a = Auto 'DOBRYKLUCZ-1234'; Sprawdz 'uszkodzony plik nie jest uruchamiany' ($a -match 'nie jest instalatorem') $a
 
-# Spawacz CAD 1.4.0 naprawde sie otwiera
-$p = Start-Process $exe -PassThru; Start-Sleep 9; Zdjecie 'spawacz-1.4.0'
+# Spawacz CAD 1.4.1 naprawde sie otwiera
+$p = Start-Process $exe -PassThru; Start-Sleep 9; Zdjecie 'spawacz-1.4.1'
 $b = @(Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'CCTVG\\Spawacz' }); Sprawdz 'Spawacz CAD otwiera okno' ($b.Count -gt 0)
 $b | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
@@ -54,9 +54,9 @@ Start-Process $hub -ArgumentList '--self'; Start-Sleep 14; Zdjecie 'po-aktualiza
 Sprawdz 'program aktualizuje sam siebie' ((Get-FileHash $hub).Hash -eq $przed)
 $o = @(Get-Process 'CCTVG Programy' -ErrorAction SilentlyContinue); Sprawdz 'po aktualizacji otwiera sie ponownie' ($o.Count -eq 1); $o | Stop-Process -Force
 
-# powiadomienie przy starcie Windows (zainstalowany Spawacz 1.4.0, w sklepie 1.5.0; potem brak nowosci)
+# powiadomienie przy starcie Windows (zainstalowany Spawacz 1.4.1, w sklepie 1.5.0; potem brak nowosci)
 $p = Start-Process $t -ArgumentList '--sprawdz' -PassThru; Start-Sleep 4; Zdjecie 'powiadomienie'; Sprawdz 'jest nowosc: powiadomienie czeka' (-not $p.HasExited); if (-not $p.HasExited) { $p.Kill(); $p.WaitForExit() }
-Invoke-WebRequest "$env:CCTVG_TEST_SITE/ustaw?wersja=1.4.0" -UseBasicParsing | Out-Null
+Invoke-WebRequest "$env:CCTVG_TEST_SITE/ustaw?wersja=1.4.1" -UseBasicParsing | Out-Null
 $p = Start-Process $t -ArgumentList '--sprawdz' -PassThru; Sprawdz 'brak nowosci: cicho sie zamyka' ($p.WaitForExit(20000))
 Remove-Item Env:CCTVG_TEST_SITE
 

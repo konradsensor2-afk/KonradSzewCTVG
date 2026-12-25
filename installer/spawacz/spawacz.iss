@@ -1,7 +1,7 @@
 ﻿; CCTVG Spawacz CAD – instalator (Inno Setup 6)
 ; Budowanie: GitHub Actions (.github/workflows/spawacz-installer.yml) albo ISCC.exe spawacz.iss
 #define AppName "CCTVG Spawacz CAD"
-#define AppVersion "1.4.0"
+#define AppVersion "1.4.1"
 #define Publisher "CCTVG Konrad Szewc"
 #define Url "https://konradszewcctvg.org/spawacz/"
 

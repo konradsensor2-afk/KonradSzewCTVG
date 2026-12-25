@@ -3,8 +3,8 @@ import hashlib, json, os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 OUT = 'installer/spawacz/Output/'
-FILES = {'1.0.0': OUT + 'stary.exe', '1.4.0': OUT + 'CCTVG-Spawacz-CAD-Setup.exe', '1.5.0': OUT + 'CCTVG-Spawacz-CAD-Setup.exe', '9.9.9': 'README-uszkodzony'}
-DATES = {'1.0.0': '2026-12-17T06:58:30.405Z', '1.4.0': '2026-12-25T09:36:32.028Z', '1.5.0': '2026-12-26T09:00:00.000Z', '9.9.9': '2026-12-27T09:00:00.000Z'}
+FILES = {'1.0.0': OUT + 'stary.exe', '1.4.1': OUT + 'CCTVG-Spawacz-CAD-Setup.exe', '1.5.0': OUT + 'CCTVG-Spawacz-CAD-Setup.exe', '9.9.9': 'README-uszkodzony'}
+DATES = {'1.0.0': '2026-12-17T06:58:30.405Z', '1.4.1': '2026-12-25T09:36:32.028Z', '1.5.0': '2026-12-26T09:00:00.000Z', '9.9.9': '2026-12-27T09:00:00.000Z'}
 cur = {'v': '1.0.0'}
 def data(v): return open(FILES[v], 'rb').read() if os.path.exists(FILES[v]) else b'<html>blad</html>' * 200
 class H(BaseHTTPRequestHandler):

@@ -2638,13 +2638,13 @@ function rotateView(n) {
 addEventListener('keydown', (n) => {
   n.key === 'Shift' && (shiftDown = true);
   if (n.target.closest('input,textarea,select') && n.target.id !== 'cmd') return;
-  if (n.key === ' ' && n.target.id !== 'cmd') {
+  if (n.key === ' ' && n.target.id !== 'cmd' && !$('hello')) {
     spaceDown = true;
     n.preventDefault();
     return;
   }
   let t = n.key.toLowerCase();
-  if ($('dlg').open) return;
+  if ($('dlg').open || $('hello')) return;
   if (n.ctrlKey && ['c', 'x', 'v', 'd'].includes(t) && !(n.target.id === 'cmd' && $('cmd').value)) {
     n.preventDefault();
     if (t === 'v') pasteClip();
@@ -4982,6 +4982,7 @@ function licBadge() {
   $('lic').textContent = n ? 'Licencja ' + (n.exp ? 'do ' + new Date(n.exp).toLocaleDateString('pl-PL') : 'bezterminowa') : '';
 }
 function showLic(n) {
+  $('hello')?.close();
   $('licMsg').textContent = n;
   $('licView').hidden = false;
 }
@@ -5006,6 +5007,7 @@ $('licForm')?.addEventListener('submit', async (n) => {
     $('licView').hidden = true;
     licBadge();
     toast('Licencja aktywna – miłej pracy!');
+    if (store.get('sp_witaj') !== '0') showHello();
   } catch {
     $('licMsg').textContent = 'Brak połączenia z serwerem licencji.';
   }
@@ -5135,6 +5137,61 @@ function previewOn(canvas, entities) {
   }
 }
 
+/** Duże okno „WITAJ!” przy włączeniu programu. Napis powstaje jak spaw: od lewej, z iskrami. */
+function showHello(after) {
+  const box = document.createElement('dialog');
+  box.id = 'hello';
+  const busy = doc.entities.length > 0;
+  const text = busy ? `Ostatni projekt „${esc(doc.name)}” jest już otwarty.` : `Spawacz CAD ${VERSION} jest gotowy do pracy.`;
+  const second = busy ? '<button type="button" class="hB" data-start>Zacznij coś nowego</button>' : DEMO ? '<button type="button" class="hB" data-tour>Pokaż na żywo</button>' : '';
+  box.innerHTML = `<canvas aria-hidden="true"></canvas><div class="hIn"><h1>WITAJ!</h1><i class="hSeam" aria-hidden="true"></i><p>${text}</p><div class="hBtns"><button type="button" class="hB main" data-go autofocus>${busy ? 'Wróć do projektu' : 'Zaczynamy'}</button>${second}</div><label><input type="checkbox" ${store.get('sp_witaj') === '0' ? '' : 'checked'}> Pokazuj przy każdym włączeniu</label></div>`;
+  box.setAttribute('aria-label', 'Witaj');
+  document.body.append(box);
+  box.querySelector('input').onchange = (e) => store.set('sp_witaj', e.target.checked ? '1' : '0');
+  box.querySelector('[data-go]').onclick = () => box.close();
+  const start = box.querySelector('[data-start]'), tour = box.querySelector('[data-tour]');
+  if (start) start.onclick = () => (box.close(), showWelcome(true));
+  if (tour) tour.onclick = () => (box.close(), showWelcome(false), window.startDemo?.());
+  box.addEventListener('close', () => (box.remove(), after?.()), { once: true });
+  box.showModal();
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) weldSparks(box);
+}
+/** Iskry idą równo z odsłanianiem napisu (1,5 s, stałe tempo jak w CSS), potem gasną. */
+function weldSparks(box) {
+  const c = box.querySelector('canvas'), g = c.getContext('2d'), list = [];
+  let t0;
+  const frame = (now) => {
+    if (!box.isConnected) return;
+    const t = (now - t0 - 250) / 1500;
+    const seam = box.querySelector('.hSeam').getBoundingClientRect();
+    if (c.width !== innerWidth || c.height !== innerHeight) [c.width, c.height] = [innerWidth, innerHeight];
+    g.clearRect(0, 0, c.width, c.height);
+    if (t > 0 && t < 1) {
+      const x = seam.left + seam.width * t, y = seam.top + seam.height / 2;
+      for (let i = 0; i < 7; i++) list.push({ x, y, vx: (Math.random() - 0.65) * 11, vy: -Math.random() * 10 - 1, l: 1 });
+      const r = g.createRadialGradient(x, y, 0, x, y, 90);
+      r.addColorStop(0, '#fff');
+      r.addColorStop(0.12, 'rgba(255,209,102,.9)');
+      r.addColorStop(1, 'rgba(255,120,20,0)');
+      g.fillStyle = r;
+      g.fillRect(x - 90, y - 90, 180, 180);
+    }
+    g.lineWidth = 2;
+    for (const s of list) {
+      g.strokeStyle = `rgba(255,${120 + 110 * s.l},${120 * s.l},${s.l})`;
+      g.beginPath();
+      g.moveTo(s.x, s.y);
+      g.lineTo((s.x += s.vx), (s.y += s.vy += 0.45));
+      g.stroke();
+      s.l -= 0.018;
+    }
+    list.splice(0, list.length, ...list.filter((s) => s.l > 0 && s.y < c.height));
+    if (t < 1 || list.length) requestAnimationFrame(frame);
+  };
+  // przy starcie ładuje się jeszcze widok 3D – animacja rusza dopiero po nim, żeby nie rwała
+  box.className = 'wait';
+  setTimeout(() => requestAnimationFrame((now) => ((t0 = now), (box.className = 'run'), requestAnimationFrame(frame))), 220);
+}
 function showWelcome(on) {
   const w = $('welcome');
   w.hidden = !on;
@@ -5240,6 +5297,7 @@ function bindUI() {
     dxfPlates: exportPlates,
     builder: () => openBuilder(),
     welcome: () => showWelcome(true),
+    hello: () => showHello(),
     duplicate: duplicateSel,
     array: arraySel,
     rotate: rotateSel,
@@ -5342,6 +5400,9 @@ async function start() {
   document.documentElement.dataset.theme = st.theme;
   bindUI();
   resize();
+  // okno powitalne tylko tam, gdzie program jest odblokowany; bez klucza pierwsze jest okno aktywacji
+  const hello = store.get('sp_witaj') !== '0' && (DEMO || !!store.get('sp_lic'));
+  let restored = null;
   let n = DEMO
     ? {
         state: 'none',
@@ -5351,7 +5412,7 @@ async function start() {
       });
   if (n.state === 'valid') {
     loadDoc(n.doc, false);
-    toast(
+    restored = () => toast(
       n.empty
         ? `Przywrócono pusty projekt „${n.doc.name}” z auto-zapisu lokalnego (przeglądarka).`
         : 'Przywrócono ostatnią pracę z auto-zapisu lokalnego (przeglądarka) – to nie jest zapis do pliku.',
@@ -5371,6 +5432,8 @@ async function start() {
   setTool('select');
   setMode('split');
   if (!doc.entities.length && n.state !== 'corrupt') showWelcome(true);
+  if (hello && n.state !== 'corrupt') showHello(restored);
+  else restored?.();
   setTimeout(() => {
     fit();
     v3.refit();

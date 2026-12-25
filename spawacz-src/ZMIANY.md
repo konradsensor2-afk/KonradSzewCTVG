@@ -1,3 +1,8 @@
+# CCTVG Spawacz CAD 1.4.1
+
+- Duże okno „WITAJ!” przy włączeniu programu. Jednym przyciskiem zaczynasz pracę albo wracasz do ostatniego projektu. Można je wyłączyć, a potem otworzyć z menu Plik.
+- Przeglądarka nie proponuje już tłumaczenia programu, więc okienko Tłumacza nie zasłania rysunku.
+
 # CCTVG Spawacz CAD 1.4.0
 
 ## Prostszy interfejs

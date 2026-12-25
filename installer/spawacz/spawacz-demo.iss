@@ -1,6 +1,6 @@
 ﻿; CCTVG Spawacz CAD – DEMO (instalator samej wersji demonstracyjnej, działa bez internetu)
 #define AppName "CCTVG Spawacz CAD – DEMO"
-#define AppVersion "1.4.0"
+#define AppVersion "1.4.1"
 #define Publisher "CCTVG Konrad Szewc"
 
 [Setup]

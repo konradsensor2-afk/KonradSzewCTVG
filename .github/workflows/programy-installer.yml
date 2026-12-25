@@ -22,7 +22,7 @@ jobs:
           ./Testy.exe; if ($LASTEXITCODE) { throw 'Testy logiki nie przeszly' }
           & $csc /nologo /target:winexe /optimize+ /codepage:65001 /win32icon:CCTVG-Programy.ico /win32manifest:app.manifest "/out:CCTVG Programy.exe" $r Core.cs Program.cs; if ($LASTEXITCODE) { throw 'Blad kompilacji' }
           & $csc /nologo /target:winexe /define:TEST /codepage:65001 /win32icon:CCTVG-Programy.ico /win32manifest:app.manifest /out:test.exe $r Core.cs Program.cs; if ($LASTEXITCODE) { throw 'Blad kompilacji testowej' }
-      - name: Instalatory (CCTVG Programy oraz Spawacz 1.0.0 i 1.4.0 do testu aktualizacji)
+      - name: Instalatory (CCTVG Programy oraz Spawacz 1.0.0 i 1.4.1 do testu aktualizacji)
         shell: pwsh
         run: |
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
@@ -45,4 +45,10 @@ jobs:
           path: |
             wyniki/**
             installer/programy/Output/CCTVG-Programy-Setup.exe
+          retention-days: 7
+      # Pełny instalator Spawacza tylko jako artefakt (wymaga zalogowania), nigdy w publicznym wydaniu.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SPAWACZ-1.4.1
+          path: installer/spawacz/Output/CCTVG-Spawacz-CAD-Setup.exe
           retention-days: 7
