@@ -213,7 +213,7 @@ namespace Cctvg
                 tm.Tick += delegate
                 {
                     if (step == 0 && !checking && tr.Loaded) { step = 1; SaveEntry(tr, delegate(Entry e) { e.klucz = Store.Protect(av[3]); }); Primary(tr); }
-                    else if (step == 1 && !working) { step = 2; File.WriteAllText(av[4], tr.St + "|" + (tr.L == null ? "-" : tr.L.Version) + "|" + tr.Msg); tm.Stop(); Close(); }
+                    else if (step == 1 && !working && OwnedForms.Length == 0) { step = 2; File.WriteAllText(av[4], tr.St + "|" + (tr.L == null ? "-" : tr.L.Version) + "|" + tr.Msg); tm.Stop(); Close(); }
                 };
                 tm.Start();
             }
