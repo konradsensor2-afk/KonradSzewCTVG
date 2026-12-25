@@ -218,5 +218,5 @@ input[type=checkbox]{accent-color:var(--green)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;scroll-behavior:auto!important}}
 @media print{.top,.foot,.swatches{display:none}.head{background:none;color:#000}}
-.hub .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px;align-items:center}.hub p{margin:18px 0 26px;font-size:1.15rem;max-width:32em}.hub .muted{margin:18px 0 0;font-size:1rem}.hub img{display:block;width:100%;height:auto;border:2px solid var(--ink)}
+.hub .go{display:flex;flex-wrap:wrap;gap:10px}.hub .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:56px;align-items:center}.hub p{margin:18px 0 26px;font-size:1.15rem;max-width:32em}.hub .muted{margin:18px 0 0;font-size:1rem}.hub img{display:block;width:100%;height:auto;border:2px solid var(--ink)}
 @media(max-width:900px){.hub .wrap{grid-template-columns:minmax(0,1fr);gap:32px}}
