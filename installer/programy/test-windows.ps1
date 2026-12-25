@@ -71,6 +71,9 @@ foreach ($x in @(@('rekrutacja-instalator/CCTVG-Rekrutacja-Setup.exe','cctvg1'),
   Start-Process $e -ArgumentList '/VERYSILENT','/NORESTART' -Wait }
 $f = Join-Path $out 'raport-po-instalacji.txt'; Start-Process $hub -ArgumentList '--raport',"`"$f`"" -Wait
 foreach ($s in 'cctvg1','modul-dla-firmy') { $l = (Get-Content $f -Encoding UTF8 | Select-String "^$s \|").Line; Sprawdz "instalator z GitHub rozpoznany: $s" ($l -match '\.exe \|') $l }
+# Modul dla Firmy (wycofany ze sprzedazy) jest zainstalowany, wiec ma byc widoczny na koncu listy
+Add-Type -Name W -Namespace U -MemberDefinition '[DllImport("user32.dll")] public static extern bool MoveWindow(System.IntPtr h,int x,int y,int w,int hh,bool r);'
+$p = Start-Process $hub -PassThru; Start-Sleep 6; [U.W]::MoveWindow($p.MainWindowHandle, 0, 0, 900, 720, $true) | Out-Null; [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point 300,400; Start-Sleep 1; [System.Windows.Forms.SendKeys]::SendWait('+{TAB}+{TAB}'); Start-Sleep 1; Zdjecie 'okno-koniec-listy'; $p.Kill(); $p.WaitForExit()
 Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -match 'CCTVG\\Rekrutacja' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 Start-Process (Join-Path $env:LOCALAPPDATA 'Programs\CCTVG Rekrutacja\CCTVG Rekrutacja.exe') -ErrorAction SilentlyContinue; Start-Sleep 7; Zdjecie 'rekrutacja-zainstalowana'
 

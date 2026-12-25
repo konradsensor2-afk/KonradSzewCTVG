@@ -17,13 +17,15 @@ namespace Cctvg
     {
         public string Slug, Name, Desc, Mark, Color, On, Demo;
         public string[] Words;
-        public string Page { get { return Slug == "cctvg" ? Net.Site + "/igi.html" : Net.Site + "/program.html?p=" + Slug; } }
+        public bool Withdrawn; // wycofany ze sprzedaży: widoczny tylko tam, gdzie jest już zainstalowany
+        public string Page { get { return Slug == "cctvg" ? Net.Site + "/igi.html" : Withdrawn ? Net.Site + "/kontakt.html" : Net.Site + "/program.html?p=" + Slug; } }
     }
 
     public static class Catalog
     {
         static Prog P(string slug, string name, string desc, string mark, string color, string on, string demo, params string[] words)
         { return new Prog { Slug = slug, Name = name, Desc = desc, Mark = mark, Color = color, On = on, Demo = demo, Words = words }; }
+        static Prog Off(Prog p) { p.Withdrawn = true; return p; }
         public static readonly Prog[] All = {
             P("cctvg-spawacz", "Spawacz CAD", "Bramy, balustrady, lista cięcia i wycena", "Sp", "#cf420d", "#ffffff", "/spawacz/demo.html", "spawacz"),
             P("cctvg-stolarz", "Stolarz 3D CAD", "Meble na wymiar, formatki i rozkrój płyt", "St", "#e8b160", "#0f2a1e", "/stolarz/demo.html", "stolarz"),
@@ -32,7 +34,7 @@ namespace Cctvg
             P("cctvg-budowlanka", "Budowlanka PRO", "Kosztorysy, materiały i rozliczenia", "Bu", "#c9e23f", "#0f2a1e", "/demos/CCTVG_Budowlanka_DEMO.html", "budowlanka"),
             P("cctvg", "CCTVG I.G.I.", "Grafika, CAD, edycja zdjęć i podgląd 3D", "IGI", "#cb2a72", "#ffffff", "", "i.g.i", "cctvg igi"),
             P("cctvg1", "Moduł Rekrutacja", "Kandydaci, ogłoszenia i rozmowy", "Re", "#77399a", "#ffffff", "/rekrutacja/demo.html", "rekrutacja"),
-            P("modul-dla-firmy", "Moduł dla Firmy", "Awizacje, przepustki i ruch na terenie firmy", "Fi", "#077374", "#ffffff", "/demos/Modul_dla_Firmy_DEMO.html", "moduł dla firmy", "modul dla firmy", "modul firmowy", "moduł firmowy")
+            Off(P("modul-dla-firmy", "Moduł dla Firmy", "Awizacje, przepustki i ruch na terenie firmy", "Fi", "#077374", "#ffffff", "", "moduł dla firmy", "modul dla firmy", "modul firmowy", "moduł firmowy"))
         };
         public static Prog Find(string slug) { foreach (Prog p in All) if (p.Slug == slug) return p; return null; }
     }

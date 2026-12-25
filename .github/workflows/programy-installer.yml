@@ -5,7 +5,7 @@ on:
     branches: [main, 'claude/cctvg-programy']
     paths: ['installer/programy/**', '.github/workflows/programy-installer.yml']
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -46,3 +46,13 @@ jobs:
             wyniki/**
             installer/programy/Output/CCTVG-Programy-Setup.exe
           retention-days: 7
+      # Zrzuty ekranu i instalator do obejrzenia przed publikacją (gałąź robocza, nadpisywana przy każdym teście).
+      - name: Wyniki na galaz robocza
+        if: always() && github.ref == 'refs/heads/claude/cctvg-programy'
+        shell: pwsh
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP 'w'; New-Item -ItemType Directory $d | Out-Null
+          Copy-Item wyniki/* $d; Copy-Item installer/programy/Output/CCTVG-Programy-Setup.exe $d
+          Set-Location $d; git init -q -b wyniki; git add -A
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -qm 'Wyniki testu CCTVG Programy'
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" wyniki:claude/cctvg-programy-wyniki

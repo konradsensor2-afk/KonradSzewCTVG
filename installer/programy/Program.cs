@@ -238,7 +238,7 @@ namespace Cctvg
                 });
             }
         }
-        void Local(Row r, List<Local> inst) { Entry e; state.TryGetValue(r.P.Slug, out e); r.E = e; r.L = Reg.For(r.P, e, inst); }
+        void Local(Row r, List<Local> inst) { Entry e; state.TryGetValue(r.P.Slug, out e); r.E = e; r.L = Reg.For(r.P, e, inst); r.Visible = !r.P.Withdrawn || r.L != null; }
         void Summary()
         {
             int up = 0, have = 0, off = 0; foreach (Row r in rows) { if (r.St == Stan.Aktualizacja) up++; if (r.L != null) have++; if (r.Srv != null && r.Srv.Error != null) off++; }
@@ -295,7 +295,7 @@ namespace Cctvg
             if (r.L != null) menu.Items.Add("Zainstaluj ponownie", null, delegate { Install(r, null); }).Enabled = ready;
             menu.Items.Add(Key(r) == "" ? "Wpisz CD KEY" : "Zmień CD KEY", null, delegate { AskKey(r, null); });
             if (r.P.Demo != "") menu.Items.Add("Otwórz demo", null, delegate { App.Open(Net.Site + r.P.Demo); });
-            menu.Items.Add("Opis i zakup licencji", null, delegate { App.Open(r.P.Page); });
+            menu.Items.Add(r.P.Withdrawn ? "Kontakt w sprawie programu" : "Opis i zakup licencji", null, delegate { App.Open(r.P.Page); });
             menu.Show(r.More, new Point(0, r.More.Height));
         }
         string Key(Row r) { return r.E == null ? "" : Store.Unprotect(r.E.klucz); }

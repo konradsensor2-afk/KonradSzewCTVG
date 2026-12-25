@@ -25,6 +25,7 @@ static class Testy
         Is("masz nowsza", Logic.Status(new Local { Version = "1.5.0" }, new Entry { wgrano = "2026-12-20T00:00:00.0000000Z" }, s14), Stan.Aktualny);
         foreach (string[] t in new[] { new[] { "CCTVG Spawacz CAD", "cctvg-spawacz" }, new[] { "CCTVG Moduł Rekrutacja", "cctvg1" }, new[] { "CCTVG Hydraulik PRO 1.2", "cctvg-hydraulik-windows" }, new[] { "CCTVG I.G.I", "cctvg" }, new[] { "Moduł dla Firmy", "modul-dla-firmy" }, new[] { "CCTVG Spawacz CAD DEMO", "" }, new[] { "CCTVG Programy", "" }, new[] { "Google Chrome", "" } })
         { string hit = ""; foreach (Prog p in Catalog.All) if (Logic.Matches(p, t[0])) hit += p.Slug; Is("rozpoznanie " + t[0], hit, t[1]); }
+        string off = ""; foreach (Prog p in Catalog.All) if (p.Withdrawn) off += p.Slug; Is("wycofane ze sprzedazy", off, "modul-dla-firmy");
         Is("klucz czyszczony", Logic.CleanKey(" abcd1234-ABCD1234 \r\n"), "ABCD1234-ABCD1234"); Is("klucz zly", Logic.GoodKey("AB"), false); Is("klucz zly znak", Logic.GoodKey("ABCD1234\"}"), false);
         Is("r2 ok", Logic.GoodDownloadUrl("https://d1ee3f461f.r2.cloudflarestorage.com/a/b.exe?x=1"), true);
         foreach (string u in new[] { "http://d1ee.r2.cloudflarestorage.com/a", "https://r2.cloudflarestorage.com.zly.pl/a", "https://zly.pl/a.exe", "https://a@d1.r2.cloudflarestorage.com.x/", "https://d1ee.r2.cloudflarestorage.com:8443/a", "file:///c:/a.exe", "" }) Is("adres odrzucony " + u, Logic.GoodDownloadUrl(u), false);
