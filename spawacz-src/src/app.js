@@ -47,6 +47,8 @@ import { ornamentPaths, pathOutline, makeOrnament, ORNAMENTS, ORNAMENT_GROUPS, o
 import { bendWidth, curvePoints, curveOutline, curvePoint, curveCycles, CURVE_KINDS, curveLength, arcInfo, minRadius } from './curves.js';
 import { filletCorner, armAngle, jointCuts, fmtAngle } from './angles.js';
 import { recognizeSketch } from './sketch.js';
+import { ago, listRecent, putRecent, removeRecent } from './recent.js';
+import { search } from './search.js';
 
 var DEMO = __DEMO__,
   APP = 'CCTVG Spawacz CAD',
@@ -183,7 +185,9 @@ function applyState(state) {
 }
 function snapshot() {
   hist.undo.push(takeState());
-  if (hist.undo.length > 300) hist.undo.shift();
+  // najwyżej 300 kroków i ok. 60 mln znaków – bez tego duży projekt zajmowałby coraz więcej pamięci
+  let size = hist.undo.reduce((n, s) => n + s.entities.length, 0);
+  while (hist.undo.length > 300 || (size > 6e7 && hist.undo.length > 20)) size -= hist.undo.shift().entities.length;
   hist.redo = [];
   REV.edit();
 }
@@ -1078,6 +1082,8 @@ function axisSnap(n, t) {
           let u = rectPts(h);
           for (let d = 0; d < 4; d++) c.push([u[d], u[(d + 1) % 4]]);
         }
+      // punkt przecięcia leży na obu odcinkach, więc dalekie odcinki nic nie wniosą
+      c = c.filter(([a, b]) => distToSeg(n, a, b) <= e + 0.01);
       if (c.length < 400)
         for (let h = 0; h < c.length; h++)
           for (let u = h + 1; u < c.length; u++) {
@@ -2636,6 +2642,11 @@ function rotateView(n) {
   draw();
 }
 addEventListener('keydown', (n) => {
+  if ((n.ctrlKey || n.metaKey) && n.key.toLowerCase() === 'k') {
+    n.preventDefault();
+    if (!$('dlg').open && $('licView')?.hidden !== false) openFinder();
+    return;
+  }
   n.key === 'Shift' && (shiftDown = true);
   if (n.target.closest('input,textarea,select') && n.target.id !== 'cmd') return;
   if (n.key === ' ' && n.target.id !== 'cmd') {
@@ -2645,6 +2656,11 @@ addEventListener('keydown', (n) => {
   }
   let t = n.key.toLowerCase();
   if ($('dlg').open) return;
+  // ekran powitalny zasłania rysunek, więc skróty rysunku nie mogą w tym czasie działać
+  if (!$('welcome').hidden && !(n.ctrlKey && ['o', 's'].includes(t))) {
+    if (t === 'escape') showWelcome(false);
+    return;
+  }
   if (n.ctrlKey && ['c', 'x', 'v', 'd'].includes(t) && !(n.target.id === 'cmd' && $('cmd').value)) {
     n.preventDefault();
     if (t === 'v') pasteClip();
@@ -2881,6 +2897,11 @@ function secSvg(n, t = 34) {
       return `<svg viewBox="0 0 ${t} ${t}" width="${t}" height="${t}"><circle cx="${s}" cy="${s}" r="${r(n.d / 2) - Math.max(0.8, r(n.t) / 2)}" fill="none" stroke="currentColor" stroke-width="${Math.max(1.6, r(n.t))}"/></svg>`;
     case 'pret':
       return `<svg viewBox="0 0 ${t} ${t}" width="${t}" height="${t}"><circle cx="${s}" cy="${s}" r="${r(n.d / 2)}" fill="currentColor"/></svg>`;
+    case 'pretsz': {
+      const R = r(n.b / 2) * 1.1547;
+      a = `M${[0, 1, 2, 3, 4, 5].map((k) => `${(s + R * Math.sin((k * Math.PI) / 3)).toFixed(2)} ${(s - R * Math.cos((k * Math.PI) / 3)).toFixed(2)}`).join('L')}z`;
+      break;
+    }
     case 'pretkw':
       a = l(-n.b / 2, n.h / 2, n.b, n.h);
       break;
@@ -2900,8 +2921,9 @@ function secSvg(n, t = 34) {
       break;
     }
     case 'teownik': {
-      let c = Math.max(n.t, e * 0.08);
-      a = l(-n.b / 2, n.h / 2, n.b, c) + l(-c / 2, n.h / 2 - c, c, n.h - c);
+      let c = Math.max(n.t, e * 0.08),
+        w = Math.max(n.tw || n.t, e * 0.06);
+      a = l(-n.b / 2, n.h / 2, n.b, c) + l(-w / 2, n.h / 2 - c, w, n.h - c);
       break;
     }
     case 'zetownik': {
@@ -2917,7 +2939,8 @@ function secSvg(n, t = 34) {
       a =
         l(u, n.h / 2, n.b, c) +
         l(u, -n.h / 2 + c, n.b, c) +
-        (n.kind === 'ipe' ? l(-h / 2, n.h / 2 - c, h, n.h - 2 * c) : l(u, n.h / 2 - c, h, n.h - 2 * c));
+        (n.kind === 'ipe' ? l(-h / 2, n.h / 2 - c, h, n.h - 2 * c) : l(u, n.h / 2 - c, h, n.h - 2 * c)) +
+        (n.lip ? l(n.b / 2 - h, n.h / 2 - c, h, n.lip - c) + l(n.b / 2 - h, -n.h / 2 + n.lip, h, n.lip - c) : '');
       break;
     }
   }
@@ -2945,8 +2968,8 @@ function pickProfile(n, t, e = false) {
   let i = 'Wszystkie',
     s = '';
   showDialog(
-    `Biblioteka profili stalowych · ${PROFILES.length} pozycji`,
-    `<div class="pkTop"><input id="pkQ" placeholder="Szukaj: np. 40x40, HEB 200, L50, Ø48, płaskownik 60…" autocomplete="off"></div>
+    `Biblioteka profili · ${PROFILES.length} pozycji`,
+    `<div class="pkTop"><input id="pkQ" placeholder="Szukaj: np. 40x40, HEB 200, ceownik 100, L50, Ø48, inox, alu…" autocomplete="off"></div>
    <div class="pkCats" id="pkCats">${['★ Ulubione', '⟲ Ostatnie', ...CATEGORIES.map((l) => l[0])].map((l) => `<button type="button" data-c="${l}" class="${l === i ? 'on' : ''}">${l}</button>`).join('')}</div>
    <div class="pkList" id="pkList"></div>${e ? '<div class="row2"><button type="button" class="btn ghost" id="pkNone">Zwykła linia (bez profilu)</button></div>' : ''}`,
   );
@@ -2976,7 +2999,7 @@ function pickProfile(n, t, e = false) {
       }
       let h = '',
         u = '';
-      for (let d of c.slice(0, 400)) {
+      for (let d of c) {
         if (d.group !== u) {
           u = d.group;
           h += `<div class="pkG">${esc(u)}</div>`;
@@ -3230,7 +3253,7 @@ function panel() {
     e += '<h4>Jak zacząć</h4><ol class="steps"><li><b>Narysuj ramę lub belkę</b>Klikaj punkty albo wpisuj wymiary.</li><li><b>Dodaj tralki, blachę, wymiary</b>Narzędzia są po lewej.</li><li><b>Otwórz Listę i wycenę</b>Długości i cięcia policzą się same.</li></ol>';
   let i = totals(doc),
     s = weldSummary(doc);
-  if (doc.entities.length) e += `<h4>Cały projekt</h4><div class="stats"><div><b>${fmt(i.kg, 1)}</b><span>kg stali</span></div><div><b>${i.cl.reduce((r, o) => r + o.qty, 0)}</b><span>elementów</span></div><div><b>${s.count}</b><span>spoin</span></div><div><b>${fmt(i.paint, 2)}</b><span>m² malowania</span></div></div>`;
+  if (doc.entities.length) e += `<h4>Cały projekt</h4><div class="stats"><div><b>${fmt(i.kg, 1)}</b><span>kg razem</span></div><div><b>${i.cl.reduce((r, o) => r + o.qty, 0)}</b><span>elementów</span></div><div><b>${s.count}</b><span>spoin</span></div><div><b>${fmt(i.paint, 2)}</b><span>m² malowania</span></div></div>`;
   n.innerHTML = e;
   bindPanel();
   bindExtra();
@@ -3949,6 +3972,7 @@ function changed() {
   if (drawerOpen()) renderCutList();
 }
 function updateTitle() {
+  autosaveSoon();
   $('title').textContent = (doc.name || 'Projekt') + (REV.dirty ? ' •' : '');
   $('title').title = REV.dirty ? 'Niezapisane zmiany (•)' : 'Bez niezapisanych zmian';
   let n = REV.info,
@@ -3967,14 +3991,17 @@ function updateTitle() {
     $('prevBtn').hidden = !previousProject;
   }
 }
-var lastAutosave = null,
+var blankStart = false,
+  lastAutosave = null,
   autosavePaused = false;
 function autosave() {
-  if (DEMO || autosavePaused) return;
+  // pusty rysunek, który pojawił się tylko z braku kopii, nie może jej później nadpisać
+  if (DEMO || autosavePaused || (blankStart && !doc.entities.length && !REV.dirty)) return;
   lastAutosave = {
     ok: store.set('sp_autosave', serializeDoc(doc)),
     at: new Date(),
   };
+  if (lastAutosave.ok) store.set('sp_autosave_czas', String(Date.now()));
   let n = $('autosaved');
   if (n) {
     n.textContent = lastAutosave.ok
@@ -3984,6 +4011,62 @@ function autosave() {
   }
 }
 setInterval(autosave, 3e4);
+let soonTimer = null,
+  soonRev = -1;
+/** Kopia półtorej sekundy po ostatniej zmianie, a nie dopiero po 30 s. */
+function autosaveSoon() {
+  if (DEMO || !REV.dirty || soonRev === REV.rev) return;
+  soonRev = REV.rev;
+  clearTimeout(soonTimer);
+  soonTimer = setTimeout(() => {
+    autosave();
+    remember();
+  }, 1500);
+}
+
+/* Ostatnie projekty */
+let projectId = store.get('sp_projekt') || uid(),
+  rememberedRev = -1;
+function setProjectId(id) {
+  projectId = id;
+  rememberedRev = -1;
+  DEMO || store.set('sp_projekt', id);
+}
+/** Mały podgląd rysunku, zawsze na jasnym tle (jak kartka). */
+function thumbnail(entities, w = 300, h = 180) {
+  if (!bbox(entities)) return '';
+  const canvas = document.createElement('canvas'), theme = st.theme;
+  st.theme = 'light';
+  try {
+    previewOn(canvas, entities, w, h, 14);
+    return canvas.toDataURL('image/webp', 0.8);
+  } catch {
+    return '';
+  } finally {
+    st.theme = theme;
+  }
+}
+/** Odkłada bieżący projekt na listę ostatnich. Zwraca true, gdy kopia jest bezpieczna. */
+async function remember(force = false) {
+  if (DEMO || !doc.entities.length || !(REV.dirty || force)) return false;
+  if (rememberedRev === REV.rev) return true;
+  const rev = REV.rev, id = projectId;
+  const row = { id, name: doc.name, client: doc.client, at: Date.now(), count: doc.entities.length, dirty: REV.dirty, thumb: thumbnail(doc.entities), data: serializeDoc(doc) };
+  const ok = await putRecent(row);
+  if (ok && id === projectId) rememberedRev = rev;
+  return ok;
+}
+async function openRecent(row) {
+  const kept = await remember();
+  const read = readAutosave(row.data, { blankDoc });
+  if (read.state !== 'valid') return toast('Tej kopii nie da się odczytać. Otwórz projekt z pliku.', 5e3);
+  if (!replaceDoc(read.doc, { ask: !kept, id: row.id })) return;
+  if (row.dirty) REV.reset(false);
+  updateTitle();
+  setTool('select');
+  toast(`Otwarto „${doc.name}”.`);
+}
+addEventListener('pagehide', () => remember());
 addEventListener('beforeunload', (n) => {
   autosave();
   if (!DEMO && REV.dirty) {
@@ -4030,6 +4113,8 @@ async function saveFile() {
         await s.close();
         REV.commit(n, 'plik');
         updateTitle();
+        rememberedRev = -1;
+        remember(true);
         toast('Zapisano: ' + i.name + (REV.dirty ? ' – zmiany z czasu zapisu nie są w pliku (•)' : ''));
       } catch (s) {
         toast('Błąd zapisu pliku: ' + (s?.message || s) + ' – zmiany nadal są niezapisane.', 6e3);
@@ -4042,6 +4127,8 @@ async function saveFile() {
   download(t, e, 'application/json');
   REV.commit(n, 'pobrano');
   updateTitle();
+  rememberedRev = -1;
+  remember(true);
   toast(`Rozpoczęto pobieranie pliku „${e}” – przeglądarka zapisze go w folderze pobranych plików.`, 5e3);
 }
 function openFile() {
@@ -4061,30 +4148,38 @@ $('fileIn').addEventListener('change', async (n) => {
     blankDoc: blankDoc,
   });
   if (!i.ok) return openError(t.name, i.error);
-  if (replaceDoc(i.doc)) toast('Otwarto ' + t.name + (i.warnings.length ? ' – ' + i.warnings[0] : ''), i.warnings.length ? 6e3 : 2600);
+  // ten sam plik otwarty ponownie nie tworzy drugiego wpisu na liście
+  const text = serializeDoc(i.doc), twin = DEMO ? null : (await listRecent()).find((r) => r.data === text);
+  if (!replaceDoc(i.doc, { id: twin?.id })) return;
+  remember(true);
+  toast('Otwarto ' + t.name + (i.warnings.length ? ' – ' + i.warnings[0] : ''), i.warnings.length ? 6e3 : 2600);
 });
 function openError(n, t) {
   toast(`Nie otwarto „${n}”. ${t} Bieżący rysunek i historia cofania są bez zmian.`, 8e3);
 }
 var previousProject = null;
-function replaceDoc(n, { ask: t = true } = {}) {
+function replaceDoc(n, { ask: t = true, id } = {}) {
   return t &&
     REV.dirty &&
     (doc.entities.length || doc.name !== 'Nowy projekt') &&
     !confirm(`Projekt „${doc.name}” ma niezapisane zmiany.
 
-OK – zastąp go (wrócisz do niego przyciskiem „↶ Poprzedni projekt” na dolnym pasku).
+OK – zastąp go (wrócisz do niego z menu Plik → Wróć do poprzedniego projektu).
 Anuluj – zostań przy bieżącym projekcie.`)
     ? false
-    : ((doc.entities.length || REV.dirty) &&
+    : ((blankStart = false),
+      (doc.entities.length || REV.dirty) &&
         ((previousProject = {
           doc: JSON.parse(JSON.stringify(doc)),
           undo: hist.undo.slice(),
           redo: hist.redo.slice(),
           dirty: REV.dirty,
+          id: projectId,
         }),
+        remember(),
         DEMO || store.set('sp_poprzedni', JSON.stringify(previousProject.doc))),
       loadDoc(n),
+      setProjectId(id || uid()),
       true);
 }
 function backToPrevious() {
@@ -4094,9 +4189,12 @@ function backToPrevious() {
       undo: hist.undo.slice(),
       redo: hist.redo.slice(),
       dirty: REV.dirty,
+      id: projectId,
     },
     t = previousProject;
+  remember();
   loadDoc(t.doc);
+  setProjectId(t.id);
   hist.undo = t.undo;
   hist.redo = t.redo;
   if (t.dirty) REV.reset(false);
@@ -4406,7 +4504,7 @@ function openExamples() {
       ['catalog', 'Wzornik kowalstwa', '15 wzorów'],
     ]
       .map(([t, e, i]) => `<button class="btn ghost" data-ex="${t}"><b>${e}</b><br><small>${i}</small></button>`)
-      .join('')}</div><p class="muted">Bieżący projekt z niezapisanymi zmianami można przywrócić przyciskiem „↶ Poprzedni projekt”.</p>`,
+      .join('')}</div><p class="muted">Bieżący projekt z niezapisanymi zmianami można przywrócić z menu Plik.</p>`,
   );
   $('dlgB')
     .querySelectorAll('[data-ex]')
@@ -5112,8 +5210,7 @@ function openBuilder(kind = builderState.kind) {
   requestAnimationFrame(refresh);
 }
 /** Rysuje dowolne elementy na podanym płótnie tym samym kodem co główny rysunek. */
-function previewOn(canvas, entities) {
-  const w = canvas.clientWidth, h = canvas.clientHeight;
+function previewOn(canvas, entities, w = canvas.clientWidth, h = canvas.clientHeight, pad = 35) {
   if (!w || !h) return;
   const keep = { doc, W, H, DPR, cx, view: { ...st.view }, sel: st.sel, grid: st.grid, tool: st.tool, pts: st.pts, under: underlayImg, box: st.box, draft: st.draft, marks: st.marks, snapPt: st.snapPt };
   canvas.width = w * 2;
@@ -5125,7 +5222,7 @@ function previewOn(canvas, entities) {
     underlayImg = null;
     Object.assign(st, { sel: new Set(), grid: false, tool: 'select', pts: [], box: null, draft: null, marks: false, snapPt: null });
     const b = bbox(entities);
-    Object.assign(st.view, { rot: 0, ox: (b.x0 + b.x1) / 2, oy: (b.y0 + b.y1) / 2, s: Math.min((w - 70) / Math.max(1, b.x1 - b.x0), (h - 60) / Math.max(1, b.y1 - b.y0)) });
+    Object.assign(st.view, { rot: 0, ox: (b.x0 + b.x1) / 2, oy: (b.y0 + b.y1) / 2, s: Math.min((w - 2 * pad) / Math.max(1, b.x1 - b.x0), (h - 2 * pad) / Math.max(1, b.y1 - b.y0)) });
     draw(true);
   } finally {
     ({ doc, W, H, DPR, cx } = keep);
@@ -5135,27 +5232,152 @@ function previewOn(canvas, entities) {
   }
 }
 
-function showWelcome(on) {
-  const w = $('welcome');
+var NEWS = [
+  ['find', 'Szukaj wszystkiego', 'Ctrl+K i wpisz, czego potrzebujesz: „tralki”, „wycena”, „40x40”.'],
+  ['', `${PROFILES.length} profili`, 'HEM, HEAA, IPE A i O, ceowniki z odgięciem, teowniki z połówek, nierdzewka i aluminium.'],
+  ['', 'Ostatnie projekty', '12 ostatnich projektów z podglądem. Kopia powstaje chwilę po każdej zmianie.'],
+  ['', 'Płynna praca na dużych projektach', 'Przy 1500 belkach ruch myszy jest ok. 100 razy szybszy.'],
+];
+const welcomeOnStart = () => store.get('sp_powitanie') !== '0';
+function openNews() {
+  store.set('sp_nowosci', VERSION);
+  showDialog(`Co nowego w ${VERSION}`, `<div class="news">${NEWS.map(([, name, text]) => `<div><b>${name}</b><span>${text}</span></div>`).join('')}</div>`, 'small');
+}
+/** Rama spawana na ekranie powitalnym. Rysuje się raz, przy uruchomieniu programu. */
+const weldArt = (play) => `<svg class="weldArt${play ? ' play' : ''}" viewBox="0 0 260 150" aria-hidden="true">
+ <g class="steel"><path d="M20 20H240V130H20z"/><path d="M34 34H226V116H34z"/><path d="M20 20l14 14M240 20l-14 14M20 130l14-14M240 130l-14-14"/>${[66, 98, 130, 162, 194].map((x) => `<path d="M${x - 3} 34V116M${x + 3} 34V116"/>`).join('')}</g>
+ <path class="bead" pathLength="100" d="M34 116H226"/><g class="spark"><circle r="9"/><circle r="3.5"/><path d="M0-6V-18M7-5L15-13M-7-5L-15-13M10 1L20-2M-10 1L-20-2"/></g></svg>`;
+let welcomeTurn = 0;
+async function showWelcome(on, starting = false) {
+  const w = $('welcome'), turn = ++welcomeTurn;
   w.hidden = !on;
   if (!on) return;
+  st.tool === 'select' || setTool('select');
   const cards = [
-    ['builder', 'builder', 'Kreator', 'Rama, brama, balustrada lub kratownica z kilku wymiarów'],
-    ['new', 'new', 'Pusty rysunek', 'Rysujesz od zera, program podpowiada każdy krok'],
-    ['sketch', 'sketch', 'Ze zdjęcia szkicu', 'Program odczyta linie z kartki i przeskaluje je'],
-    ['open', 'open', 'Otwórz projekt', 'Plik .cctvgw z dysku'],
-    ['sample', 'sample', 'Przykłady', 'Gotowe bramy i balustrady do przerobienia'],
-    ['artExamples', 'art', 'Kowalstwo', '15 ornamentów i trzy ozdobne przęsła'],
+    ['builder', 'builder', 'Kreator', 'Brama, balustrada, rama z wymiarów'],
+    ['new', 'new', 'Pusty rysunek', 'Od zera, krok po kroku'],
+    ['sketch', 'sketch', 'Ze zdjęcia szkicu', 'Program odczyta linie z kartki'],
+    ['open', 'open', 'Otwórz plik', 'Projekt .cctvgw z dysku'],
+    ['sample', 'sample', 'Przykłady', 'Gotowe projekty do przerobienia'],
+    ['artExamples', 'art', 'Kowalstwo', 'Ornamenty i ozdobne przęsła'],
   ];
-  w.innerHTML = `<div class="wel"><h1>Co robimy?</h1><p>Narysuj konstrukcję, a lista cięcia, rozkrój prętów i wycena policzą się same.</p><div class="welG">${cards.map(([act, ic, name, text]) => `<button type="button" data-w="${act}">${icon(ic)}<b>${name}</b><span>${text}</span></button>`).join('')}</div><div class="welF"><span>${DEMO ? 'Wersja demo: wszystko działa, zapis i eksport są w pełnej wersji.' : 'Praca zapisuje się sama na tym komputerze co 30 sekund.'}</span><span class="row2" style="margin:0">${DEMO && window.startDemo ? '<button class="btn" type="button" data-tour>Pokaż na żywo</button>' : ''}<button class="btn ghost" type="button" data-close>${doc.entities.length ? 'Wróć do rysunku' : 'Zamknij'}</button></span></div></div>`;
+  const work = doc.entities.length > 0, hour = new Date().getHours(), who = (doc.author || store.get('sp_autor') || '').trim().split(/\s+/)[0];
+  const hello = `${hour >= 18 || hour < 4 ? 'Dobry wieczór' : 'Dzień dobry'}${who ? `, ${esc(who)}` : ''}`;
+  const unseen = store.get('sp_nowosci') !== VERSION;
+  const elements = (n) => `${n} el.`;
+  const picture = (src) => (src ? `<img src="${src}" alt="">` : '<i></i>');
+  w.innerHTML = `<div class="wel">
+   <header class="welH"><div><h1>${hello}</h1><p>Narysuj konstrukcję, a lista cięcia, rozkrój prętów i wycena policzą się same.</p>
+    <div class="row2">${work ? '<button type="button" class="btn big" data-close>Wróć do rysunku</button>' : '<button type="button" class="btn big" data-w="builder">Zacznij od kreatora</button>'}${DEMO && window.startDemo ? '<button class="btn ghost big" type="button" data-tour>Pokaż na żywo</button>' : '<button type="button" class="btn ghost big" data-w="find">Szukaj <kbd>Ctrl+K</kbd></button>'}</div></div>${weldArt(starting)}</header>
+   <section id="welRecent"${work ? '' : ' hidden'}></section>
+   <section><h2>Zacznij nowy</h2><div class="welG">${cards.map(([act, ic, name, text]) => `<button type="button" data-w="${act}">${icon(ic)}<span><b>${name}</b><small>${text}</small></span></button>`).join('')}</div></section>
+   ${unseen ? `<section class="welN"><h2>Nowe w ${VERSION}<button type="button" class="link" data-seen>Ukryj</button></h2><div>${NEWS.map(([act, name, text]) => `<div><b>${name}</b><span>${text}</span></div>`).join('')}</div></section>` : ''}
+   <footer class="welF"><span>${DEMO ? 'Wersja demo: wszystko działa, zapis i eksport są w pełnej wersji.' : 'Praca zapisuje się sama na tym komputerze.'}</span>${DEMO ? '<button class="btn ghost" type="button" data-close>Zamknij</button>' : `<label class="chk"><input type="checkbox" id="welStart" ${welcomeOnStart() ? 'checked' : ''}> Pokazuj przy uruchomieniu</label>`}</footer></div>`;
+  w.scrollTop = 0;
   w.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => ACT[b.dataset.w]()));
-  w.querySelector('[data-close]').onclick = () => showWelcome(false);
+  w.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => showWelcome(false)));
+  const seen = w.querySelector('[data-seen]');
+  if (seen)
+    seen.onclick = () => {
+      store.set('sp_nowosci', VERSION);
+      w.querySelector('.welN').remove();
+    };
+  const box = $('welStart');
+  if (box) box.onchange = () => store.set('sp_powitanie', box.checked ? '1' : '0');
   const tour = w.querySelector('[data-tour]');
   if (tour)
     tour.onclick = () => {
       showWelcome(false);
       window.startDemo();
     };
+  if (DEMO) return void ($('welRecent').hidden = true);
+  const fill = (rows) => {
+    const list = rows.filter((r) => r.id !== projectId || !work).slice(0, work ? 5 : 6), part = $('welRecent');
+    part.hidden = !work && !list.length;
+    const now = work ? `<div class="welP now"><button type="button" data-close>${picture(thumbnail(doc.entities))}<b>${esc(doc.name)}</b><small>otwarty teraz · ${elements(doc.entities.length)}</small></button></div>` : '';
+    part.innerHTML = `<h2>Ostatnie projekty</h2><div class="welR">${now}${list.map((r, i) => `<div class="welP"><button type="button" data-open="${i}">${picture(r.thumb)}<b>${esc(r.name)}</b><small>${ago(r.at)} · ${elements(r.count)}${r.client ? ` · ${esc(r.client)}` : ''}</small></button><button type="button" class="rm" data-rm="${i}" title="Usuń z listy" aria-label="Usuń z listy: ${esc(r.name)}">×</button></div>`).join('')}</div>`;
+    part.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => showWelcome(false)));
+    part.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => openRecent(list[b.dataset.open])));
+    part.querySelectorAll('[data-rm]').forEach(
+      (b) =>
+        (b.onclick = async () => {
+          const r = list[b.dataset.rm];
+          if (!confirm(`Usunąć „${r.name}” z listy?\n\nZniknie kopia z tego programu. Plik .cctvgw, jeśli go zapisałeś, zostaje na dysku.`)) return;
+          await removeRecent(r.id);
+          fill(await listRecent());
+        }),
+    );
+  };
+  if (work) fill([]);
+  const rows = await listRecent();
+  if (turn === welcomeTurn) fill(rows);
+}
+
+/** Szukaj (Ctrl+K): narzędzia, polecenia, konstrukcje z kreatora i profile w jednym miejscu. */
+function finderItems() {
+  const tool = (id, words = '') => ({ name: TOOLS[id][0], words: `rysuj narzędzie ${words}`, key: TOOLS[id][1], ic: toolIcon(id), run: () => (id === 'ornament' ? openOrnaments() : setTool(id)) });
+  const act = (id, name, words = '', key = '', ic = id) => ({ name, words, key, ic: icon(ic), run: () => ACT[id]() });
+  return [
+    tool('frame', 'prostokąt profil krata'), tool('beam', 'profil pręt rura słupek'), tool('tralki', 'szczeble pręty wypełnienie balustrada'), tool('dim', 'zwymiaruj długość odległość'), tool('weld', 'spaw spawanie'),
+    act('cut', 'Lista cięcia', 'zestawienie pozycje długości materiał'), act('quote', 'Wycena', 'koszt cena oferta kosztorys pieniądze'), act('stock', 'Rozkrój prętów', 'cięcie sztangi ile kupić odpad'),
+    act('sheet', 'Drukuj arkusz A3', 'pdf wydruk rysunek', 'Ctrl+P'), act('save', 'Zapisz projekt', 'plik', 'Ctrl+S'),
+    tool('select', 'wskaż'), tool('plate', 'płyta arkusz'), tool('circle', 'okrąg wiercenie śruba średnica'), tool('arc3', 'gięcie'), tool('line', 'odcinek'), tool('rect', ''), tool('curve', 'parabola półokrąg gięty profil'), tool('ornament', 'spirala woluta ozdoby'), tool('sheet', 'wypełnienie'), tool('text', 'napis opis'), tool('angle', 'zmierz'), tool('fillet', 'promień narożnik'), tool('move', 'przestaw'),
+    ...Object.entries(BUILDERS).map(([k, b]) => ({ name: `Kreator: ${b.name}`, words: `${b.info} konstrukcja`, ic: icon('builder'), run: () => openBuilder(k) })),
+    act('new', 'Nowy projekt', 'pusty rysunek'), act('open', 'Otwórz projekt', 'plik wczytaj', 'Ctrl+O'), act('info', 'Nazwa, klient, autor', 'opis projektu tabelka'), act('sketch', 'Rysunek ze zdjęcia szkicu', 'kartka foto skan'), act('sample', 'Przykłady', 'wzory gotowe'), act('artExamples', 'Wzornik kowalski', 'ornamenty przęsła'), act('welcome', 'Ekran startowy', 'ostatnie projekty powitalny'),
+    act('dxf', 'Eksport DXF', 'cad zapis rysunek'), act('dxfPlates', 'DXF blach na laser', 'plazma wypalanie'), act('csv', 'Lista cięcia do Excela', 'csv eksport', '', 'cut'), act('png', 'Obraz rysunku PNG', 'zdjęcie eksport'), act('png3d', 'Obraz modelu 3D PNG', 'zdjęcie eksport', '', 'png'),
+    act('duplicate', 'Kopiuj zaznaczone', 'powiel', 'Ctrl+D'), act('array', 'Szyk', 'powtórz kolumny rzędy'), act('rotate', 'Obróć zaznaczone', 'kąt'), act('mirror', 'Lustro', 'odbicie symetria'), act('split', 'Podziel w przecięciach', 'rozetnij'), act('secrot', 'Obróć przekrój o 90°', 'profil'), act('toframe', 'Zamień prostokąt na ramę', ''),
+    act('marks', 'Numery pozycji', 'oznaczenia kółka'), act('span', 'Podział rozpiętości', 'rozstaw kalkulator'), act('fit', 'Dopasuj widok', 'zoom całość', 'F', 'span'), act('theme', 'Motyw jasny lub ciemny', 'kolory wygląd noc', '', 'info'), act('help', 'Skróty klawiszowe', 'pomoc klawisze', '', 'info'), act('news', 'Co nowego', 'wersja zmiany', '', 'info'),
+  ];
+}
+let finderProfiles = null;
+function openFinder() {
+  const items = finderItems();
+  finderProfiles ||= PROFILES.map((p) => ({ name: p.name, words: `${p.group} ${p.kind}`, profile: p }));
+  showDialog('Szukaj', '<input id="fnQ" type="text" placeholder="np. tralki, wycena, brama, 40x40x3" autocomplete="off" aria-label="Szukaj" role="combobox" aria-expanded="true" aria-controls="fnL"><div id="fnL" role="listbox"></div>', 'small finder');
+  const input = $('fnQ'), box = $('fnL');
+  let list = [], at = 0;
+  const mark = () => {
+    box.querySelectorAll('button').forEach((b, i) => (b.classList.toggle('on', i === at), b.setAttribute('aria-selected', i === at)));
+    box.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
+  };
+  const go = (item) => {
+    if (!item) return;
+    closeDialog();
+    showWelcome(false);
+    if (item.profile) {
+      st.profile = item.profile.id;
+      store.set('sp_profile', st.profile);
+      setTool('beam');
+      toast(`Belka z profilu ${item.profile.name}`);
+    } else item.run();
+  };
+  const show = () => {
+    const q = input.value.trim(), commands = search(items, q, q ? 8 : 10);
+    // profile dopiero po wpisaniu czegoś – jest ich kilkaset
+    list = [...commands, ...(q.length > 1 ? search(finderProfiles, q, 14 - commands.length) : [])];
+    at = 0;
+    box.innerHTML = list.length
+      ? list.map((x, i) => `<button type="button" role="option" tabindex="-1" data-i="${i}">${x.profile ? secSvg(x.profile, 22) : x.ic || '<i></i>'}<span>${esc(x.name)}${x.profile ? `<small>${esc(x.profile.group)}</small>` : ''}</span>${x.key ? `<kbd>${x.key}</kbd>` : ''}</button>`).join('')
+      : `<p class="muted">Nic nie pasuje do „${esc(q)}”. Spróbuj krócej, np. „rama” albo „40x20”.</p>`;
+    mark();
+  };
+  input.oninput = show;
+  input.onkeydown = (e) => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (list.length) at = (at + (e.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length;
+      mark();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      go(list[at]);
+    }
+  };
+  box.onclick = (e) => {
+    const b = e.target.closest('[data-i]');
+    if (b) go(list[b.dataset.i]);
+  };
+  show();
+  input.focus();
 }
 /** Menu z paska: jedno otwarte naraz, zamyka się po wyborze, kliknięciu obok i Esc. */
 function bindMenus() {
@@ -5240,6 +5462,8 @@ function bindUI() {
     dxfPlates: exportPlates,
     builder: () => openBuilder(),
     welcome: () => showWelcome(true),
+    find: openFinder,
+    news: openNews,
     duplicate: duplicateSel,
     array: arraySel,
     rotate: rotateSel,
@@ -5337,7 +5561,7 @@ function bindUI() {
   document.body.classList.add('nospin');
 }
 const keyList = (rows) => `<dl>${rows.map(([k, t]) => `<dt>${k.split(' ').map((x) => (x === '/' ? '/' : `<kbd>${x.replace('<', '&lt;')}</kbd>`)).join(' ')}</dt><dd>${t}</dd>`).join('')}</dl>`;
-const HELP = `<div class="keys"><div><h4>Rysowanie</h4>${keyList([['E', 'rama z profilu'], ['B', 'belka z profilu'], ['L', 'linia'], ['P', 'prostokąt'], ['K', 'blacha'], ['O', 'okrąg lub otwór'], ['U', 'profil gięty'], ['N', 'łuk przez 3 punkty'], ['I', 'kowalstwo'], ['J / H', 'tralki / blacha w ramę'], ['Z', 'zaokrąglenie narożnika']])}<h4>Opis</h4>${keyList([['W', 'wymiar'], ['A', 'kąt'], ['S', 'spoina'], ['T', 'tekst']])}<h4>Wpisywanie wymiarów</h4>${keyList([['1200', 'długość w stronę kursora'], ['500<45', '500 mm pod kątem 45°'], ['<30', 'zablokuj kierunek 30°'], ['@300;200', 'przesunięcie o X;Y'], ['600×400', 'rama, blacha: szer. × wys.']])}</div><div><h4>Edycja</h4>${keyList([['V', 'zaznacz'], ['M', 'przesuń'], ['↑ ↓ ← →', 'przesuń zaznaczone o 1 mm, z Shift o 10 mm'], ['Ctrl+C / Ctrl+V', 'kopiuj i wklej przy kursorze'], ['Ctrl+D', 'powiel'], ['Ctrl+A', 'zaznacz wszystko'], ['Delete', 'usuń'], ['Ctrl+Z / Ctrl+Y', 'cofnij i ponów'], ['Esc', 'przerwij'], ['Tab', 'następny punkt przyciągania']])}<h4>Widok</h4>${keyList([['F', 'dopasuj do okna'], ['1 / 2 / 3', '2D, 3D, oba'], ['R', 'obróć rysunek o 90°'], ['Shift', 'podczas rysowania: kąty co 45°'], ['F8', 'kąty proste'], ['F3', 'przyciąganie'], ['G', 'siatka']])}<p class="muted">Kółko myszy przybliża, prawy przycisk przesuwa, Ctrl + kółko obraca rysunek. W 3D lewy przycisk obraca model.</p><h4>Plik</h4>${keyList([['Ctrl+S', 'zapisz'], ['Ctrl+O', 'otwórz'], ['Ctrl+P', 'arkusz A3']])}</div></div><p class="muted">CCTVG Spawacz CAD ${VERSION} · konradszewcctvg.org · pomoc: 731 263 588</p>`;
+const HELP = `<div class="keys"><div><h4>Rysowanie</h4>${keyList([['E', 'rama z profilu'], ['B', 'belka z profilu'], ['L', 'linia'], ['P', 'prostokąt'], ['K', 'blacha'], ['O', 'okrąg lub otwór'], ['U', 'profil gięty'], ['N', 'łuk przez 3 punkty'], ['I', 'kowalstwo'], ['J / H', 'tralki / blacha w ramę'], ['Z', 'zaokrąglenie narożnika']])}<h4>Opis</h4>${keyList([['W', 'wymiar'], ['A', 'kąt'], ['S', 'spoina'], ['T', 'tekst']])}<h4>Wpisywanie wymiarów</h4>${keyList([['1200', 'długość w stronę kursora'], ['500<45', '500 mm pod kątem 45°'], ['<30', 'zablokuj kierunek 30°'], ['@300;200', 'przesunięcie o X;Y'], ['600×400', 'rama, blacha: szer. × wys.']])}</div><div><h4>Edycja</h4>${keyList([['V', 'zaznacz'], ['M', 'przesuń'], ['↑ ↓ ← →', 'przesuń zaznaczone o 1 mm, z Shift o 10 mm'], ['Ctrl+C / Ctrl+V', 'kopiuj i wklej przy kursorze'], ['Ctrl+D', 'powiel'], ['Ctrl+A', 'zaznacz wszystko'], ['Delete', 'usuń'], ['Ctrl+Z / Ctrl+Y', 'cofnij i ponów'], ['Esc', 'przerwij'], ['Tab', 'następny punkt przyciągania']])}<h4>Widok</h4>${keyList([['F', 'dopasuj do okna'], ['1 / 2 / 3', '2D, 3D, oba'], ['R', 'obróć rysunek o 90°'], ['Shift', 'podczas rysowania: kąty co 45°'], ['F8', 'kąty proste'], ['F3', 'przyciąganie'], ['G', 'siatka']])}<p class="muted">Kółko myszy przybliża, prawy przycisk przesuwa, Ctrl + kółko obraca rysunek. W 3D lewy przycisk obraca model.</p><h4>Plik</h4>${keyList([['Ctrl+K', 'szukaj polecenia lub profilu'], ['Ctrl+S', 'zapisz'], ['Ctrl+O', 'otwórz'], ['Ctrl+P', 'arkusz A3']])}</div></div><p class="muted">CCTVG Spawacz CAD ${VERSION} · konradszewcctvg.org · pomoc: 731 263 588</p>`;
 async function start() {
   document.documentElement.dataset.theme = st.theme;
   bindUI();
@@ -5351,7 +5575,7 @@ async function start() {
       });
   if (n.state === 'valid') {
     loadDoc(n.doc, false);
-    toast(
+    if (n.empty || !welcomeOnStart()) toast(
       n.empty
         ? `Przywrócono pusty projekt „${n.doc.name}” z auto-zapisu lokalnego (przeglądarka).`
         : 'Przywrócono ostatnią pracę z auto-zapisu lokalnego (przeglądarka) – to nie jest zapis do pliku.',
@@ -5370,7 +5594,7 @@ async function start() {
   renderSnapBar();
   setTool('select');
   setMode('split');
-  if (!doc.entities.length && n.state !== 'corrupt') showWelcome(true);
+  if (n.state !== 'corrupt' && (!doc.entities.length || welcomeOnStart())) showWelcome(true, true);
   setTimeout(() => {
     fit();
     v3.refit();
@@ -5378,6 +5602,21 @@ async function start() {
   }, 80);
   $('t_grid').classList.add('on');
   $('t_snap').classList.add('on');
+  // Zaraz po szybkim ponownym uruchomieniu przeglądarka potrafi pokazać stary auto-zapis albo żaden.
+  // Ostatnie projekty są w osobnej bazie: gdy tam jest nowsza kopia, bierzemy ją.
+  if (!DEMO && n.state !== 'corrupt') {
+    blankStart = n.state === 'none';
+    const rev = REV.rev, savedAt = Number(store.get('sp_autosave_czas')) || 0;
+    listRecent().then(([last]) => {
+      if (!last || REV.rev !== rev || (!blankStart && !(savedAt && last.at > savedAt + 1000))) return;
+      const read = readAutosave(last.data, { blankDoc });
+      if (read.state !== 'valid') return;
+      const open = !$('welcome').hidden;
+      loadDoc(read.doc, !last.dirty);
+      setProjectId(last.id);
+      if (open) showWelcome(true);
+    });
+  }
   DEMO || (await licGate(), setInterval(() => licGate(true), 30 * 6e4));
   window.SP = {
     REV: REV,
@@ -5409,6 +5648,10 @@ async function start() {
     build,
     toDXF,
     showWelcome,
+    openFinder,
+    profiles: (names) => names.map((n) => PROFILES.find((p) => p.name === n)?.id),
+    remember,
+    listRecent,
     memberEnds: (list) => memberEndsCached(list),
     act: (name) => ACT[name](),
     get doc() {

@@ -82,7 +82,34 @@ function railEdges(n) {
   };
 }
 var isMember = (n) => (n.type === 'line' || n.type === 'curve') && !!(n.profile && byId(n.profile));
-function innerSides(n) {
+/** Prostokąt otaczający punkty. */
+function boundsOf(points) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const p of points) {
+    if (p.x < x0) x0 = p.x;
+    if (p.x > x1) x1 = p.x;
+    if (p.y < y0) y0 = p.y;
+    if (p.y > y1) y1 = p.y;
+  }
+  return { x0, y0, x1, y1 };
+}
+/** Krawędzie i strony wewnętrzne belek. Przeliczane tylko po zmianie rysunku, a nie przy każdym ruchu myszy. */
+let edgeCache = { key: null };
+function memberEdges(entities) {
+  let key = '';
+  const members = entities.filter(isMember);
+  for (const m of members) key += m.type === 'line' ? `${m.id},${m.a.x},${m.a.y},${m.b.x},${m.b.y},${m.profile},${m.secRot || 0};` : JSON.stringify(m);
+  if (key !== edgeCache.key) {
+    const rails = new Map(members.map((m) => [m, railEdges(m)]));
+    edgeCache = { key, sides: innerSides(members, rails), rails: members.map((m) => rails.get(m)) };
+  }
+  return { members, sides: edgeCache.sides, rails: edgeCache.rails };
+}
+function innerSides(n, rails = new Map()) {
+  const railOf = (m) => {
+    if (!rails.has(m)) rails.set(m, railEdges(m));
+    return rails.get(m);
+  };
   let t = n.filter(isMember),
     e = new Map(),
     i = (a, l) => {
@@ -90,7 +117,7 @@ function innerSides(n) {
         h = [l.a, l.b];
       if (c.some((d) => h.some((f) => distF(d, f) < 1))) return true;
       let u = (d, f) => {
-        let m = railEdges(f);
+        let m = railOf(f);
         if (!m) return false;
         for (let x = 1; x < m.axis.length; x++) if (distToSegF(d, m.axis[x - 1], m.axis[x]) < m.half + 1) return true;
         return false;
@@ -102,7 +129,16 @@ function innerSides(n) {
       for (; s.get(a) !== a;) a = s.get(a);
       return a;
     };
-  for (let a = 0; a < t.length; a++) for (let l = a + 1; l < t.length; l++) if (i(t[a], t[l])) s.set(r(t[a].id), r(t[l].id));
+  // Stykać się mogą tylko belki, których prostokąty na siebie zachodzą – resztę par pomijamy.
+  const boxes = t
+    .map((m) => {
+      const rail = railOf(m), pad = (rail?.half || 0) + 1, b = boundsOf([m.a, m.b, ...(rail?.axis || [])]);
+      return { m, x0: b.x0 - pad, y0: b.y0 - pad, x1: b.x1 + pad, y1: b.y1 + pad };
+    })
+    .sort((a, b) => a.x0 - b.x0);
+  for (let a = 0; a < boxes.length; a++)
+    for (let l = a + 1; l < boxes.length && boxes[l].x0 <= boxes[a].x1; l++)
+      if (boxes[l].y0 <= boxes[a].y1 && boxes[l].y1 >= boxes[a].y0 && i(boxes[a].m, boxes[l].m)) s.set(r(boxes[a].m.id), r(boxes[l].m.id));
   let o = new Map();
   for (let a of t) {
     let l = r(a.id);
@@ -117,7 +153,8 @@ function innerSides(n) {
       c = 0,
       h = 0;
     for (let d of a) {
-      let f = railEdges(d);
+      let f = railOf(d);
+      if (!f) continue;
       for (let m of f.axis) {
         l += m.x;
         c += m.y;
@@ -129,8 +166,12 @@ function innerSides(n) {
       y: c / h,
     };
     for (let d of a) {
-      let f = railEdges(d),
-        m = f.axis[Math.floor(f.axis.length / 2)],
+      let f = railOf(d);
+      if (!f) {
+        e.set(d.id, 0);
+        continue;
+      }
+      let m = f.axis[Math.floor(f.axis.length / 2)],
         x = Math.max(1, Math.floor(f.axis.length / 2)),
         y = f.axis[x - 1],
         p = f.axis[Math.min(f.axis.length - 1, x)],
@@ -188,11 +229,11 @@ var SIDE_NAMES = {
     ['3d', 'Powierzchnia 3D'],
   ];
 function edgeSnaps(n, t, e, i = ['wewn', 'zewn']) {
-  let s = innerSides(n),
+  let { members, sides: s, rails } = memberEdges(n),
     r = [];
-  for (let u of n) {
-    if (!isMember(u)) continue;
-    let d = railEdges(u);
+  for (let k = 0; k < members.length; k++) {
+    let u = members[k],
+      d = rails[k];
     if (!d) continue;
     let f = s.get(u.id) || 0,
       m = drawDepth(u);
@@ -243,10 +284,16 @@ function edgeSnaps(n, t, e, i = ['wewn', 'zewn']) {
       );
     else l(d[Math.floor(d.length / 2)], 'środek', u, [d[Math.floor(d.length / 2) - 1], d[Math.floor(d.length / 2) + 1]]);
   }
-  for (let u = 0; u < r.length; u++)
-    for (let d = u + 1; d < r.length; d++) {
-      let f = r[u],
-        m = r[d];
+  // Przecięcie w zasięgu kursora mogą dać tylko krawędzie leżące blisko niego.
+  const reach = e + 2 * r.reduce((v, u) => Math.max(v, u.half), 0) + 2,
+    near = r.filter((u) => {
+      const b = boundsOf(u.poly);
+      return t.x >= b.x0 - reach && t.x <= b.x1 + reach && t.y >= b.y0 - reach && t.y <= b.y1 + reach;
+    });
+  for (let u = 0; u < near.length; u++)
+    for (let d = u + 1; d < near.length; d++) {
+      let f = near[u],
+        m = near[d];
       if (f.e === m.e) continue;
       let x = 2 * Math.max(f.half, m.half) + 1;
       for (let y = 1; y < f.poly.length; y++)
@@ -631,6 +678,11 @@ var MATERIALS = {
     nierdzewna: ['Stal nierdzewna', 8e3],
     aluminium: ['Aluminium', 2700],
     ocynk: ['Stal ocynkowana', 7850],
+    s355: ['Stal S355', 7850],
+    corten: ['Corten', 7850],
+    trudno: ['Stal trudnościeralna', 7850],
+    miedz: ['Miedź', 8960],
+    mosiadz: ['Mosiądz', 8500],
   },
   LAYOUT_MODES = {
     count: 'Liczba sztuk n',

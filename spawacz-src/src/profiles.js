@@ -1,3 +1,4 @@
+import { addMore, addHalves } from './profiles-more.js';
 var list = [],
   add = (n, t, e, i) =>
     list.push({
@@ -494,6 +495,29 @@ for (let [n, t] of [
     h: t,
     t,
   });
+// Nowe pozycje dochodzą na koniec, a te o nazwie, która już jest w katalogu, są pomijane.
+const known = new Set(list.map((p) => p.id));
+const addNew = (group, kind, name, dims) => {
+  add(group, kind, name, dims);
+  const { id } = list.at(-1);
+  if (known.has(id)) list.pop();
+  else known.add(id);
+};
+// Skośne półki: masa [kg/m] z tablic. Liczona z wymiarów wychodziła o 3–7% za duża.
+const TABLE_KG = {
+  IPN: { 80: 5.94, 100: 8.34, 120: 11.1, 140: 14.3, 160: 17.9, 180: 21.9, 200: 26.2, 220: 31.1, 240: 36.2, 260: 41.9, 280: 47.9, 300: 54.2, 320: 61, 340: 68, 360: 76.1, 400: 92.4 },
+  UPN: { 50: 5.59, 65: 7.09, 80: 8.64, 100: 10.6, 120: 13.4, 140: 16, 160: 18.8, 180: 22, 200: 25.3, 220: 29.4, 240: 33.2, 260: 37.9, 280: 41.8, 300: 46.2 },
+};
+for (const p of list) {
+  const [series, size] = p.name.split(' ');
+  if (TABLE_KG[series]) p.kgm = TABLE_KG[series][size];
+}
+addMore(addNew);
+addHalves(addNew, list);
+// Grupy razem, a w grupie stara kolejność i nowe rozmiary według wymiaru
+const groupOrder = [...new Set(list.map((p) => p.group))];
+const sizeOf = (p) => [p.d || Math.max(p.b, p.h), p.d ? 0 : Math.min(p.b, p.h), p.t || p.tw || 0];
+list.sort((a, b) => groupOrder.indexOf(a.group) - groupOrder.indexOf(b.group) || (a.group.includes('gwintowane') ? 0 : sizeOf(a).reduce((r, v, i) => r || v - sizeOf(b)[i], 0)));
 var PROFILES = list,
   index = new Map(list.map((p) => [p.id, p])),
   byId = (n) => index.get(n);
@@ -507,23 +531,25 @@ function area(n) {
       return n.b * n.h - (n.b - 2 * n.t) * (n.h - 2 * n.t);
     case 'katownik':
       return n.t * (n.b + n.h - n.t);
+    case 'pretsz':
+      return (Math.sqrt(3) / 2) * n.b ** 2;
     case 'plaskownik':
       return n.b * n.t;
     case 'ipe':
-      return 2 * n.b * n.tf + (n.h - 2 * n.tf) * n.tw + (n.walc ? 4 * (1 - Math.PI / 4) * (1.3 * n.tf) ** 2 : 0);
+      return 2 * n.b * n.tf + (n.h - 2 * n.tf) * n.tw + (n.walc ? 4 * (1 - Math.PI / 4) * (n.r || 1.3 * n.tf) ** 2 : 0);
     case 'ceownik':
-      return 2 * n.b * n.tf + (n.h - 2 * n.tf) * n.tw + (n.walc ? 2 * (1 - Math.PI / 4) * (1.3 * n.tf) ** 2 : 0);
+      return 2 * n.b * n.tf + (n.h - 2 * n.tf) * n.tw + (n.walc ? 2 * (1 - Math.PI / 4) * (1.3 * n.tf) ** 2 : 0) + (n.lip ? 2 * (n.lip - n.tf) * n.tf : 0);
     case 'pretkw':
       return n.b * n.h;
     case 'teownik':
-      return n.t * (n.b + n.h - n.t);
+      return n.b * n.t + (n.h - n.t) * (n.tw || n.t) + (n.walc ? 2 * (1 - Math.PI / 4) * (1.3 * n.t) ** 2 : 0);
     case 'zetownik':
       return n.t * (n.h + 2 * n.b - 2 * n.t);
     default:
       return 0;
   }
 }
-var kgPerM = (n) => area(n) * 785e-5;
+var kgPerM = (n) => n.kgm || (area(n) * (n.rho || 7850)) / 1e6;
 function perimeter(n) {
   switch (n.kind) {
     case 'rura':
@@ -541,7 +567,9 @@ function perimeter(n) {
       return 2 * (n.b + n.h);
     case 'ipe':
     case 'ceownik':
-      return 2 * n.h + 4 * n.b - 2 * n.tw;
+      return 2 * n.h + 4 * n.b - 2 * n.tw + (n.lip ? 4 * (n.lip - n.tf) : 0);
+    case 'pretsz':
+      return 2 * Math.sqrt(3) * n.b;
     default:
       return 0;
   }
@@ -553,9 +581,12 @@ var width2d = (n) => (n.kind === 'rura' || n.kind === 'pret' ? n.d : (n.kind ===
     ['Profile zamknięte', (n) => n.kind === 'zamkniety'],
     ['Kątowniki', (n) => n.kind === 'katownik'],
     ['Płaskowniki', (n) => n.kind === 'plaskownik'],
-    ['Pręty', (n) => n.kind === 'pret' || n.kind === 'pretkw'],
+    ['Pręty', (n) => ['pret', 'pretkw', 'pretsz'].includes(n.kind)],
     ['Dwuteowniki', (n) => n.kind === 'ipe'],
     ['Ceowniki', (n) => n.kind === 'ceownik'],
-    ['Teowniki i Z', (n) => n.kind === 'teownik' || n.kind === 'zetownik'],
+    ['Teowniki', (n) => n.kind === 'teownik'],
+    ['Zetowniki', (n) => n.kind === 'zetownik'],
+    ['Nierdzewne', (n) => n.mat === 'inox'],
+    ['Aluminium', (n) => n.mat === 'alu'],
   ];
 export { width2d, byId, kgPerM, perimeter, PROFILES, CATEGORIES };

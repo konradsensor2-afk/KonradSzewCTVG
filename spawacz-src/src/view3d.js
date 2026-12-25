@@ -81,18 +81,26 @@ function profileShape(n) {
       t.closePath();
       break;
     }
+    case 'pretsz':
+      for (let i = 0; i < 6; i++) {
+        const w = (i * Math.PI) / 3, R = n.b / Math.sqrt(3);
+        i ? t.lineTo(R * Math.sin(w), R * Math.cos(w)) : t.moveTo(0, R);
+      }
+      t.closePath();
+      break;
     case 'pretkw':
       e(t, n.b, n.h);
       break;
     case 'teownik': {
-      let { b: i, h: s, t: r } = n;
+      let { b: i, h: s, t: r } = n,
+        w = n.tw || r;
       t.moveTo(-i / 2, s / 2);
       t.lineTo(i / 2, s / 2);
       t.lineTo(i / 2, s / 2 - r);
-      t.lineTo(r / 2, s / 2 - r);
-      t.lineTo(r / 2, -s / 2);
-      t.lineTo(-r / 2, -s / 2);
-      t.lineTo(-r / 2, s / 2 - r);
+      t.lineTo(w / 2, s / 2 - r);
+      t.lineTo(w / 2, -s / 2);
+      t.lineTo(-w / 2, -s / 2);
+      t.lineTo(-w / 2, s / 2 - r);
       t.lineTo(-i / 2, s / 2 - r);
       t.closePath();
       break;
@@ -119,10 +127,18 @@ function profileShape(n) {
         h = a ? -s / 2 + r : r / 2;
       t.moveTo(l, -i / 2);
       t.lineTo(s / 2, -i / 2);
-      t.lineTo(s / 2, -i / 2 + o);
+      if (n.lip) {
+        t.lineTo(s / 2, -i / 2 + n.lip);
+        t.lineTo(s / 2 - o, -i / 2 + n.lip);
+        t.lineTo(s / 2 - o, -i / 2 + o);
+      } else t.lineTo(s / 2, -i / 2 + o);
       t.lineTo(h, -i / 2 + o);
       t.lineTo(h, i / 2 - o);
-      t.lineTo(s / 2, i / 2 - o);
+      if (n.lip) {
+        t.lineTo(s / 2 - o, i / 2 - o);
+        t.lineTo(s / 2 - o, i / 2 - n.lip);
+        t.lineTo(s / 2, i / 2 - n.lip);
+      } else t.lineTo(s / 2, i / 2 - o);
       t.lineTo(s / 2, i / 2);
       t.lineTo(l, i / 2);
       a || (t.lineTo(l, i / 2 - o), t.lineTo(c, i / 2 - o), t.lineTo(c, -i / 2 + o), t.lineTo(l, -i / 2 + o));

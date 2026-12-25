@@ -1,3 +1,29 @@
+# CCTVG Spawacz CAD 1.5.0
+
+## Nowy ekran powitalny
+- Ostatnie projekty z podglądem rysunku: 12 kopii na tym komputerze, także projektów bez zapisu do pliku.
+- Pojawia się przy każdym uruchomieniu. Można to wyłączyć polem „Pokazuj przy uruchomieniu”.
+
+## Materiały: 2121 pozycji zamiast 828
+- Dwuteowniki: HEM, HEAA, IPE A, IPE O, IPE 750, HEA i HEB do 1000, IPN do 550.
+- Ceowniki: małe U od 30 mm, UPN i UPE do 400, więcej giętych, nowe z odgięciem (płatwie).
+- Teowniki: szerokie TB oraz z połówek IPE, HEA i HEB. Zetowniki do 300 mm.
+- Więcej kątowników, rur, profili zamkniętych, płaskowników i prętów, nowe pręty sześciokątne.
+- Nierdzewka i aluminium z własną masą i osobną ceną w wycenie. Ocynk liczy się tylko od stali.
+- Blachy w ramę: S355, Corten, trudnościeralna, miedź, mosiądz.
+
+## Szukaj (Ctrl+K)
+- Narzędzia, polecenia, kreator i profile w jednym polu. Działa też bez polskich znaków.
+
+## Szybciej i pewniej
+- Duże projekty: przy 1500 belkach ruch myszy trwa ok. 0,01 s zamiast ponad 1 s.
+- Kopia powstaje półtorej sekundy po zmianie, a nie co 30 sekund.
+- Po szybkim ponownym uruchomieniu program nie otwiera już czasem pustego rysunku.
+- Cofanie w dużych projektach nie zajmuje coraz więcej pamięci.
+
+## Poprawione masy
+- IPN były o 6–7% za ciężkie, a UPN o 3–5%. Teraz masy są z tablic, więc wyceny z tymi profilami będą trochę niższe.
+
 # CCTVG Spawacz CAD 1.4.0
 
 ## Prostszy interfejs
