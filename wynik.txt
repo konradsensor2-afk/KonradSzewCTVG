@@ -1,0 +1,35 @@
+OK    przed instalacja: brak cctvg-spawacz | sklep: 1.0.0 2.76 MB | komputer: - | Brak
+OK    pusta lista, po kluczu tylko Spawacz pusto|cctvg-spawacz:Aktualny
+OK    obcy klucz: program pyta ponownie 
+OK    instalacja 1.0.0 z kluczem Aktualny|1.0.0|
+OK    plik programu na dysku 
+OK    sklep ma 1.4.0: widzi aktualizacje cctvg-spawacz | sklep: 1.4.0 2.76 MB | komputer: CCTVG Spawacz CAD 1.0.0 C:\Users\runneradmin\AppData\Local\Programs\CCTVG Spawacz CAD\CCTVG Spawacz CAD.exe | Aktualizacja
+OK    aktualizacja do 1.4.0 Aktualny|1.4.0|
+OK    program na dysku to 1.4.0 
+OK    klucz zaszyfrowany 
+OK    pobrane pliki posprzatane 
+OK    zly klucz: program pyta ponownie 
+OK    uszkodzony plik nie jest uruchamiany Aktualizacja|1.4.0|Pobrany plik nie jest instalatorem Windows. Zadzwoń: 731 263 588
+OK    Spawacz CAD otwiera okno 
+OK    CCTVG Programy zainstalowane 
+OK    sprawdzanie przy starcie wlaczone "C:\Users\runneradmin\AppData\Local\Programs\CCTVG Programy\CCTVG Programy.exe" --sprawdz
+OK    prawdziwy sklep: 8 programow 
+      CCTVG Programy 1.1.0
+      cctvg-spawacz | sklep: 1.4.0 2.76 MB | komputer: CCTVG Spawacz CAD 1.4.0 C:\Users\runneradmin\AppData\Local\Programs\CCTVG Spawacz CAD\CCTVG Spawacz CAD.exe | Aktualny
+      cctvg-stolarz | sklep: 1.0 0.59 MB | komputer: - | Brak
+      cctvg-elektryk | sklep: 1.0 7.89 MB | komputer: - | Brak
+      cctvg-hydraulik-windows | sklep: 1.2 229.56 MB | komputer: - | Brak
+      cctvg-budowlanka | sklep: 1.0.0 160.04 MB | komputer: - | Brak
+      cctvg | sklep: 1.2 147.32 MB | komputer: - | Brak
+      cctvg1 | sklep: 1.0.0 2.25 MB | komputer: - | Brak
+      modul-dla-firmy | sklep: 1.0.0 0.6 MB | komputer: - | Brak
+OK    program aktualizuje sam siebie 
+OK    po aktualizacji otwiera sie ponownie 
+OK    jest nowosc: powiadomienie czeka 
+OK    brak nowosci: cicho sie zamyka 
+OK    sam plik 0,07 MB niczego nie instaluje 
+OK    instalator z GitHub rozpoznany: cctvg1 cctvg1 | sklep: 1.0.0 2.25 MB | komputer: CCTVG Moduł Rekrutacja 1.0.0 C:\Users\runneradmin\AppData\Local\Programs\CCTVG Rekrutacja\CCTVG Rekrutacja.exe | Aktualny
+OK    instalator z GitHub rozpoznany: modul-dla-firmy modul-dla-firmy | sklep: 1.0.0 0.6 MB | komputer: CCTVG Moduł dla Firmy 1.0.0 C:\Users\runneradmin\AppData\Local\Programs\CCTVG Modul dla Firmy\Moduł dla Firmy.exe | Aktualny
+OK    odinstalowanie czysci pliki 
+OK    Spawacz CAD zostaje 
+Bledy: 0
