@@ -1,6 +1,6 @@
 import { handleUpload } from '@vercel/blob/client';
 import { list } from '@vercel/blob';
-import { usingR2, listFiles, signedPut, removeFile } from './_storage.mjs';
+import { usingR2, listFiles, signedGet, signedPut, removeFile } from './_storage.mjs';
 // CCTVG Studio → Instalatory. Magazyn: Cloudflare R2 (gdy skonfigurowany), inaczej Vercel Blob.
 const BASE='https://asuczudczefjjrubjxzh.supabase.co';
 const KEY='sb_publishable_qb0NHn3POt1PHyFkCdxOkA_J8zOPK85';
@@ -35,12 +35,13 @@ export default async function handler(req,res){
   }
   if(req.method!=='POST'){res.setHeader('Allow','GET, POST');return res.status(405).json({error:'Niedozwolona metoda'});}
   const body=typeof req.body==='string'?JSON.parse(req.body):req.body;
-  if(body?.action==='r2-presign'||body?.action==='r2-delete'){
+  if(body?.action==='r2-presign'||body?.action==='r2-delete'||body?.action==='r2-download'){
    if(!usingR2)return res.status(409).json({error:'Magazyn R2 nie jest skonfigurowany'});
    if(!await isAdmin(req))return res.status(403).json({error:'Brak uprawnień administratora'});
    const pathname=String(body.pathname||'');
    if(!pathRe.test(pathname)||pathname.includes('..'))return res.status(400).json({error:'Nieprawidłowa ścieżka EXE/APK'});
    if(body.action==='r2-delete'){await removeFile(pathname);return res.status(200).json({ok:true});}
+   if(body.action==='r2-download')return res.status(200).json({url:await signedGet(pathname,300)});
    if(!Number.isInteger(body.size)||body.size<4||body.size>maxBytes)return res.status(400).json({error:'Plik musi mieć do 2 GiB'});
    return res.status(200).json({url:await signedPut(pathname,3600)});
   }

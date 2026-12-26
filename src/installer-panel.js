@@ -17,7 +17,13 @@ async function refresh(append=false){
   const h=document.createElement('strong');h.textContent=item.pathname;
   const p=document.createElement('p');p.textContent=(item.size/1048576).toFixed(2)+' MB · '+new Date(item.uploadedAt).toLocaleString('pl-PL');
   row.append(h,p);
-  if(storage==='r2'){const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Usuń';
+  if(storage==='r2'){const get=document.createElement('button');get.type='button';get.className='secondary';get.textContent='Pobierz';
+   get.onclick=async()=>{get.disabled=true;status.textContent='Przygotowuję plik…';
+    try{const r=await fetch('/api/installers',{method:'POST',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify({action:'r2-download',pathname:item.pathname})});const d=await r.json().catch(()=>({}));if(!r.ok||!d.url)throw Error(d.error||'Błąd '+r.status);
+     const a=document.createElement('a');a.href=d.url;a.rel='noopener noreferrer';a.click();status.textContent='Pobieranie rozpoczęte. Plik będzie w folderze Pobrane.';}
+    catch(e){status.textContent='Nie pobrano: '+e.message;}finally{get.disabled=false;}};
+   row.append(get);
+   const del=document.createElement('button');del.type='button';del.className='secondary';del.textContent='Usuń';
    del.onclick=async()=>{if(!confirm('Usunąć na stałe plik '+item.pathname+'?'))return;del.disabled=true;
     try{const r=await fetch('/api/installers',{method:'POST',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify({action:'r2-delete',pathname:item.pathname})});if(!r.ok)throw Error((await r.json().catch(()=>({}))).error||'Błąd '+r.status);await refresh();}
     catch(e){status.textContent='Nie usunięto: '+e.message;del.disabled=false;}};
