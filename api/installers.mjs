@@ -40,6 +40,7 @@ export default async function handler(req,res){
    if(!await isAdmin(req))return res.status(403).json({error:'Brak uprawnień administratora'});
    const pathname=String(body.pathname||'');
    if(!pathRe.test(pathname)||pathname.includes('..'))return res.status(400).json({error:'Nieprawidłowa ścieżka EXE/APK'});
+   if(body.action==='r2-presign'&&['sokol-cctvg','sokol-gforce','sokol-oc'].includes(pathname.split('/')[1]))return res.status(400).json({error:'Wybierz szyfrowany kanał SOKOŁA w sekcji Upgrader.'});
    if(body.action==='r2-delete'){await removeFile(pathname);return res.status(200).json({ok:true});}
    if(body.action==='r2-download')return res.status(200).json({url:await signedGet(pathname,300)});
    if(!Number.isInteger(body.size)||body.size<4||body.size>maxBytes)return res.status(400).json({error:'Plik musi mieć do 2 GiB'});
@@ -49,6 +50,7 @@ export default async function handler(req,res){
   const data=await handleUpload({body,request:req,
    onBeforeGenerateToken:async(pathname)=>{
     if(!pathRe.test(pathname)||pathname.includes('..'))throw new Error('Nieprawidłowa ścieżka EXE/APK');
+    if(['sokol-cctvg','sokol-gforce','sokol-oc'].includes(pathname.split('/')[1]))throw new Error('Wybierz szyfrowany kanał SOKOŁA w sekcji Upgrader.');
     return {allowedContentTypes:['application/octet-stream','application/x-msdownload','application/vnd.microsoft.portable-executable','application/vnd.android.package-archive'],maximumSizeInBytes:maxBytes,addRandomSuffix:true,allowOverwrite:false};
    },
    onUploadCompleted:async()=>{}
@@ -56,3 +58,4 @@ export default async function handler(req,res){
   return res.status(200).json(data);
  }catch(e){console.error('Installer API failed',String(e?.message||e?.name).slice(0,120));return res.status(400).json({error:'Operacja magazynu nie powiodła się'});}
 }
+

@@ -62,3 +62,17 @@ export async function probe(pathname){
 }
 
 export const allowedDownloadHost=h=>/^[a-z0-9-]+\.private\.blob\.vercel-storage\.com$/i.test(h)||/^[a-z0-9]+\.(eu\.)?r2\.cloudflarestorage\.com$/i.test(h);
+
+
+// Private objects used only by the encrypted team-update service.
+export async function readPrivateR2(pathname){
+ if(!usingR2)throw Error('R2 nie jest skonfigurowany');
+ return aws.fetch(objUrl(pathname),{method:'GET',signal:AbortSignal.timeout(90000)});
+}
+export async function writePrivateR2(pathname,body,condition={}){
+ if(!usingR2)throw Error('R2 nie jest skonfigurowany');
+ return aws.fetch(objUrl(pathname),{
+  method:'PUT',headers:{'Content-Type':'application/octet-stream',...condition},body,
+  signal:AbortSignal.timeout(90000)
+ });
+}

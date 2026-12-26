@@ -6,6 +6,10 @@
     {
       "source": "/upgrader/zmiany.json",
       "destination": "https://kssagkxicloqifejauvf.supabase.co/functions/v1/cctvg-upgrader-www-v1?zmiany=1"
+    },
+    {
+      "source": "/updates/sokol/:file",
+      "destination": "/api/sokol-updates?file=:file"
     }
   ]
 }

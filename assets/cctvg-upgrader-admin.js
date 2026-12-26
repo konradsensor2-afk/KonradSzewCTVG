@@ -1,6 +1,9 @@
 /* CCTVG Studio – Upgrader: wysyłanie aktualizacji do klientów i podgląd komputerów (odpowiednik programu na Windows) */
 (()=>{
  "use strict";
+ const TEAM=new Set(['sokol-cctvg','sokol-gforce','sokol-oc']);
+ const TEAM_API='/api/sokol-updates';
+ let kanal=null;
  const API='https://kssagkxicloqifejauvf.supabase.co/functions/v1/cctvg-upgrader-www-v1';
  // Foldery magazynu, w których /api/download szuka instalatora (jak w api/download.mjs).
  const ALIASY={'cctvg':['cctvg','cctvg-igi'],'cctvg-budowlanka':['cctvg-budowlanka','budowlanka'],'cctvg-hydraulik-windows':['cctvg-hydraulik-windows','cctvg-hydraulik-pro','cctvg-hydraulikpro']};
@@ -19,10 +22,10 @@
  const nazwa=k=>(dane?.programy.find(p=>p.kod===k)||{}).nazwa||(k==='program-testowy'?'Program testowy':k);
  const wer=k=>sklep[k]?.ready?sklep[k].version:'';
  const komputery=()=>(dane?.instalacje||[]).filter(i=>i.stan!=='odinstalowany');
- const plikiProgramu=k=>{const f=ALIASY[k]||[k];return pliki.filter(p=>f.includes(p.pathname.split('/')[1])).sort((a,b)=>new Date(b.uploadedAt)-new Date(a.uploadedAt));};
+ const plikiProgramu=k=>{if(TEAM.has(k))return (kanal?.releases||[]).filter(p=>p.program===k).sort((a,b)=>por(b.wersja,a.wersja)).map(p=>({pathname:'sokol/'+k+'/'+p.wersja+'/'+p.plik,uploadedAt:p.data,size:p.bajty,zmiany:p.zmiany}));const f=ALIASY[k]||[k];return pliki.filter(p=>f.includes(p.pathname.split('/')[1])).sort((a,b)=>new Date(b.uploadedAt)-new Date(a.uploadedAt));};
  function stan(i){const v=wer(i.kod);
   if(v&&por(i.wersja,v)>=0)return ['ok','Aktualny'];
-  if(!v)return ['','Brak instalatora w sklepie'];
+  if(!v)return ['','Brak dostępnej wersji'];
   if(i.stan==='blad')return ['zle','Błąd: '+(i.opis||'aktualizacja się nie udała')];
   if(i.stan==='odlozona')return ['cz','Odłożył na później'];
   if(i.stan==='pokazana')return ['cz','Czeka na kliknięcie'];
@@ -33,27 +36,30 @@
   const K=komputery(),box=$('programy');box.replaceChildren();
   if(!dane.programy.some(p=>p.kod===wybrany))wybrany=dane.programy[0]?.kod||'';
   for(const p of dane.programy){
-   const s=sklep[p.kod],m=K.filter(i=>i.kod===p.kod),a=m.filter(i=>s?.ready&&por(i.wersja,s.version)>=0).length;
+   const s=sklep[p.kod],t=TEAM.has(p.kod),m=K.filter(i=>i.kod===p.kod),a=m.filter(i=>s?.ready&&por(i.wersja,s.version)>=0).length;
    const b=el('button',{type:'button',className:'upg-prog'},[el('b',{textContent:p.nazwa}),
-    el('span',{textContent:!s?'Sprawdzam sklep…':s.ready?'W sklepie: '+s.version+' · '+String(s.size_mb).replace('.',',')+' MB':s.store_unavailable?'Magazyn chwilowo niedostępny':s.blad?'Brak danych ze sklepu':'Brak instalatora w sklepie'}),
-    el('span',{className:m.length?(a===m.length?'upg-ok':'upg-cz'):'',textContent:m.length?'Zaktualizowane: '+a+' z '+m.length:'Jeszcze nikt z Upgraderem'})]);
+    el('span',{textContent:t?(!kanal?'Kanał SOKOŁA · sprawdzam…':kanal.error?'Kanał SOKOŁA · niedostępny':s?.ready?'Kanał SOKOŁA: '+s.version+(kanal.mirrored?' · zsynchronizowano':' · oczekuje na synchronizację'):'Kanał SOKOŁA · brak wysłanej wersji'):(!s?'Sprawdzam sklep…':s.ready?'W sklepie: '+s.version+' · '+String(s.size_mb).replace('.',',')+' MB':s.store_unavailable?'Magazyn chwilowo niedostępny':s.blad?'Brak danych ze sklepu':'Brak instalatora w sklepie')}),
+    el('span',{className:m.length?(a===m.length?'upg-ok':'upg-cz'):'',textContent:m.length?'Zaktualizowane: '+a+' z '+m.length:(t?'Brak raportów z klasycznego Upgradera':'Jeszcze nikt z Upgraderem')})]);
    b.setAttribute('aria-pressed',String(p.kod===wybrany));
    b.onclick=()=>{if(zajety)return;wybrany=p.kod;filtr=p.kod;rysuj();};
    box.append(b);
   }
   $('cel').textContent=nazwa(wybrany);
-  const v=wer(wybrany);$('teraz').textContent=v?'Teraz w sklepie jest wersja '+v+'. Nowa musi być wyższa.':'W sklepie nie ma jeszcze instalatora tego programu. Zacznij np. od 1.0.0.';
+  const v=wer(wybrany),teamSelected=TEAM.has(wybrany);
+  $('teraz').textContent=teamSelected?(kanal?.error?'Kanał chwilowo niedostępny: '+kanal.error:(v?'W kanale jest wersja '+v+'. Nowa musi być wyższa. ':'Brak wydanej wersji w kanale. ')+(kanal?.mirrored?'Repozytorium synchronizowane. ':'Synchronizacja GitHub może potrwać. ')+'Paczka prywatna, szyfrowana. Maks. 90 MiB. Klienci potwierdzają instalację.'):v?'Teraz w sklepie jest wersja '+v+'. Nowa musi być wyższa.':'W sklepie nie ma jeszcze instalatora tego programu. Zacznij np. od 1.0.0.';
+  $('dolacz').disabled=teamSelected;$('dolacz').closest('label').hidden=teamSelected;
+  $('wyslij').textContent=teamSelected?'Wyślij do prywatnego kanału SOKOŁA':'Wyślij do klientów';
   const h=$('historia');h.replaceChildren();
   const P=plikiProgramu(wybrany);
-  P.forEach((p,n)=>{const w=p.pathname.split('/')[2],z=dane.nowosci?.[wybrany]?.[w]||[];
-   const r=el('div',{className:'upg-wer'},[el('div',{},[el('b',{textContent:w+(n===0?' · u klientów teraz':'')}),el('div',{className:'hint',textContent:new Date(p.uploadedAt).toLocaleString('pl-PL')+' · '+(p.size/1048576).toFixed(1).replace('.',',')+' MB'+(z.length?' · '+z.join('; '):'')})])]);
-   if(n===0&&magazyn==='r2'){const b=el('button',{type:'button',className:'secondary',textContent:'Wycofaj'});b.onclick=()=>wycofaj(p,P[1],b);r.append(b);}
+  P.forEach((p,n)=>{const w=p.pathname.split('/')[2],z=p.zmiany||dane.nowosci?.[wybrany]?.[w]||[];
+   const r=el('div',{className:'upg-wer'},[el('div',{},[el('b',{textContent:w+(n===0?(teamSelected?' · najnowsza':' · u klientów teraz'):'')}),el('div',{className:'hint',textContent:new Date(p.uploadedAt).toLocaleString('pl-PL')+' · '+(p.size/1048576).toFixed(1).replace('.',',')+' MB'+(z.length?' · '+z.join('; '):'')})])]);
+   if(!teamSelected&&n===0&&magazyn==='r2'){const b=el('button',{type:'button',className:'secondary',textContent:'Wycofaj'});b.onclick=()=>wycofaj(p,P[1],b);r.append(b);}
    h.append(r);});
   if(!P.length)h.append(el('p',{className:'hint',textContent:'Brak wysłanych wersji.'}));
   const sel=$('filtr');const stare=filtr;sel.replaceChildren(el('option',{value:'',textContent:'Wszystkie programy'}),...[...new Set([...dane.programy.map(p=>p.kod),...K.map(i=>i.kod)])].map(k=>el('option',{value:k,textContent:nazwa(k)})));sel.value=stare;
   const t=$('komputery');t.replaceChildren();const L=K.filter(i=>!filtr||i.kod===filtr);
   for(const i of L){const s=stan(i);const td=(l,x,c='')=>{const e=el('td',{textContent:x,className:c});e.dataset.l=l;return e;};
-   t.append(el('tr',{},[td('Komputer',i.komputer||'bez nazwy','upg-nazwa'),td('Program',nazwa(i.kod)),td('Ma wersję',i.wersja),td('W sklepie',wer(i.kod)||'—'),td('Ostatnio online',kiedy(i.ostatni)),td('Stan',s[1],s[0]?'upg-'+s[0]:'')]));}
+   t.append(el('tr',{},[td('Komputer',i.komputer||'bez nazwy','upg-nazwa'),td('Program',nazwa(i.kod)),td('Ma wersję',i.wersja),td('Dostępna wersja',wer(i.kod)||'—'),td('Ostatnio online',kiedy(i.ostatni)),td('Stan',s[1],s[0]?'upg-'+s[0]:'')]));}
   if(!L.length){const e=el('td',{colSpan:6,className:'hint',textContent:filtr?'Żaden komputer z tym programem nie zgłosił się jeszcze przez Upgradera.':'Nikt jeszcze nie zainstalował programu z Upgraderem.'});t.append(el('tr',{},[e]));}
  }
 
@@ -61,9 +67,12 @@
   if(laduje)return;laduje=true;
   try{
    const h=auth();
-   const [d,m]=await Promise.all([json(API,{headers:h}),json('/api/installers',{headers:h}).catch(e=>({blad:e.message}))]);
+   const [d,m,k]=await Promise.all([json(API,{headers:h}),json('/api/installers',{headers:h}).catch(e=>({blad:e.message})),json(TEAM_API,{headers:h}).catch(e=>({error:e.message}))]);
+   kanal=k;
+   for(const id of TEAM){const releases=(k.releases||[]).filter(x=>x.program===id).sort((a,b)=>por(b.wersja,a.wersja));
+    sklep[id]=releases.length?{ready:true,version:releases[0].wersja,size_mb:+(releases[0].bajty/1048576).toFixed(2)}:{ready:false,blad:!!k.error};}
    dane=d;if(m.blobs){pliki=m.blobs;magazyn=m.storage;}rysuj();
-   await Promise.all(d.programy.map(async p=>{try{sklep[p.kod]=await json('/api/download?product='+encodeURIComponent(p.kod));}catch{sklep[p.kod]={blad:true};}}));
+   await Promise.all(d.programy.filter(p=>!TEAM.has(p.kod)).map(async p=>{try{sklep[p.kod]=await json('/api/download?product='+encodeURIComponent(p.kod));}catch{sklep[p.kod]={blad:true};}}));
    rysuj();$('czas').textContent='Zaktualizowano '+new Date().toLocaleTimeString('pl-PL')+(m.blad?' · Nie wczytano historii plików: '+m.blad:'');
   }catch(e){$('czas').textContent=e.message;}finally{laduje=false;}
  }
@@ -90,6 +99,36 @@
   x.upload.onprogress=e=>{if(e.lengthComputable){const p=e.loaded/e.total*100;$('pasek').value=p;status('Wysyłam plik: '+Math.round(p)+'%');}};
   x.onload=()=>x.status>=200&&x.status<300?ok():zle(Error('Magazyn odrzucił plik ('+x.status+')'));x.onerror=()=>zle(Error('Przerwane połączenie z magazynem'));x.send(plik);});
 
+ async function szyfrujZespol(plik,b64){
+  const k=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+  if(k.length!==64)throw Error('Nieprawidłowy klucz kanału SOKOŁA.');
+  const aes=await crypto.subtle.importKey('raw',k.slice(0,32),'AES-CBC',false,['encrypt']);
+  const mac=await crypto.subtle.importKey('raw',k.slice(32),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  k.fill(0);
+  const iv=crypto.getRandomValues(new Uint8Array(16));
+  const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-CBC',iv},aes,await plik.arrayBuffer()));
+  const data=new Uint8Array(iv.length+c.length);data.set(iv);data.set(c,iv.length);
+  const tag=await crypto.subtle.sign('HMAC',mac,data);
+  return new Blob([data,tag],{type:'application/octet-stream'});
+ }
+ async function publikujZespol(plik,kod,wersja,zmiany){
+  if(plik.size<262144||plik.size>90*1048576)throw Error('Instalator SOKOŁA musi mieć od 0,25 do 90 MiB.');
+  if(!/^\d{1,6}(\.\d{1,6}){1,3}$/.test(wersja))throw Error('Podaj numer wersji, np. 1.3.2.');
+  await typ(plik);
+  if(!confirm('Opublikować '+nazwa(kod)+' '+wersja+' w szyfrowanym kanale SOKOŁA? Aktualizacja pojawi się po synchronizacji i będzie dostępna użytkownikom z konfiguracją zespołu. Instalacja wymaga zgody użytkownika.')){status('Nic nie wysłano.');return;}
+  status('Przygotowuję prywatny kanał…');
+  const przygotuj=await wyslij(TEAM_API,{action:'prepare',kod,wersja,size:plik.size});
+  status('Szyfruję instalator na urządzeniu…');
+  const paczka=await szyfrujZespol(plik,przygotuj.key);
+  delete przygotuj.key;
+  $('pasek').hidden=false;$('pasek').value=0;
+  await wgraj(przygotuj.url,paczka);
+  status('Weryfikuję plik i zapisuję wydanie…');
+  await wyslij(TEAM_API,{action:'publish',ticket:przygotuj.token,zmiany});
+  $('form').reset();$('plik-opis').textContent='Nie wybrano pliku';
+  status('Zapisano '+nazwa(kod)+' '+wersja+'. Czeka na synchronizację z repozytorium. Odśwież, aby sprawdzić.','upg-ok');
+  await laduj();
+ }
  async function publikuj(e){
   e.preventDefault();if(zajety)return;
   const plik=$('plik').files?.[0],wersja=$('wersja').value.trim(),kod=wybrany;
@@ -99,7 +138,9 @@
   if(!/^\d{1,6}(\.\d{1,6}){1,3}$/.test(wersja))return status('Wpisz numer wersji cyframi, np. 1.0.1.','upg-zle');
   zajety=true;$('wyslij').disabled=true;
   try{
-   status('Sprawdzam plik i sklep…');auth();
+   auth();
+   if(TEAM.has(kod)){await publikujZespol(plik,kod,wersja,zmiany);return;}
+   status('Sprawdzam plik i sklep…');
    const teraz=await json('/api/download?product='+encodeURIComponent(kod));sklep[kod]=teraz;
    if(teraz.store_unavailable)throw Error('Magazyn plików jest chwilowo niedostępny.');
    if(teraz.ready&&por(wersja,teraz.version)<=0)throw Error('W sklepie jest już '+teraz.version+'. Wpisz wyższy numer, inaczej Upgrader u klienta nic nie zauważy.');
@@ -143,7 +184,8 @@
   catch(err){status('Nie dodano programu: '+err.message,'upg-zle');}finally{b.disabled=false;}
  }
  function init(){
-  if(!$('form'))return;const panel=document.getElementById('panel'),sekcja=document.getElementById('upgrader-section');
+  if(!$('form'))return;
+  const naglowek=document.querySelector('#upgrader-section .upg-tab th:nth-child(4)');if(naglowek)naglowek.textContent='Dostępna wersja';const panel=document.getElementById('panel'),sekcja=document.getElementById('upgrader-section');
   $('form').onsubmit=publikuj;$('nowy').onsubmit=nowyProgram;$('odswiez').onclick=laduj;$('filtr').onchange=e=>{filtr=e.target.value;rysuj();};
   const opis=()=>{const f=$('plik').files?.[0];$('plik-opis').textContent=f?f.name+' · '+(f.size/1048576).toFixed(1).replace('.',',')+' MB':'Nie wybrano pliku';
    const m=f&&f.name.match(/(\d+(?:\.\d+){1,3})(?=[^\d]|$)/);if(m&&!$('wersja').value)$('wersja').value=m[1];status('');};
@@ -152,8 +194,9 @@
   s.addEventListener('drop',e=>{e.preventDefault();if(zajety||!e.dataTransfer.files.length)return;$('plik').files=e.dataTransfer.files;opis();});
   $('nowy-nazwa').oninput=e=>{$('nowy-kod').value=('cctvg-'+e.target.value.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/cctvg/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')).slice(0,64).replace(/-+$/,'');};
   window.addEventListener('beforeunload',e=>{if(zajety)e.preventDefault();});
-  const zmiana=()=>{clearInterval(termin);if(panel.hidden){dane=null;sklep={};pliki=[];for(const k of ['programy','historia','komputery'])$(k).replaceChildren();return;}laduj();termin=setInterval(()=>{if(!document.hidden&&!zajety&&sekcja.getClientRects().length)laduj();},60000);};
+  const zmiana=()=>{clearInterval(termin);if(panel.hidden){dane=null;sklep={};pliki=[];kanal=null;for(const k of ['programy','historia','komputery'])$(k).replaceChildren();return;}laduj();termin=setInterval(()=>{if(!document.hidden&&!zajety&&sekcja.getClientRects().length)laduj();},60000);};
   new MutationObserver(zmiana).observe(panel,{attributes:true,attributeFilter:['hidden']});if(!panel.hidden)zmiana();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
+
