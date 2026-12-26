@@ -45,6 +45,7 @@ function renderDevelopment(name){const c=details[slug]||{summary:"Sprawdź zakre
 renderDevelopment(slug);
 const pln=v=>Number(v).toLocaleString("pl-PL",{style:"currency",currency:"PLN"});
 const fixedLabel=()=>"Licencja dożywotnia";
+const yearEndPromo={"cctvg-spawacz":490,"cctvg-hydraulik-windows":275}[slug];const yearEndExpiry=Date.parse("2026-12-31T23:00:00Z");const isYearEndOffer=o=>o&&Number(o.amount)===yearEndPromo&&Date.now()<yearEndExpiry;
 let ready=false;const buttons=[];
 const enable=s=>{ready=s;buttons.forEach(b=>b.disabled=!s);};
 function card(o){
@@ -53,14 +54,14 @@ function card(o){
  const p=document.createElement("div");p.className="price";p.textContent=pln(o.amount);
  const d=document.createElement("small");d.textContent="Jednorazowa opłata, licencja bez limitu czasu." ;
  const b=document.createElement("button");b.textContent="Kup – BLIK / przelew / karta";b.disabled=true;
- b.onclick=async()=>{if(!ready)return;if(!document.getElementById("cctvg-terms-read").checked){const e=document.getElementById("cctvg-terms-error");e.hidden=false;document.getElementById("cctvg-terms-read").focus();document.getElementById("cctvg-prepurchase").scrollIntoView({block:"center"});return;}document.getElementById("cctvg-terms-error").hidden=true;enable(false);status.textContent="Przygotowywanie bezpiecznej płatności…";
+ b.onclick=async()=>{if(!ready)return;if(yearEndPromo&&Number(o.amount)===yearEndPromo&&Date.now()>=yearEndExpiry){await check();return;}if(!document.getElementById("cctvg-terms-read").checked){const e=document.getElementById("cctvg-terms-error");e.hidden=false;document.getElementById("cctvg-terms-read").focus();document.getElementById("cctvg-prepurchase").scrollIntoView({block:"center"});return;}document.getElementById("cctvg-terms-error").hidden=true;enable(false);status.textContent="Przygotowywanie bezpiecznej płatności…";
   try{const r=await fetch(api,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({product:slug,kind:o.kind,days:o.days,request_id:crypto.randomUUID()})});const x=await r.json();
    if(!r.ok||x.ready!==true||new URL(x.url).origin!=="https://checkout.stripe.com")throw Error();location.assign(x.url);}
   catch{await check();if(ready)status.textContent="Nie udało się rozpocząć płatności. Spróbuj ponownie.";}};
- buttons.push(b);c.append(h,p,d,b);return c;
+ buttons.push(b);c.append(h,p,d);if(isYearEndOffer(o)){const note=document.createElement("p");note.className="notice";note.textContent="Promocja do 31.12.2026, godz. 23:59 (czas polski). Po zakończeniu promocji wraca cena regularna.";c.append(note)}c.append(b);return c;
 }
 function unavailable(kind,days,label){const c=document.createElement("article");c.className="card";const h=document.createElement("h3");h.textContent=label;const p=document.createElement("div");p.className="price";p.classList.add("quote");p.textContent="Wycena indywidualna";const a=document.createElement("a");a.href="mailto:konradsensor2@gmail.com?subject="+encodeURIComponent("CCTVG – "+slug+" – "+label+" – "+"licencja dożywotnia");a.textContent="Zapytaj o cenę";c.append(h,p,a);return c;}
-let rendered=false;
+let renderedKey=null;
 async function check(){
  try{
   const r=await fetch(api+"?product="+encodeURIComponent(slug),{cache:"no-store"});const d=await r.json();
@@ -68,10 +69,10 @@ async function check(){
   if(d.web&&!$("openweb")){const sec=$("pobierz");sec.querySelector("h2").textContent="Pobierz instalator lub uruchom program";$("download").hidden=true;$("result").hidden=true;sec.querySelector("p.muted").hidden=true;fetch("/api/download?product="+encodeURIComponent(slug),{cache:"no-store"}).then(r=>r.json()).then(x=>{if(x.ready){$("download").hidden=false;$("result").hidden=false;sec.querySelector("p.muted").hidden=false}}).catch(()=>{});
    const box=document.createElement("div");box.id="openweb";box.className="openweb";box.innerHTML='<p>'+(slug==='cctvg1'?'Ten program działa w przeglądarce – bez instalacji. Otwórz go, zaloguj się kontem Google i wpisz CD KEY z e-maila. Możesz go też zainstalować na komputerze przyciskiem „Zainstaluj” w programie.':'Program działa w przeglądarce albo po instalacji na Windows (instalator niżej). Otwórz go i wpisz CD KEY z e-maila.')+'</p>';
    const a=document.createElement("a");a.className="btn";a.href=d.web;a.textContent="Otwórz "+(d.name||"program");box.append(a);const dm=document.createElement("a");dm.href=d.web+"demo.html";dm.target="_blank";dm.textContent="Wypróbuj wersję demo";dm.className="btn secondary";box.append(dm);const REL={"cctvg1":["rekrutacja-instalator","CCTVG-Rekrutacja",1],"cctvg-spawacz":["spawacz-instalator","CCTVG-Spawacz-CAD",0]}[slug];if(REL){const RB="https://github.com/konradsensor2-afk/KonradSzewCTVG/releases/download/"+REL[0]+"/"+REL[1];const dx=document.createElement("a");dx.href=slug==="cctvg-spawacz"?"/spawacz/CCTVG_Spawacz_CAD_1.5.0_DEMO_Setup.exe":RB+"-DEMO-Setup.exe";dx.textContent="Demo na Windows (EXE)";dx.className="btn secondary";box.append(dx);if(REL[2]){const ins=document.createElement("a");ins.href=RB+"-Setup.exe";ins.textContent="Instalator Windows";ins.className="btn secondary";box.append(ins)}}sec.append(box)}
-  if(!rendered&&Array.isArray(d.offers)){
-   rendered=true;
+  if(Array.isArray(d.offers)){
+   const offer=d.offers.find(x=>x.kind==="lifetime"&&x.days===0);const key=JSON.stringify([offer?.amount,Boolean(isYearEndOffer(offer))]);if(key!==renderedKey){renderedKey=key;buttons.length=0;$("once").replaceChildren();
    const append=(target,kind,days,label)=>{const o=d.offers.find(x=>x.kind===kind&&x.days===days);$(target).append(o?card(o):unavailable(kind,days,label));};
-   append("once","lifetime",0,"Licencja dożywotnia");
+   append("once","lifetime",0,"Licencja dożywotnia");}
   }
   enable(r.ok&&d.ready===true);
   const c=d.checks||[];
@@ -87,10 +88,11 @@ $("download").addEventListener("submit",async e=>{e.preventDefault();const out=$
  catch{out.textContent="Pobieranie chwilowo niedostępne."}finally{button.disabled=false}});
 if(slug==="cctvg-budowlanka")fetch("/api/download?product=cctvg-budowlanka-android",{cache:"no-store"}).then(r=>r.json()).then(x=>{if(!x.ready)return;$("android-dl").hidden=$("android-info").hidden=false;if(/Android/i.test(navigator.userAgent))$("android-dl").parentNode.insertBefore($("android-dl"),$("key").nextSibling)}).catch(()=>{});
 if(slug==="cctvg-spawacz"){
- $("lead").textContent="Licencja dożywotnia: 600 zł, bez abonamentu. Klucz CD KEY przychodzi e-mailem po zapłacie.";
+ $("lead").textContent="Licencja dożywotnia, bez abonamentu. Aktualna cena poniżej. Klucz CD KEY przychodzi e-mailem po zapłacie.";
  $("lead").insertAdjacentHTML("afterend", '<div class="inline"><a class="dev-btn" href="/spawacz/demo.html" target="_blank" rel="noopener">Demo online</a><a class="dev-btn secondary" href="/spawacz/CCTVG_Spawacz_CAD_1.5.0_DEMO_Setup.exe">Demo na Windows 1.5.0</a></div><section id="nowosci"><h2>Nowości w wersji 1.5.0</h2><ul><li>Nowy ekran powitalny z ostatnimi projektami i podglądem rysunku.</li><li>2121 profili, w tym HEM, IPE A i O, więcej ceowników i teowników oraz nierdzewka i aluminium.</li><li>Szukaj (Ctrl+K): narzędzia, polecenia i profile w jednym polu.</li><li>Płynna praca przy dużych projektach i zapis kopii chwilę po każdej zmianie.</li><li>Dokładniejsze masy profili IPN i UPN.</li></ul></section>');
 }
 check();
+if(yearEndPromo){if(Date.now()<yearEndExpiry){setTimeout(check,yearEndExpiry-Date.now()+1000);setTimeout(check,yearEndExpiry-Date.now()+30000)}document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()})}
 })();
 </script>
 </body>
