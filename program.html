@@ -46,6 +46,8 @@ renderDevelopment(slug);
 const pln=v=>Number(v).toLocaleString("pl-PL",{style:"currency",currency:"PLN"});
 const fixedLabel=()=>"Licencja dożywotnia";
 const yearEndPromo={"cctvg-spawacz":490,"cctvg-hydraulik-windows":275}[slug];const yearEndExpiry=Date.parse("2026-12-31T23:00:00Z");const isYearEndOffer=o=>o&&Number(o.amount)===yearEndPromo&&Date.now()<yearEndExpiry;
+// Programy chwilowo wycofane ze sprzedaży: bez ceny i zakupu, z przyciskiem „Zapytaj o produkt”. Pobieranie z CD KEY działa.
+const paused={"cctvg-spawacz":"Spawacz CAD"}[slug];
 let ready=false;const buttons=[];
 const enable=s=>{ready=s;buttons.forEach(b=>b.disabled=!s);};
 function card(o){
@@ -69,6 +71,7 @@ async function check(){
   if(d.web&&!$("openweb")){const sec=$("pobierz");sec.querySelector("h2").textContent="Pobierz instalator lub uruchom program";$("download").hidden=true;$("result").hidden=true;sec.querySelector("p.muted").hidden=true;fetch("/api/download?product="+encodeURIComponent(slug),{cache:"no-store"}).then(r=>r.json()).then(x=>{if(x.ready){$("download").hidden=false;$("result").hidden=false;sec.querySelector("p.muted").hidden=false}}).catch(()=>{});
    const box=document.createElement("div");box.id="openweb";box.className="openweb";box.innerHTML='<p>'+(slug==='cctvg1'?'Ten program działa w przeglądarce – bez instalacji. Otwórz go, zaloguj się kontem Google i wpisz CD KEY z e-maila. Możesz go też zainstalować na komputerze przyciskiem „Zainstaluj” w programie.':'Program działa w przeglądarce albo po instalacji na Windows (instalator niżej). Otwórz go i wpisz CD KEY z e-maila.')+'</p>';
    const a=document.createElement("a");a.className="btn";a.href=d.web;a.textContent="Otwórz "+(d.name||"program");box.append(a);const dm=document.createElement("a");dm.href=d.web+"demo.html";dm.target="_blank";dm.textContent="Wypróbuj wersję demo";dm.className="btn secondary";box.append(dm);const REL={"cctvg1":["rekrutacja-instalator","CCTVG-Rekrutacja",1],"cctvg-spawacz":["spawacz-instalator","CCTVG-Spawacz-CAD",0]}[slug];if(REL){const RB="https://github.com/konradsensor2-afk/KonradSzewCTVG/releases/download/"+REL[0]+"/"+REL[1];const dx=document.createElement("a");dx.href=slug==="cctvg-spawacz"?"/spawacz/CCTVG_Spawacz_CAD_1.6.0_DEMO_Setup.exe":RB+"-DEMO-Setup.exe";dx.textContent="Demo na Windows (EXE)";dx.className="btn secondary";box.append(dx);if(REL[2]){const ins=document.createElement("a");ins.href=RB+"-Setup.exe";ins.textContent="Instalator Windows";ins.className="btn secondary";box.append(ins)}}sec.append(box)}
+  if(paused){enable(false);status.textContent="Sprzedaż chwilowo wstrzymana. Zapytaj o produkt.";return}
   if(Array.isArray(d.offers)){
    const offer=d.offers.find(x=>x.kind==="lifetime"&&x.days===0);const key=JSON.stringify([offer?.amount,Boolean(isYearEndOffer(offer))]);if(key!==renderedKey){renderedKey=key;buttons.length=0;$("once").replaceChildren();
    const append=(target,kind,days,label)=>{const o=d.offers.find(x=>x.kind===kind&&x.days===days);$(target).append(o?card(o):unavailable(kind,days,label));};
@@ -77,7 +80,7 @@ async function check(){
   enable(r.ok&&d.ready===true);
   const c=d.checks||[];
   status.textContent=ready?"Sprzedaż dostępna – kup licencję dożywotnią.":!r.ok?(d.error||"Program niedostępny."):c.includes("limit")?"Sprzedaż w tym kwartale została zakończona. Zapraszamy od początku kolejnego kwartału – w pilnej sprawie zadzwoń: 731 263 588.":c.includes("installer")?"Sprzedaż w przygotowaniu – oczekujemy na instalator.":c.includes("price")?"Cennik w przygotowaniu – zapytaj o licencję: 731 263 588.":"Sprzedaż chwilowo niedostępna.";
- }catch{enable(false);status.textContent="Sprzedaż chwilowo niedostępna.";}
+ }catch{enable(false);status.textContent=paused?"Sprzedaż chwilowo wstrzymana. Zapytaj o produkt.":"Sprzedaż chwilowo niedostępna.";}
 }
 if(new URLSearchParams(location.search).get("checkout")==="success")$("checkout").hidden=false;
 $("download").addEventListener("submit",async e=>{e.preventDefault();const out=$("result"),button=e.submitter||e.currentTarget.querySelector("button");button.disabled=true;out.textContent="Weryfikacja klucza…";
@@ -88,8 +91,15 @@ $("download").addEventListener("submit",async e=>{e.preventDefault();const out=$
  catch{out.textContent="Pobieranie chwilowo niedostępne."}finally{button.disabled=false}});
 if(slug==="cctvg-budowlanka")fetch("/api/download?product=cctvg-budowlanka-android",{cache:"no-store"}).then(r=>r.json()).then(x=>{if(!x.ready)return;$("android-dl").hidden=$("android-info").hidden=false;if(/Android/i.test(navigator.userAgent))$("android-dl").parentNode.insertBefore($("android-dl"),$("key").nextSibling)}).catch(()=>{});
 if(slug==="cctvg-spawacz"){
- $("lead").textContent="Licencja dożywotnia, bez abonamentu. Aktualna cena poniżej. Klucz CD KEY przychodzi e-mailem po zapłacie.";
+ $("lead").textContent="Sprzedaż chwilowo wstrzymana. Masz już CD KEY? Program pobierzesz niżej.";
  $("lead").insertAdjacentHTML("afterend", '<div class="inline"><a class="dev-btn" href="/spawacz/demo.html" target="_blank" rel="noopener">Demo online</a><a class="dev-btn secondary" href="/spawacz/CCTVG_Spawacz_CAD_1.6.0_DEMO_Setup.exe">Demo na Windows 1.6.0</a></div><section id="nowosci"><h2>Spawacz CAD 1.6.1 – nowości w serii 1.6</h2><ul><li>Porównanie długości prętów: program pokazuje, ile sztuk kupić i ile zostanie odpadu.</li><li>2816 profili, w tym 695 nowych z miedzi, mosiądzu, aluminium i stali nierdzewnej.</li><li>Materiał każdej blachy, także stal 304 i 316 oraz aluminium EN AW-5083 i EN AW-5754.</li><li>Wycena z osobną stawką dla każdego materiału i ostrzeżeniem o brakującej cenie.</li><li>Szybszy rozkrój i zaznaczanie w dużych projektach.</li></ul></section>');
+}
+if(paused){
+ const ask="/kontakt.html?"+new URLSearchParams({temat:"zapytanie",produkt:paused})+"#kontakt",buy=$("kup-jednorazowo");
+ $("go-buy").textContent="Zapytaj o produkt";$("go-buy").href=ask;$("cctvg-prepurchase").hidden=true;
+ buy.querySelector("h2").textContent="Zapytaj o produkt";buy.querySelector(".pay").textContent="Napisz lub zadzwoń: 731 263 588.";$("once").hidden=true;
+ const a=document.createElement("a");a.className="btn";a.href=ask;a.textContent="Zapytaj o produkt";buy.append(a);
+ if(buy.nextElementSibling?.matches("p.muted"))buy.nextElementSibling.hidden=true;
 }
 check();
 if(yearEndPromo){if(Date.now()<yearEndExpiry){setTimeout(check,yearEndExpiry-Date.now()+1000);setTimeout(check,yearEndExpiry-Date.now()+30000)}document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()})}
