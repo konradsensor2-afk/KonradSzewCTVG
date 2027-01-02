@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths: ['installer/spawacz/**', 'spawacz/index.html', 'spawacz/demo.html', '.github/workflows/spawacz-installer.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
   build:
     runs-on: windows-latest
@@ -29,7 +29,6 @@ jobs:
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
           & $iscc installer/spawacz/spawacz.iss
-          & $iscc installer/spawacz/spawacz-demo.iss
       - name: Paczka programu (do wlasnego instalatora)
         shell: pwsh
         working-directory: installer/spawacz
@@ -37,6 +36,7 @@ jobs:
           New-Item -ItemType Directory -Force pakiet | Out-Null
           Copy-Item "CCTVG Spawacz CAD.exe","index.html","demo.html","CCTVG-Spawacz.ico" pakiet/
           Compress-Archive -Path pakiet/* -DestinationPath Output/CCTVG-Spawacz-CAD-program.zip -Force
+      # Instalator DEMO nie jest budowany ani publikowany (jest tylko demo online).
       # Pełny instalator NIE trafia do publicznego wydania – tylko jako artefakt (pobierasz po zalogowaniu na GitHub i wgrywasz w CCTVG Studio → Instalatory → Spawacz CAD).
       - uses: actions/upload-artifact@v4
         with:
@@ -45,21 +45,3 @@ jobs:
             installer/spawacz/Output/CCTVG-Spawacz-CAD-Setup.exe
             installer/spawacz/Output/CCTVG-Spawacz-CAD-program.zip
           retention-days: 7
-      - name: Publikacja (GitHub Release – stały link do pobrania)
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: spawacz-instalator
-          name: CCTVG Spawacz CAD – instalator Windows
-          body: Instalator CCTVG Spawacz CAD (Windows) – rysunki techniczne 2D/3D dla spawaczy. Pełny instalator pobierzesz po wpisaniu klucza CD KEY na https://konradszewcctvg.org/program.html?p=cctvg-spawacz – kup na https://konradszewcctvg.org/program.html?p=cctvg-spawacz . Wersja demo w menu Start.
-          files: |
-            installer/spawacz/Output/CCTVG-Spawacz-CAD-DEMO-Setup.exe
-          make_latest: false
-      - name: Usun pelny instalator z publicznego wydania (dostep tylko z CD KEY)
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $ids = gh api "repos/${{ github.repository }}/releases/tags/spawacz-instalator" --jq '.assets[] | select(.name | test("DEMO") | not) | .id'
-          foreach ($i in $ids) { if ($i) { gh api -X DELETE "repos/${{ github.repository }}/releases/assets/$i"; Write-Host "usunieto $i" } }
-          gh api "repos/${{ github.repository }}/releases/tags/spawacz-instalator" --jq '.assets[].name'
-          $global:LASTEXITCODE = 0
